@@ -197,7 +197,6 @@ struct MenuContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             top
-            lower
             notices
 
             WeekBars(values: weekTotals).padding(.top, 24)
@@ -279,20 +278,6 @@ struct MenuContentView: View {
         }
     }
 
-    /// Üstte gösterilmeyen kaynakların limitleri: adlarıyla, küçük satırlar.
-    @ViewBuilder
-    private var lower: some View {
-        ForEach(store.lowerGroups) { group in
-            VStack(alignment: .leading, spacing: 6) {
-                groupName(group.name)
-                ForEach(group.windows) { item in
-                    LimitRow(title: item.name, window: item.window, compact: true)
-                }
-            }
-            .padding(.top, 16)
-        }
-    }
-
     private func groupName(_ name: String) -> some View {
         Text(name)
             .font(.system(size: 11, weight: .medium))
@@ -360,10 +345,11 @@ struct MenuContentView: View {
     @ViewBuilder
     private var sources: some View {
         // Yalnızca limit gösteren kaynakların token satırı olmaz; hata verirlerse satır yine çıkar.
-        let ids = store.enabledIDs.filter { !$0.limitsOnly || store.snapshots[$0]?.error != nil }
+        // Üstte gösterilmeyen limitler de burada, kendi kaynağının satırında durur.
+        let ids = store.enabledIDs.filter { !$0.limitsOnly || store.snapshots[$0]?.error != nil || store.lowerLimits($0) != nil }
         if ids.isEmpty {
             EmptyView()
-        } else if ids.count > 1 || ids.contains(where: { store.snapshots[$0]?.error != nil }) {
+        } else if ids.count > 1 || ids.contains(where: { store.snapshots[$0]?.error != nil || store.lowerLimits($0) != nil }) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(ids) { id in
                     SourceRow(id: id, since: store.todayStart)
@@ -485,15 +471,29 @@ struct SourceRow: View {
     let id: ProviderID
     let since: Date
 
+    /// Sağdaki değer: bakiye ya da bugünkü token; yalnızca limit veren kaynakta limitin kendisi.
+    private var value: String {
+        if store.isLoading(id) { return "…" }
+        if id.limitsOnly { return store.lowerLimits(id) ?? "" }
+        return store.snapshots[id]?.extras.balance ?? Fmt.tokens(store.tokens(id, since: since).total)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(id.displayName).foregroundStyle(.secondary)
                 Spacer()
                 // İlk veri gelene kadar "0" değil "…": okunmamış kaynak boş sanılmasın.
-                Text(store.isLoading(id) ? "…" : store.snapshots[id]?.extras.balance ?? Fmt.tokens(store.tokens(id, since: since).total)).monospacedDigit()
+                Text(value).monospacedDigit()
             }
             .font(.system(size: 12))
+            if !id.limitsOnly, let limits = store.lowerLimits(id) {
+                Text(limits)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .monospacedDigit()
+            }
             if let err = store.snapshots[id]?.error {
                 Text(err)
                     .font(.system(size: 10))

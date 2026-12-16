@@ -343,6 +343,13 @@ final class UsageStore: ObservableObject {
     var topGroups: [LimitGroup] { limitGroups.filter { isTop($0.id) } }
     var lowerGroups: [LimitGroup] { limitGroups.filter { !isTop($0.id) } }
 
+    /// Üstte gösterilmeyen bir kaynağın limitleri, kaynak listesindeki satırı için: "5 Saat %40 · Hafta %36".
+    func lowerLimits(_ id: ProviderID) -> String? {
+        let groupID = id == .claudeCode ? Self.claudeGroup : id.rawValue
+        guard let group = lowerGroups.first(where: { $0.id == groupID }) else { return nil }
+        return group.windows.map { "\($0.name) \(Pct.text($0.window.fraction))" }.joined(separator: " · ")
+    }
+
     /// Menü çubuğundaki iki halkanın kaynağı: üstte gösterilen ilk grup, yoksa Claude.
     var menuBarGroup: LimitGroup? {
         topGroups.first ?? limitGroups.first { $0.id == Self.claudeGroup }
