@@ -6,6 +6,15 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
 
 **[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon ve Intel, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
 
+Ya da [Homebrew](https://brew.sh) ile (ilk açılış uyarısını da kendisi halleder):
+
+```sh
+brew tap serefkaynak/aitokenbar https://github.com/serefkaynak/AITokenBar
+brew install --cask aitokenbar
+```
+
+[Web sitesi](https://serefkaynak.github.io/AITokenBar/) · [Sürümler](https://github.com/serefkaynak/AITokenBar/releases)
+
 <p align="center">
   <img src="Support/screenshots/menubar-en.png" width="150" alt="Menü çubuğundaki halkalar ve iki yüzde"><br><br>
   <img src="Support/screenshots/popover-en.png" width="280" alt="Açılır pencere: Claude limitleri, haftalık kullanım ve kaynaklar">

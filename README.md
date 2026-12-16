@@ -2,9 +2,20 @@
 
 # AI Token Bar
 
+[![Release](https://img.shields.io/github/v/release/serefkaynak/AITokenBar)](https://github.com/serefkaynak/AITokenBar/releases/latest) [![Downloads](https://img.shields.io/github/downloads/serefkaynak/AITokenBar/total)](https://github.com/serefkaynak/AITokenBar/releases) [![Tests](https://github.com/serefkaynak/AITokenBar/actions/workflows/ci.yml/badge.svg)](https://github.com/serefkaynak/AITokenBar/actions) [![License: MIT](https://img.shields.io/github/license/serefkaynak/AITokenBar)](LICENSE) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue)
+
 A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [Türkçe](README.tr.md)
 
 **[⬇ Download AITokenBar.dmg](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon and Intel, macOS 14+. Open the DMG and drag the app to Applications. The app is not notarized by Apple, so the first launch may need right-click → Open.
+
+Or with [Homebrew](https://brew.sh), which also takes care of the first-launch warning:
+
+```sh
+brew tap serefkaynak/aitokenbar https://github.com/serefkaynak/AITokenBar
+brew install --cask aitokenbar
+```
+
+[Website](https://serefkaynak.github.io/AITokenBar/) · [Releases](https://github.com/serefkaynak/AITokenBar/releases)
 
 <p align="center">
   <img src="Support/screenshots/menubar-en.png" width="150" alt="Menu bar rings with two percentages"><br><br>
