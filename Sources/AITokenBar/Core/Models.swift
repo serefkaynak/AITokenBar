@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProviderID: String, CaseIterable, Identifiable, Codable {
-    case claudeCode, anthropic, openai, cursor, codex
+    case claudeCode, anthropic, openai, cursor, codex, gemini, qwen, deepseek
 
     var id: String { rawValue }
 
@@ -11,7 +11,10 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .anthropic: return "Anthropic API"
         case .openai: return "OpenAI API"
         case .cursor: return "Cursor"
-        case .codex: return "Codex CLI"
+        case .codex: return "ChatGPT (Codex CLI)"
+        case .gemini: return "Gemini CLI"
+        case .qwen: return "Qwen Code"
+        case .deepseek: return "DeepSeek"
         }
     }
 
@@ -22,14 +25,18 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .openai: return "o.circle"
         case .cursor: return "cursorarrow.rays"
         case .codex: return "chevron.left.forwardslash.chevron.right"
+        case .gemini: return "sparkle"
+        case .qwen: return "q.circle"
+        case .deepseek: return "d.circle"
         }
     }
 
-    var needsSecret: Bool { self != .claudeCode && self != .codex }
+    var needsSecret: Bool { [.anthropic, .openai, .cursor, .deepseek].contains(self) }
 
     var secretLabel: String {
         switch self {
-        case .claudeCode, .codex: return ""
+        case .claudeCode, .codex, .gemini, .qwen: return ""
+        case .deepseek: return L("API anahtarı (sk-…)", "API key (sk-…)", es: "Clave de API (sk-…)", fr: "Clé API (sk-…)", de: "API-Schlüssel (sk-…)", zh: "API 密钥 (sk-…)")
         case .anthropic: return L("Admin API anahtarı (sk-ant-admin…)", "Admin API key (sk-ant-admin…)", es: "Clave de API de administrador (sk-ant-admin…)", fr: "Clé API d'administration (sk-ant-admin…)", de: "Admin-API-Schlüssel (sk-ant-admin…)", zh: "管理员 API 密钥 (sk-ant-admin…)")
         case .openai: return L("Admin API anahtarı (sk-admin-…)", "Admin API key (sk-admin-…)", es: "Clave de API de administrador (sk-admin-…)", fr: "Clé API d'administration (sk-admin-…)", de: "Admin-API-Schlüssel (sk-admin-…)", zh: "管理员 API 密钥 (sk-admin-…)")
         case .cursor: return L("WorkosCursorSessionToken (opsiyonel)", "WorkosCursorSessionToken (optional)", es: "WorkosCursorSessionToken (opcional)", fr: "WorkosCursorSessionToken (facultatif)", de: "WorkosCursorSessionToken (optional)", zh: "WorkosCursorSessionToken（可选）")
@@ -53,6 +60,16 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .codex:
             return L("~/.codex/sessions altındaki Codex CLI oturum loglarını okur. Anahtar gerekmez. Maliyet gösterilmez.",
                      "Reads the Codex CLI session logs under ~/.codex/sessions. No key needed. Cost is not shown.", es: "Lee los registros de sesión de Codex CLI en ~/.codex/sessions. No necesita clave. No se muestra el coste.", fr: "Lit les journaux de session de Codex CLI dans ~/.codex/sessions. Aucune clé requise. Le coût n'est pas affiché.", de: "Liest die Sitzungsprotokolle der Codex CLI unter ~/.codex/sessions. Kein Schlüssel nötig. Kosten werden nicht angezeigt.", zh: "读取 ~/.codex/sessions 下的 Codex CLI 会话日志。无需密钥。不显示费用。")
+                + " " + L("Codex'i ChatGPT hesabınla kullanıyorsan, son oturumdaki ChatGPT plan limitleri de (5 saat / hafta) gösterilir.", "If you use Codex with your ChatGPT account, the ChatGPT plan limits (5-hour / weekly) from the latest session are shown too.", es: "Si usas Codex con tu cuenta de ChatGPT, también se muestran los límites del plan de ChatGPT (5 horas / semanal) de la última sesión.", fr: "Si vous utilisez Codex avec votre compte ChatGPT, les limites du forfait ChatGPT (5 heures / hebdomadaire) de la dernière session sont aussi affichées.", de: "Wenn du Codex mit deinem ChatGPT-Konto nutzt, werden auch die ChatGPT-Planlimits (5 Stunden / Woche) der letzten Sitzung angezeigt.", zh: "如果你用 ChatGPT 账户使用 Codex，还会显示最近一次会话中的 ChatGPT 套餐限额（5 小时 / 每周）。")
+        case .gemini:
+            return L("~/.gemini/tmp altındaki Gemini CLI oturum dosyalarını okur. Anahtar gerekmez. Yalnızca Gemini CLI kullanımını görür; gemini.google.com ve Antigravity kullanımı okunamaz.",
+                     "Reads the Gemini CLI session files under ~/.gemini/tmp. No key needed. It only sees Gemini CLI usage; gemini.google.com and Antigravity usage cannot be read.", es: "Lee los archivos de sesión de Gemini CLI en ~/.gemini/tmp. No necesita clave. Solo ve el uso de Gemini CLI; el uso de gemini.google.com y Antigravity no se puede leer.", fr: "Lit les fichiers de session de Gemini CLI dans ~/.gemini/tmp. Aucune clé requise. Seule l'utilisation de Gemini CLI est visible ; celle de gemini.google.com et d'Antigravity ne peut pas être lue.", de: "Liest die Sitzungsdateien der Gemini CLI unter ~/.gemini/tmp. Kein Schlüssel nötig. Erfasst nur die Nutzung der Gemini CLI; gemini.google.com und Antigravity können nicht gelesen werden.", zh: "读取 ~/.gemini/tmp 下的 Gemini CLI 会话文件。无需密钥。只能看到 Gemini CLI 的用量，无法读取 gemini.google.com 和 Antigravity 的用量。")
+        case .qwen:
+            return L("~/.qwen/projects altındaki Qwen Code sohbet kayıtlarını okur. Anahtar gerekmez. Yalnızca Qwen Code kullanımını görür; chat.qwen.ai kullanımı okunamaz.",
+                     "Reads the Qwen Code chat logs under ~/.qwen/projects. No key needed. It only sees Qwen Code usage; chat.qwen.ai usage cannot be read.", es: "Lee los registros de chat de Qwen Code en ~/.qwen/projects. No necesita clave. Solo ve el uso de Qwen Code; el uso de chat.qwen.ai no se puede leer.", fr: "Lit les journaux de discussion de Qwen Code dans ~/.qwen/projects. Aucune clé requise. Seule l'utilisation de Qwen Code est visible ; celle de chat.qwen.ai ne peut pas être lue.", de: "Liest die Chatprotokolle von Qwen Code unter ~/.qwen/projects. Kein Schlüssel nötig. Erfasst nur die Nutzung von Qwen Code; chat.qwen.ai kann nicht gelesen werden.", zh: "读取 ~/.qwen/projects 下的 Qwen Code 聊天记录。无需密钥。只能看到 Qwen Code 的用量，无法读取 chat.qwen.ai 的用量。")
+        case .deepseek:
+            return L("platform.deepseek.com → API keys. DeepSeek token kullanımını sorgulatmıyor; yalnızca hesap bakiyesi gösterilir.",
+                     "platform.deepseek.com → API keys. DeepSeek offers no token usage query; only the account balance is shown.", es: "platform.deepseek.com → API keys. DeepSeek no permite consultar el uso de tokens; solo se muestra el saldo de la cuenta.", fr: "platform.deepseek.com → API keys. DeepSeek ne permet pas d'interroger l'utilisation des tokens ; seul le solde du compte est affiché.", de: "platform.deepseek.com → API keys. DeepSeek bietet keine Abfrage des Token-Verbrauchs; angezeigt wird nur das Kontoguthaben.", zh: "platform.deepseek.com → API keys。DeepSeek 不提供 Token 用量查询，仅显示账户余额。")
         }
     }
 }
@@ -86,7 +103,16 @@ struct UsageRecord {
     let costUSD: Double?
 }
 
+/// Token kayıtları dışında bir kaynağın verebildikleri.
+struct ProviderExtras {
+    /// Hesap bakiyesi (ör. "$12.34"); token kullanımı vermeyen kaynaklar için.
+    var balance: String?
+    /// Kaynağın kendi plan limitleri (ör. ChatGPT 5 saat / hafta).
+    var limits: [PlanUsage.ModelWindow] = []
+}
+
 struct ProviderSnapshot {
+    var extras = ProviderExtras()
     var records: [UsageRecord] = []
     var lastUpdated: Date?
     var error: String?
@@ -107,6 +133,12 @@ struct DailyPoint: Identifiable {
 protocol UsageProvider: Sendable {
     var id: ProviderID { get }
     func fetch(since: Date, secret: String?) async throws -> [UsageRecord]
+    /// `fetch`'ten sonra çağrılır.
+    func extras(secret: String?) async throws -> ProviderExtras
+}
+
+extension UsageProvider {
+    func extras(secret: String?) async throws -> ProviderExtras { ProviderExtras() }
 }
 
 enum ProviderError: LocalizedError {

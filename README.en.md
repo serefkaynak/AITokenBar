@@ -6,7 +6,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 
 **[⬇ Download AITokenBar.dmg](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon and Intel, macOS 14+. Open the DMG and drag the app to Applications. The app is not notarized by Apple, so the first launch may need right-click → Open.
 
-**Sources:** Claude Code (local logs) · Codex CLI (local logs) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Sources:** Claude Code · ChatGPT (Codex CLI) · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 **Interface languages:** Türkçe, English, Español, Français, Deutsch, 中文
 
@@ -15,6 +15,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 - **Popover:** the same rings, larger; percentage and time until reset for both limits; token bars for the last 7 days; today's token total (with cost when known).
 - **Colorful animated rings:** the popover rings carry the icon's gradient and rotate slowly. Turn this off in Settings → General for plain, static rings; with macOS "Reduce motion" on they do not rotate.
 - **Colorful menu bar icon:** the menu bar rings are colorful too and turn for a few seconds whenever the data refreshes. Settings → General → "Menu bar icon" switches to monochrome or to always-on animation (about 2% CPU).
+- **ChatGPT plan limits:** if you use Codex CLI with your ChatGPT account, the 5-hour and weekly limits from the latest Codex session appear as "GPT 5h" / "GPT week" rows. The data comes from Codex's own log, so it only updates when you use Codex, and expired windows are hidden.
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
@@ -44,11 +45,16 @@ The scripts work with only the Command Line Tools installed; a plain `swift buil
 | Anthropic | `GET /v1/organizations/usage_report/messages` | Admin key (`sk-ant-admin…`) |
 | OpenAI | `GET /v1/organization/usage/completions` + `/v1/organization/costs` | Admin key |
 | Cursor | `GET cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens` (unofficial) | Local Cursor session, or the `WorkosCursorSessionToken` cookie |
+| Gemini CLI | `~/.gemini/tmp/<project>/chats/session-*.json` (or `.jsonl`); tokens only | None |
+| Qwen Code | `~/.qwen/projects/<project>/chats/*.jsonl`; tokens only | None |
+| DeepSeek | `GET api.deepseek.com/user/balance`; account balance only (DeepSeek has no token usage query) | API key |
 | Service status | `status.claude.com` and `status.openai.com` (`/api/v2/status.json`) | None |
 
 API keys you enter are stored in the macOS Keychain. The Claude session token is sent only to `api.anthropic.com` and is never written anywhere.
 
 ## Notes
+- **Chat app usage cannot be read.** chatgpt.com, gemini.google.com, chat.deepseek.com and chat.qwen.ai do not expose usage data; the app sees these services only through the local logs of their command-line tools (Codex CLI, Gemini CLI, Qwen Code) and their APIs. Antigravity usage cannot be read either.
+- **The Gemini CLI parser has not been tried on real data** (the development machine had no Gemini CLI sessions); it follows the documented file format.
 - **Plan limits are queried at most every 3 minutes.** The endpoint can return 429 when polled often; the app then backs off from 5 minutes up to 1 hour, keeps the last good value on screen and says how old it is.
 - **Claude Code cost is an estimate** computed from the price table in `Core/Utilities.swift`.
 - If you use Claude Code with an API key, the same tokens appear under both "Claude Code" and "Anthropic API" and are counted twice in the total. Disable one of them.

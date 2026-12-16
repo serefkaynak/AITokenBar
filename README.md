@@ -6,7 +6,7 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
 
 **[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon ve Intel, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
 
-**Kaynaklar:** Claude Code (yerel loglar) · Codex CLI (yerel loglar) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Kaynaklar:** Claude Code · ChatGPT (Codex CLI) · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 ## Gereksinimler
 - macOS 14 (Sonoma) veya üstü
@@ -30,6 +30,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - Tıklayınca: aynı iki halkanın büyüğü, 5 Saat ve Hafta için yüzde + sıfırlanmaya kalan süre, son 7 günün token çubukları ve bugünkü token toplamı (maliyet biliniyorsa yanında).
 - **Renkli, hareketli halkalar**: açılır penceredeki halkalar ikonun renk geçişini taşır ve yavaşça döner. Ayarlar → Genel'den kapatılınca tek renk ve hareketsiz olur; macOS'ta "Hareketi azalt" açıksa zaten döndürülmez.
 - **Renkli menü çubuğu ikonu**: menü çubuğundaki halkalar da renkli; veri her yenilendiğinde birkaç saniye döner. Ayarlar → Genel → "Menü çubuğu ikonu" ile tek renge ya da sürekli harekete (yaklaşık %2 işlemci) çevrilebilir.
+- **ChatGPT plan limitleri**: Codex CLI'ı ChatGPT hesabınla kullanıyorsan, son Codex oturumundaki 5 saatlik ve haftalık limit "GPT 5 sa" / "GPT hafta" satırlarında görünür. Veri Codex'in kendi kaydından gelir; Codex'i kullanmadıkça güncellenmez ve süresi dolan pencere gösterilmez.
 - **Tükenme tahmini**: şimdiki hızla limit sıfırlanmadan dolacaksa satırın altında "Bu hızla tükenir: 14:20" yazar. Dolmayacaksa hiçbir şey göstermez.
 - **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.
@@ -46,12 +47,17 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 | Claude plan limitleri | `GET api.anthropic.com/api/oauth/usage` (resmi değil) | Claude Code'un Keychain'deki oturumu; macOS ilk okumada izin ister |
 | Claude Code | `~/.claude/projects/**/*.jsonl` (+ `~/.config/claude/projects`, `CLAUDE_CONFIG_DIR`) | Yok |
 | Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); yalnızca token, maliyet yok | Yok |
+| Gemini CLI | `~/.gemini/tmp/<proje>/chats/session-*.json` (ya da `.jsonl`); yalnızca token | Yok |
+| Qwen Code | `~/.qwen/projects/<proje>/chats/*.jsonl`; yalnızca token | Yok |
+| DeepSeek | `GET api.deepseek.com/user/balance`; yalnızca hesap bakiyesi (DeepSeek token kullanımını sorgulatmıyor) | API anahtarı |
 | Servis durumu | `status.claude.com` ve `status.openai.com` (`/api/v2/status.json`) | Yok |
 | Anthropic | `GET /v1/organizations/usage_report/messages` | Admin key (`sk-ant-admin…`) |
 | OpenAI | `GET /v1/organization/usage/completions` + `/v1/organization/costs` | Admin key |
 | Cursor | `GET cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens` | Yerel Cursor oturumu otomatik, ya da `WorkosCursorSessionToken` çerezi |
 
 ## Notlar
+- **Sohbet uygulamalarının kullanımı okunamaz.** chatgpt.com, gemini.google.com, chat.deepseek.com ve chat.qwen.ai kullanım verisini dışarıya açmıyor; uygulama bu servisleri yalnızca komut satırı araçlarının (Codex CLI, Gemini CLI, Qwen Code) yerel kayıtlarından ve API'lerinden görebilir. Antigravity kullanımı da okunamıyor.
+- **Gemini CLI ayrıştırıcısı gerçek veriyle denenmedi** (geliştirme makinesinde Gemini CLI oturumu yoktu); belgelenen dosya biçimine göre yazıldı.
 - **Plan limiti en fazla 3 dakikada bir sorulur.** Uç nokta sık sorulunca 429 (hız sınırı) döndürebiliyor; o durumda bekleme 5 dakikadan başlayıp 1 saate kadar katlanır, son başarılı değer ekranda kalır ve kaç dakika önceye ait olduğu yazılır. "Yenile" düğmesi 3 dakikayı beklemez ama hız sınırı beklemesini aşamaz.
 - **Claude Code maliyeti tahminidir** — `Core/Utilities.swift` içindeki `Pricing.table`'dan hesaplanır. Fiyatlar değişirse orayı güncelle.
 - Anthropic Admin API sadece organizasyon hesaplarında var; Anthropic tarafı maliyet değil token gösterir.

@@ -169,3 +169,63 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(ServiceStatus.parse(Data("oops".utf8)) == nil)
     }
 }
+
+@Suite struct QwenParserTests {
+    @Test func readsAssistantUsageAndSkipsOtherLines() {
+        let lines = [
+            #"{"uuid":"u1","type":"user","timestamp":"2026-12-01T10:00:00.000Z","message":{}}"#,
+            #"{"uuid":"a1","type":"assistant","timestamp":"2026-12-01T10:00:05.000Z","model":"qwen3-coder","usageMetadata":{"promptTokenCount":1200,"cachedContentTokenCount":800,"candidatesTokenCount":90,"thoughtsTokenCount":10,"totalTokenCount":1300}}"#,
+            #"{"uuid":"a2","type":"assistant","timestamp":"2026-12-01T10:01:00.000Z","model":"qwen3-coder"}"#,
+            #"{"uuid":"s1","type":"system","timestamp":"2026-12-01T10:01:01.000Z","usageMetadata":{"promptTokenCount":5}}"#,
+        ]
+        let entries = QwenProvider.parse(Data(lines.joined(separator: "\n").utf8))
+        #expect(entries.count == 1)
+        #expect(entries[0].key == "a1")
+        #expect(entries[0].record.model == "qwen3-coder")
+        #expect(entries[0].record.tokens == TokenBreakdown(input: 400, output: 100, cacheRead: 800, cacheWrite: 0))
+    }
+}
+
+@Suite struct GeminiParserTests {
+    private let message = #"{"id":"m1","timestamp":"2025-11-30T10:29:00.015Z","type":"gemini","content":"...","tokens":{"input":64754,"output":509,"cached":58371,"thoughts":20,"tool":0,"total":65283},"model":"gemini-2.5-flash"}"#
+
+    @Test func readsSingleJSONDocument() {
+        let json = #"{"sessionId":"s1","projectHash":"h","messages":[{"id":"u1","type":"user","timestamp":"2025-11-30T10:28:00.000Z","content":"hi"},\#(message)]}"#
+        let entries = GeminiProvider.parse(Data(json.utf8))
+        #expect(entries.count == 1)
+        #expect(entries[0].key == "s1:m1")
+        #expect(entries[0].record.model == "gemini-2.5-flash")
+        #expect(entries[0].record.tokens == TokenBreakdown(input: 6383, output: 529, cacheRead: 58371, cacheWrite: 0))
+    }
+
+    @Test func readsLineDelimitedMessages() {
+        let lines = [#"{"type":"user","id":"u1","timestamp":"2025-11-30T10:28:00.000Z"}"#, message, message]
+        let entries = GeminiProvider.parse(Data(lines.joined(separator: "\n").utf8))
+        #expect(entries.count == 2)   // yinelenen satır aynı anahtarı taşır; ayıklama LogCache'te
+        #expect(entries[0].key == entries[1].key)
+    }
+}
+
+@Suite struct DeepSeekTests {
+    @Test func formatsBalances() {
+        let one = #"{"is_available":true,"balance_infos":[{"currency":"USD","total_balance":"12.34","granted_balance":"0.00","topped_up_balance":"12.34"}]}"#
+        #expect(DeepSeekProvider.parseBalance(Data(one.utf8)) == "$12.34")
+        let two = #"{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"110.00"},{"currency":"USD","total_balance":"1.50"}]}"#
+        #expect(DeepSeekProvider.parseBalance(Data(two.utf8)) == "¥110.00 · $1.50")
+        #expect(DeepSeekProvider.parseBalance(Data(#"{"error":"unauthorized"}"#.utf8)) == nil)
+    }
+}
+
+@Suite struct CodexLimitTests {
+    @Test func readsLatestPlanLimits() {
+        let lines = [
+            #"{"timestamp":"2026-11-27T10:00:00Z","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"primary":{"used_percent":5.0,"window_minutes":300,"resets_at":1790165578},"secondary":{"used_percent":1.0,"window_minutes":10080,"resets_at":1790752378}}}}"#,
+            #"{"timestamp":"2026-11-27T11:00:00Z","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"primary":{"used_percent":42.5,"window_minutes":300,"resets_at":1790165578},"secondary":null}}}"#,
+        ]
+        let limits = CodexProvider.parseLimits(Data(lines.joined(separator: "\n").utf8))
+        #expect(limits?.windows.count == 1)
+        #expect(limits?.windows.first?.usedPercent == 42.5)
+        #expect(limits?.windows.first?.minutes == 300)
+        #expect(limits?.windows.first?.resetsAt == Date(timeIntervalSince1970: 1790165578))
+    }
+}

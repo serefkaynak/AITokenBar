@@ -26,6 +26,9 @@ final class UsageStore: ObservableObject {
         .openai: OpenAIProvider(),
         .cursor: CursorProvider(),
         .codex: CodexProvider(),
+        .gemini: GeminiProvider(),
+        .qwen: QwenProvider(),
+        .deepseek: DeepSeekProvider(),
     ]
 
     static func registerDefaults() {
@@ -102,26 +105,30 @@ final class UsageStore: ObservableObject {
         async let statusResult = fetchStatus(
             statusDue,
             claude: planOn || ids.contains(.claudeCode) || ids.contains(.anthropic),
-            openAI: ids.contains(.openai) || ids.contains(.codex))
+            openAI: ids.contains(.openai) || ids.contains(.codex))   // DeepSeek, Gemini ve Qwen'in durum sayfası bu biçimde değil
 
         // Ay başı ya da 7 gün öncesi (hangisi eskiyse), UTC bucket kayması için 1 gün tampon
         let base = min(monthStart, weekStart)
         let since = Calendar.current.date(byAdding: .day, value: -1, to: base) ?? base
 
-        await withTaskGroup(of: (ProviderID, Result<[UsageRecord], Error>).self) { group in
+        await withTaskGroup(of: (ProviderID, Result<([UsageRecord], ProviderExtras), Error>).self) { group in
             for id in ids {
                 guard let p = providers[id] else { continue }
                 let secret = id.needsSecret ? Keychain.get(id.rawValue) : nil
                 group.addTask {
-                    do { return (id, .success(try await p.fetch(since: since, secret: secret))) }
+                    do {
+                        let records = try await p.fetch(since: since, secret: secret)
+                        return (id, .success((records, try await p.extras(secret: secret))))
+                    }
                     catch { return (id, .failure(error)) }
                 }
             }
             for await (id, result) in group {
                 var s = snapshots[id] ?? ProviderSnapshot()
                 switch result {
-                case .success(let records):
+                case .success(let (records, extras)):
                     s.records = records
+                    s.extras = extras
                     s.error = nil
                     s.lastUpdated = Date()
                 case .failure(let error):
@@ -255,6 +262,11 @@ final class UsageStore: ObservableObject {
                 }
             }
         }
+    }
+
+    /// Claude dışındaki kaynakların plan limitleri (ör. ChatGPT), kaynak sırasıyla.
+    var extraLimits: [PlanUsage.ModelWindow] {
+        ProviderID.allCases.flatMap { snapshots[$0]?.extras.limits ?? [] }
     }
 
     // MARK: Toplamlar
