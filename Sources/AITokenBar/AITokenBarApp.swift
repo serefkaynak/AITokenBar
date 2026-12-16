@@ -11,6 +11,7 @@ struct AITokenBarApp: App {
         NSApplication.shared.setActivationPolicy(.accessory)
         Updater.shared.start()
         Notifier.shared.start()
+        Hotkey.shared.apply()
     }
 
     var body: some Scene {

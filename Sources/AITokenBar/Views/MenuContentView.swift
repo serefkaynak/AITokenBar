@@ -365,6 +365,7 @@ struct MenuContentView: View {
                 Task { await store.refresh(force: true) }
             }
             .disabled(store.isRefreshing)
+            Button(L("Geçmiş", "History", es: "Historial", fr: "Historique", de: "Verlauf", zh: "历史")) { HistoryWindowController.shared.show(store: store) }
             if updater.available != nil {
                 Button(L("Güncelle", "Update", es: "Instalar", fr: "Mettre à jour", de: "Update", zh: "更新")) { Task { await updater.install() } }
                     .disabled(updater.isWorking)

@@ -13,6 +13,7 @@ actor ClaudeCodeProvider: UsageProvider {
         let timestamp: String?
         let requestId: String?
         let costUSD: Double?
+        let cwd: String?
         let message: Message?
 
         struct Message: Decodable {
@@ -78,6 +79,7 @@ actor ClaudeCodeProvider: UsageProvider {
         let decoder = JSONDecoder()
         let marker = Data("\"usage\"".utf8)
         var out: [Entry] = []
+        var project: String?
 
         for line in data.split(separator: 0x0A) {
             guard line.range(of: marker) != nil,
@@ -99,8 +101,8 @@ actor ClaudeCodeProvider: UsageProvider {
 
             // Aynı mesaj streaming/resume nedeniyle birden çok satırda tekrar edebilir
             let key = l.message?.id.map { "\($0):\(l.requestId ?? "")" }
-            let cost = l.costUSD ?? Pricing.estimate(model: model, tokens: t)
-            out.append(Entry(dedupKey: key, record: UsageRecord(date: date, model: model, tokens: t, costUSD: cost)))
+            if let cwd = l.cwd, !cwd.isEmpty { project = URL(fileURLWithPath: cwd).lastPathComponent }
+            out.append(Entry(dedupKey: key, record: UsageRecord(date: date, model: model, tokens: t, costUSD: l.costUSD, project: project)))
         }
         return out
     }

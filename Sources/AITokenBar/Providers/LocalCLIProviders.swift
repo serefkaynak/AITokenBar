@@ -8,7 +8,8 @@ struct LogCache {
 
     mutating func records(
         roots: [URL], extensions: Set<String>, since: Date,
-        include: (URL) -> Bool, parse: (Data) -> [Entry]
+        include: (URL) -> Bool, project: (URL) -> String? = { _ in nil },
+        parse: (Data) -> [Entry]
     ) -> [UsageRecord] {
         var seen = Set<String>()
         var alive = Set<String>()
@@ -20,7 +21,11 @@ struct LogCache {
                 if let cached = cache[url.path], cached.key == key {
                     entries = cached.entries
                 } else {
-                    entries = parse((try? Data(contentsOf: url, options: .mappedIfSafe)) ?? Data())
+                    let name = project(url)
+                    entries = parse((try? Data(contentsOf: url, options: .mappedIfSafe)) ?? Data()).map { e in
+                        var r = e.record; r.project = name
+                        return (e.key, r)
+                    }
                     cache[url.path] = (key, entries)
                 }
                 for e in entries where e.record.date >= since {
@@ -54,8 +59,29 @@ actor QwenProvider: UsageProvider {
         guard FileManager.default.fileExists(atPath: root.path) else {
             throw ProviderError.notFound(L("~/.qwen/projects bulunamadı. Qwen Code kurulu mu?", "~/.qwen/projects not found. Is Qwen Code installed?", es: "No se encontró ~/.qwen/projects. ¿Está instalado Qwen Code?", fr: "~/.qwen/projects introuvable. Qwen Code est-il installé ?", de: "~/.qwen/projects nicht gefunden. Ist Qwen Code installiert?", zh: "找不到 ~/.qwen/projects。是否已安装 Qwen Code？"))
         }
+        // Qwen Code yerel bir sunucuya (Ollama gibi) bağlıysa kullanım ücretsizdir.
+        let free = Self.usesLocalServer()
         return cache.records(roots: [root], extensions: ["jsonl"], since: since,
-                             include: { $0.path.contains("/chats/") }, parse: Self.parse)
+                             include: { $0.path.contains("/chats/") },
+                             project: { Self.folder(after: "projects", in: $0).map { String($0.split(separator: "-").last ?? Substring($0)) } },
+                             parse: Self.parse)
+            .map { free ? UsageRecord(date: $0.date, model: $0.model, tokens: $0.tokens, costUSD: 0, project: $0.project) : $0 }
+    }
+
+    /// `~/.qwen/settings.json` içindeki sunucu adresi bu Mac'i mi gösteriyor?
+    static func usesLocalServer() -> Bool {
+        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".qwen/settings.json")
+        guard let data = try? Data(contentsOf: file),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let url = ((root["security"] as? [String: Any])?["auth"] as? [String: Any])?["baseUrl"] as? String else { return false }
+        return url.contains("127.0.0.1") || url.contains("localhost")
+    }
+
+    /// Yolda `marker` klasöründen hemen sonraki klasörün adı.
+    static func folder(after marker: String, in url: URL) -> String? {
+        let parts = url.pathComponents
+        guard let i = parts.lastIndex(of: marker), i + 1 < parts.count - 1 else { return nil }
+        return parts[i + 1]
     }
 
     static func parse(_ data: Data) -> [LogCache.Entry] {
@@ -98,7 +124,9 @@ actor GeminiProvider: UsageProvider {
             throw ProviderError.notFound(L("~/.gemini/tmp bulunamadı. Gemini CLI ile hiç oturum açılmamış.", "~/.gemini/tmp not found. No Gemini CLI session has been run yet.", es: "No se encontró ~/.gemini/tmp. Aún no se ha usado Gemini CLI.", fr: "~/.gemini/tmp introuvable. Aucune session Gemini CLI n'a encore été lancée.", de: "~/.gemini/tmp nicht gefunden. Es wurde noch keine Gemini-CLI-Sitzung gestartet.", zh: "找不到 ~/.gemini/tmp。尚未运行过 Gemini CLI 会话。"))
         }
         return cache.records(roots: [root], extensions: ["json", "jsonl"], since: since,
-                             include: { $0.path.contains("/chats/") }, parse: Self.parse)
+                             include: { $0.path.contains("/chats/") },
+                             project: { QwenProvider.folder(after: "tmp", in: $0) },
+                             parse: Self.parse)
     }
 
     private struct Message {
@@ -181,7 +209,15 @@ struct DeepSeekProvider: UsageProvider {
         guard let balance = Self.parseBalance(data) else {
             throw ProviderError.parse(L("bakiye verisi beklenen biçimde değil", "balance data is not in the expected format", es: "los datos de saldo no tienen el formato esperado", fr: "les données de solde n'ont pas le format attendu", de: "Guthabendaten haben nicht das erwartete Format", zh: "余额数据格式不符合预期"))
         }
-        return ProviderExtras(balance: balance)
+        return ProviderExtras(balance: balance, balanceValue: Self.balanceValue(data))
+    }
+
+    /// Dolar bakiyesi (yoksa nil; başka para birimi dolar eşiğiyle kıyaslanmaz).
+    static func balanceValue(_ data: Data) -> Double? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let infos = root["balance_infos"] as? [[String: Any]],
+              let usd = infos.first(where: { $0["currency"] as? String == "USD" }) else { return nil }
+        return (usd["total_balance"] as? String).flatMap(Double.init) ?? (usd["total_balance"] as? NSNumber)?.doubleValue
     }
 
     /// `{"balance_infos":[{"currency":"USD","total_balance":"12.34",…}]}` → "$12.34"

@@ -8,6 +8,9 @@ struct SettingsView: View {
     @AppStorage(PlanLimits.enabledKey) private var planEnabled = true
     @AppStorage(UsageStore.topKey(UsageStore.claudeGroup)) private var claudeOnTop = true
     @AppStorage(Notifier.enabledKey) private var notify = true
+    @AppStorage(UsageStore.balanceAlertKey) private var balanceAlert = 2.0
+    @AppStorage(Pricing.liveKey) private var livePrices = true
+    @AppStorage(Hotkey.key) private var hotkey = Hotkey.Preset.off.rawValue
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
     @AppStorage(MenuBarAnimator.modeKey) private var menuBarMotion = MenuBarAnimator.Mode.refresh.rawValue
@@ -59,6 +62,19 @@ struct SettingsView: View {
 
                 Toggle(L("Servis kesintilerini göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
                     .onChange(of: showStatus) { _, _ in Task { await store.refresh() } }
+
+                Picker(L("Pencereyi açan kısayol", "Shortcut to open the popover", es: "Atajo para abrir la ventana", fr: "Raccourci pour ouvrir la fenêtre", de: "Kurzbefehl zum Öffnen", zh: "打开窗口的快捷键"), selection: $hotkey) {
+                    ForEach(Hotkey.Preset.allCases) { preset in Text(preset.title).tag(preset.rawValue) }
+                }
+                .onChange(of: hotkey) { _, _ in Hotkey.shared.apply() }
+
+                Toggle(L("Güncel model fiyatlarını indir", "Download current model prices", es: "Descargar precios actuales de modelos", fr: "Télécharger les prix actuels des modèles", de: "Aktuelle Modellpreise laden", zh: "下载最新模型价格"), isOn: $livePrices)
+                    .onChange(of: livePrices) { _, _ in Task { await store.refresh() } }
+                Text(L("Tahmini maliyet için herkese açık bir fiyat listesi (GitHub'daki LiteLLM dosyası) birkaç günde bir indirilir. Yalnızca dosya istenir; kullanım verin gönderilmez. Kapalıyken yalnızca yerleşik, daha eski fiyatlar kullanılır.",
+                       "For cost estimates, a public price list (the LiteLLM file on GitHub) is downloaded every few days. Only the file is requested; none of your usage is sent. When off, only the built-in, older prices are used.", es: "Para estimar costes se descarga cada pocos días una lista pública de precios (el archivo de LiteLLM en GitHub). Solo se solicita el archivo; no se envía tu uso. Desactivado, solo se usan los precios integrados, más antiguos.", fr: "Pour estimer les coûts, une liste publique de prix (le fichier LiteLLM sur GitHub) est téléchargée tous les quelques jours. Seul le fichier est demandé ; votre utilisation n'est pas envoyée. Désactivé, seuls les prix intégrés, plus anciens, sont utilisés.", de: "Für Kostenschätzungen wird alle paar Tage eine öffentliche Preisliste (die LiteLLM-Datei auf GitHub) geladen. Es wird nur die Datei abgerufen; deine Nutzung wird nicht gesendet. Ausgeschaltet gelten nur die eingebauten, älteren Preise.", zh: "为估算费用，每隔几天会下载一份公开的价格表（GitHub 上的 LiteLLM 文件）。仅请求该文件，不会发送你的用量。关闭后只使用内置的较旧价格。"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section(L("Güncelleme", "Updates", es: "Actualizaciones", fr: "Mises à jour", de: "Updates", zh: "更新")) {
@@ -102,13 +118,17 @@ struct SettingsView: View {
                         Notifier.shared.post(title: "AI Token Bar", body: L("Bildirimler çalışıyor.", "Notifications are working.", es: "Las notificaciones funcionan.", fr: "Les notifications fonctionnent.", de: "Mitteilungen funktionieren.", zh: "通知工作正常。"))
                     }
                 }
-                Text(L("5 saatlik ve haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca bildirim gelir. İlk seferde macOS izin ister.",
-                       "You get a notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets. macOS asks for permission the first time.", es: "Recibirás un aviso cuando el límite de 5 horas o el semanal llegue al 80 % y al 95 %, y cuando se reinicie un límite del que se te avisó. macOS pide permiso la primera vez.", fr: "Vous recevez une notification quand la limite de 5 heures ou hebdomadaire atteint 80 % et 95 %, et quand une limite signalée est réinitialisée. macOS demande l'autorisation la première fois.", de: "Du erhältst eine Mitteilung, wenn das 5-Stunden- oder Wochenlimit 80 % und 95 % erreicht und wenn ein gemeldetes Limit zurückgesetzt wird. macOS fragt beim ersten Mal nach Erlaubnis.", zh: "5 小时限额或每周限额达到 80% 和 95% 时，以及已提醒过的限额重置时，会发送通知。首次使用时 macOS 会请求许可。"))
+                Picker(L("Bakiye şunun altına inince bildir", "Notify when a balance drops below", es: "Avisar cuando un saldo baje de", fr: "Notifier quand un solde passe sous", de: "Melden, wenn ein Guthaben fällt unter", zh: "余额低于以下金额时通知"), selection: $balanceAlert) {
+                    Text(L("Kapalı", "Off", es: "Desactivado", fr: "Désactivé", de: "Aus", zh: "关闭")).tag(0.0)
+                    ForEach([1.0, 2.0, 5.0, 10.0, 20.0], id: \.self) { v in Text(Fmt.usd(v)).tag(v) }
+                }
+                Text(L("Açık olan her limit (Claude, ChatGPT, Copilot) %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca bildirim gelir. Bakiye uyarısı DeepSeek ve OpenRouter için geçerlidir. İlk seferde macOS izin ister.",
+                       "You get a notification when any enabled limit (Claude, ChatGPT, Copilot) reaches 80% and 95%, and when a limit you were warned about resets. The balance alert applies to DeepSeek and OpenRouter. macOS asks for permission the first time.", es: "Recibirás un aviso cuando cualquier límite activo (Claude, ChatGPT, Copilot) llegue al 80 % y al 95 %, y cuando se reinicie un límite del que se te avisó. El aviso de saldo se aplica a DeepSeek y OpenRouter. macOS pide permiso la primera vez.", fr: "Vous êtes notifié quand une limite active (Claude, ChatGPT, Copilot) atteint 80 % et 95 %, et quand une limite signalée est réinitialisée. L'alerte de solde concerne DeepSeek et OpenRouter. macOS demande l'autorisation la première fois.", de: "Du wirst benachrichtigt, wenn ein aktives Limit (Claude, ChatGPT, Copilot) 80 % und 95 % erreicht und wenn ein gemeldetes Limit zurückgesetzt wird. Die Guthabenwarnung gilt für DeepSeek und OpenRouter. macOS fragt beim ersten Mal nach der Erlaubnis.", zh: "任何已启用的限额（Claude、ChatGPT、Copilot）达到 80% 和 95% 时，以及已提醒过的限额重置时，会发送通知。余额提醒适用于 DeepSeek 和 OpenRouter。首次使用时 macOS 会请求权限。"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .disabled(!Notifier.available || !planEnabled)
+            .disabled(!Notifier.available)
 
             Section(L("5 saatlik pencereyi otomatik başlat", "Auto-start the 5-hour window", es: "Iniciar automáticamente la ventana de 5 horas", fr: "Démarrer automatiquement la fenêtre de 5 heures", de: "5-Stunden-Fenster automatisch starten", zh: "自动开始 5 小时窗口")) {
                 Toggle(L("Süre dolunca yeni pencereyi başlat", "Start a new window when the time runs out", es: "Iniciar una nueva ventana cuando se acabe el tiempo", fr: "Démarrer une nouvelle fenêtre à la fin du délai", de: "Neues Fenster starten, wenn die Zeit abgelaufen ist", zh: "时间用完后开始新窗口"), isOn: $autoStart)

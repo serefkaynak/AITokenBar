@@ -7,7 +7,8 @@ import Foundation
 enum SourceFix: Equatable {
     /// Komut satırı aracını Terminal'de açar; kurulu değilse orada sorar ve onay verilirse kurup açar.
     /// `package`: npm paketi. `brew`: npm yoksa kullanılabilecek Homebrew komutu (varsa).
-    case terminal(tool: String, command: String, package: String, brew: String? = nil)
+    /// `package` yoksa araç npm ile kurulmaz (ör. Ollama). `launch`: araç kuruluyken çalıştırılacak komut (varsayılan: `command`).
+    case terminal(tool: String, command: String, package: String?, brew: String? = nil, launch: String? = nil)
     /// Uygulamayı açar; kurulu değilse web sayfasına gider.
     case app(name: String, fallback: String)
     /// Tarayıcıda sayfa açar (API anahtarı, hesap ayarı).
@@ -34,6 +35,10 @@ enum SourceFix: Equatable {
             return .url(title: Self.keyPage, address: "https://platform.openai.com/settings/organization/admin-keys")
         case .deepseek:
             return .url(title: Self.keyPage, address: "https://platform.deepseek.com/api_keys")
+        case .openrouter:
+            return .url(title: Self.keyPage, address: "https://openrouter.ai/settings/keys")
+        case .ollama:
+            return .terminal(tool: "Ollama", command: "ollama", package: nil, brew: "brew install ollama", launch: "ollama serve")
         }
     }
 
@@ -44,7 +49,7 @@ enum SourceFix: Equatable {
     /// Düğmenin adı / ipucu.
     var label: String {
         switch self {
-        case .terminal(let tool, _, _, _):
+        case .terminal(let tool, _, _, _, _):
             return L("\(tool) aracını Terminal'de aç ya da kur", "Open or install \(tool) in Terminal", es: "Abrir o instalar \(tool) en Terminal", fr: "Ouvrir ou installer \(tool) dans Terminal", de: "\(tool) im Terminal öffnen oder installieren", zh: "在终端中打开或安装 \(tool)")
         case .app(let name, _):
             return L("\(name) uygulamasını aç", "Open \(name)", es: "Abrir \(name)", fr: "Ouvrir \(name)", de: "\(name) öffnen", zh: "打开 \(name)")
@@ -56,7 +61,7 @@ enum SourceFix: Equatable {
     /// Terminal'de çalışacak betik. Kullanıcının kendi kabuğuyla açılır ki PATH'i (nvm, Homebrew…) geçerli olsun.
     /// Araç kuruluysa onu başlatır. Değilse kurulum komutunu gösterir ve sorar; yalnızca "e"/"y" yanıtıyla kurar,
     /// kurulum bitince aracı açar.
-    static func script(tool: String, command: String, package: String, brew: String? = nil) -> String {
+    static func script(tool: String, command: String, package: String?, brew: String? = nil, launch: String? = nil) -> String {
         let note = L("AI Token Bar, \(tool) ile bir oturum yaptıktan sonra kullanımı kendiliğinden görür.",
                      "AI Token Bar picks up the usage on its own once you have run a session in \(tool).",
                      es: "AI Token Bar verá el uso automáticamente cuando hayas usado \(tool).",
@@ -80,23 +85,25 @@ enum SourceFix: Equatable {
                        de: "Für die Installation wird Node.js 20 oder neuer benötigt: https://nodejs.org — danach diese Taste erneut drücken.",
                        zh: "安装需要 Node.js 20 或更高版本：https://nodejs.org — 安装后请再次点击此按钮。")
         func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
-        let npm = "npm install -g \(package)"
-        let brewBranch = brew.map { "elif command -v brew >/dev/null 2>&1; then\n  installer=\(q($0))" } ?? ""
+        let start = launch ?? command
+        // Kurucu seçimi: npm paketi varsa npm, yoksa (ya da npm yoksa) Homebrew.
+        var choose: [String] = []
+        if let package { choose.append("if command -v npm >/dev/null 2>&1; then\n  installer=\(q("npm install -g \(package)"))") }
+        if let brew { choose.append("\(choose.isEmpty ? "if" : "elif") command -v brew >/dev/null 2>&1; then\n  installer=\(q(brew))") }
+        let chooser = choose.isEmpty ? "" : choose.joined(separator: "\n") + "\nfi"
+        let unavailable = package != nil ? noNode : L("Kurmak için: https://ollama.com/download", "To install: https://ollama.com/download", es: "Para instalar: https://ollama.com/download", fr: "Pour installer : https://ollama.com/download", de: "Zum Installieren: https://ollama.com/download", zh: "安装地址：https://ollama.com/download")
         return """
         #!/bin/zsh -il
         cd ~
         echo \(q(note))
         echo
         if command -v \(command) >/dev/null 2>&1; then
-          exec \(command)
+          exec \(start)
         fi
         installer=""
-        if command -v npm >/dev/null 2>&1; then
-          installer=\(q(npm))
-        \(brewBranch)
-        fi
+        \(chooser)
         if [[ -z "$installer" ]]; then
-          echo \(q(noNode))
+          echo \(q(unavailable))
           exec zsh -il
         fi
         echo \(q(missing))
@@ -107,7 +114,7 @@ enum SourceFix: Equatable {
         read -r reply
         if [[ "$reply" == [eEyY]* ]]; then
           if eval "$installer" && rehash && command -v \(command) >/dev/null 2>&1; then
-            exec \(command)
+            exec \(start)
           fi
           echo \(q(failed))
         else
@@ -121,10 +128,10 @@ enum SourceFix: Equatable {
     /// Çözüm adımını uygular.
     @MainActor func run() {
         switch self {
-        case .terminal(let tool, let command, let package, let brew):
+        case .terminal(let tool, let command, let package, let brew, let launch):
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("AITokenBar-\(command).command")
             do {
-                try Self.script(tool: tool, command: command, package: package, brew: brew).write(to: file, atomically: true, encoding: .utf8)
+                try Self.script(tool: tool, command: command, package: package, brew: brew, launch: launch).write(to: file, atomically: true, encoding: .utf8)
                 try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
                 NSWorkspace.shared.open(file)
             } catch {

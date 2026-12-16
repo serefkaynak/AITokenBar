@@ -100,6 +100,7 @@ actor CodexProvider: UsageProvider {
         func number(_ d: [String: Any], _ k: String) -> Int { (d[k] as? NSNumber)?.intValue ?? 0 }
 
         var model = "codex"
+        var project: String?
         var previous: [String: Int] = [:]
         var out: [UsageRecord] = []
 
@@ -111,6 +112,7 @@ actor CodexProvider: UsageProvider {
             let type = obj["type"] as? String
             if type == "turn_context" {
                 if let m = payload["model"] as? String, !m.isEmpty { model = m }
+                if let cwd = payload["cwd"] as? String, !cwd.isEmpty { project = URL(fileURLWithPath: cwd).lastPathComponent }
                 continue
             }
             guard type == "event_msg", payload["type"] as? String == "token_count",
@@ -138,7 +140,7 @@ actor CodexProvider: UsageProvider {
                 cacheWrite: written
             )
             guard tokens.total > 0 else { continue }
-            out.append(UsageRecord(date: date, model: model, tokens: tokens, costUSD: nil))
+            out.append(UsageRecord(date: date, model: model, tokens: tokens, costUSD: nil, project: project))
         }
         return out
     }

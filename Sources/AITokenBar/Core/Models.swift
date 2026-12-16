@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProviderID: String, CaseIterable, Identifiable, Codable {
-    case claudeCode, anthropic, openai, cursor, codex, chatgpt, copilot, gemini, qwen, deepseek
+    case claudeCode, anthropic, openai, cursor, codex, chatgpt, copilot, gemini, qwen, deepseek, openrouter, ollama
 
     var id: String { rawValue }
 
@@ -17,6 +17,8 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .gemini: return "Gemini CLI"
         case .qwen: return "Qwen Code"
         case .deepseek: return "DeepSeek"
+        case .openrouter: return "OpenRouter"
+        case .ollama: return L("Ollama (yerel modeller)", "Ollama (local models)", es: "Ollama (modelos locales)", fr: "Ollama (modèles locaux)", de: "Ollama (lokale Modelle)", zh: "Ollama（本地模型）")
         }
     }
 
@@ -32,17 +34,20 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .gemini: return "sparkle"
         case .qwen: return "q.circle"
         case .deepseek: return "d.circle"
+        case .openrouter: return "arrow.triangle.branch"
+        case .ollama: return "desktopcomputer"
         }
     }
 
     /// Token kaydı ya da bakiye vermeyen, yalnızca plan limiti gösteren kaynaklar.
     var limitsOnly: Bool { self == .chatgpt || self == .copilot }
 
-    var needsSecret: Bool { [.anthropic, .openai, .cursor, .deepseek].contains(self) }
+    var needsSecret: Bool { [.anthropic, .openai, .cursor, .deepseek, .openrouter].contains(self) }
 
     var secretLabel: String {
         switch self {
-        case .claudeCode, .codex, .chatgpt, .copilot, .gemini, .qwen: return ""
+        case .claudeCode, .codex, .chatgpt, .copilot, .gemini, .qwen, .ollama: return ""
+        case .openrouter: return L("API anahtarı (sk-or-…)", "API key (sk-or-…)", es: "Clave de API (sk-or-…)", fr: "Clé API (sk-or-…)", de: "API-Schlüssel (sk-or-…)", zh: "API 密钥 (sk-or-…)")
         case .deepseek: return L("API anahtarı (sk-…)", "API key (sk-…)", es: "Clave de API (sk-…)", fr: "Clé API (sk-…)", de: "API-Schlüssel (sk-…)", zh: "API 密钥 (sk-…)")
         case .anthropic: return L("Admin API anahtarı (sk-ant-admin…)", "Admin API key (sk-ant-admin…)", es: "Clave de API de administrador (sk-ant-admin…)", fr: "Clé API d'administration (sk-ant-admin…)", de: "Admin-API-Schlüssel (sk-ant-admin…)", zh: "管理员 API 密钥 (sk-ant-admin…)")
         case .openai: return L("Admin API anahtarı (sk-admin-…)", "Admin API key (sk-admin-…)", es: "Clave de API de administrador (sk-admin-…)", fr: "Clé API d'administration (sk-admin-…)", de: "Admin-API-Schlüssel (sk-admin-…)", zh: "管理员 API 密钥 (sk-admin-…)")
@@ -83,6 +88,12 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .deepseek:
             return L("platform.deepseek.com → API keys. DeepSeek token kullanımını sorgulatmıyor; yalnızca hesap bakiyesi gösterilir.",
                      "platform.deepseek.com → API keys. DeepSeek offers no token usage query; only the account balance is shown.", es: "platform.deepseek.com → API keys. DeepSeek no permite consultar el uso de tokens; solo se muestra el saldo de la cuenta.", fr: "platform.deepseek.com → API keys. DeepSeek ne permet pas d'interroger l'utilisation des tokens ; seul le solde du compte est affiché.", de: "platform.deepseek.com → API keys. DeepSeek bietet keine Abfrage des Token-Verbrauchs; angezeigt wird nur das Kontoguthaben.", zh: "platform.deepseek.com → API keys。DeepSeek 不提供 Token 用量查询，仅显示账户余额。")
+        case .openrouter:
+            return L("openrouter.ai → Settings → Keys. Kalan kredi ve bugünkü harcama gösterilir; OpenRouter anahtarla token dökümü vermiyor.",
+                     "openrouter.ai → Settings → Keys. Shows remaining credit and today's spend; OpenRouter gives no token breakdown for a key.", es: "openrouter.ai → Settings → Keys. Muestra el crédito restante y el gasto de hoy; OpenRouter no ofrece desglose de tokens por clave.", fr: "openrouter.ai → Settings → Keys. Affiche le crédit restant et la dépense du jour ; OpenRouter ne fournit pas le détail des tokens par clé.", de: "openrouter.ai → Settings → Keys. Zeigt Restguthaben und heutige Ausgaben; OpenRouter liefert keine Token-Aufschlüsselung pro Schlüssel.", zh: "openrouter.ai → Settings → Keys。显示剩余额度和今日花费；OpenRouter 不按密钥提供 Token 明细。")
+        case .ollama:
+            return L("Bu Mac'teki Ollama sunucusuna (127.0.0.1:11434) sorar: kurulu ve şu an bellekte çalışan modeller. Ollama token sayısı tutmaz; Qwen Code gibi bir aracı Ollama ile kullanıyorsan tokenlar o aracın satırında görünür.",
+                     "Asks the Ollama server on this Mac (127.0.0.1:11434): installed models and those currently loaded. Ollama keeps no token counts; if you use a tool like Qwen Code with Ollama, the tokens appear on that tool's row.", es: "Consulta el servidor Ollama de este Mac (127.0.0.1:11434): modelos instalados y cargados ahora. Ollama no cuenta tokens; si usas una herramienta como Qwen Code con Ollama, los tokens aparecen en la fila de esa herramienta.", fr: "Interroge le serveur Ollama de ce Mac (127.0.0.1:11434) : modèles installés et actuellement chargés. Ollama ne compte pas les tokens ; avec un outil comme Qwen Code, ils apparaissent sur la ligne de cet outil.", de: "Fragt den Ollama-Server auf diesem Mac (127.0.0.1:11434): installierte und gerade geladene Modelle. Ollama zählt keine Tokens; mit einem Tool wie Qwen Code erscheinen sie in dessen Zeile.", zh: "查询这台 Mac 上的 Ollama 服务 (127.0.0.1:11434)：已安装和当前已加载的模型。Ollama 不统计 Token；若通过 Qwen Code 等工具使用 Ollama，Token 会显示在该工具所在行。")
         }
     }
 }
@@ -113,13 +124,21 @@ struct UsageRecord {
     let date: Date
     let model: String
     let tokens: TokenBreakdown
+    /// Kaynağın kendi bildirdiği maliyet; yoksa fiyat listesinden tahmin edilir (`estimatedCost`).
     let costUSD: Double?
+    /// Kullanımın yapıldığı proje klasörünün adı (biliniyorsa).
+    var project: String? = nil
+
+    /// Bildirilen maliyet, yoksa model fiyatından tahmin.
+    var estimatedCost: Double? { costUSD ?? Pricing.estimate(model: model, tokens: tokens) }
 }
 
 /// Token kayıtları dışında bir kaynağın verebildikleri.
 struct ProviderExtras {
-    /// Hesap bakiyesi (ör. "$12.34"); token kullanımı vermeyen kaynaklar için.
+    /// Hesap bakiyesi ya da durum metni (ör. "$12.34"); token kullanımı vermeyen kaynaklar için.
     var balance: String?
+    /// Bakiyenin dolar değeri (biliniyorsa); düşük bakiye bildirimi için.
+    var balanceValue: Double? = nil
     /// Kaynağın kendi plan limitleri (ör. ChatGPT 5 saat / hafta).
     var limits: [PlanUsage.ModelWindow] = []
 }

@@ -16,6 +16,8 @@ import Testing
         for id in ["claude", "chatgpt"] { d.removeObject(forKey: UsageStore.topKey(id)) }
         d.removeObject(forKey: AppLanguage.key)
         d.removeObject(forKey: "showDetails")
+        d.removeObject(forKey: "history.days"); d.removeObject(forKey: "history.cost")
+        Pricing.install([:])
         _ = saved
     }
     for id in ProviderID.allCases { d.set(shownIDs.contains(id), forKey: "enabled.\(id.rawValue)") }
@@ -26,24 +28,43 @@ import Testing
         let plan = PlanUsage(fiveHour: .init(fraction: 0.42, resetsAt: now + 2 * 3600 + 840),
                              week: .init(fraction: 0.63, resetsAt: now + 3 * 86400 + 5 * 3600), models: [])
         // Son 7 güne yayılmış örnek kullanım.
-        func records(_ model: String, _ millions: [Double]) -> [UsageRecord] {
-            millions.enumerated().map { i, m in
-                let day = Calendar.current.date(byAdding: .day, value: i - 6, to: now) ?? now
+        // Son günler `millions` ile verilir; ondan önceki günler (30 güne kadar) aynı örüntüyle doldurulur.
+        func records(_ model: String, _ millions: [Double], projects: [String]) -> [UsageRecord] {
+            (0..<30).compactMap { back in
+                let m = back < 7 ? millions[6 - back] : millions[(back * 3) % 7] * (back % 5 == 0 ? 0 : 0.8)
+                guard m > 0 else { return nil }
+                let day = Calendar.current.date(byAdding: .day, value: -back, to: now) ?? now
                 let total = Int(m * 1_000_000)
                 return UsageRecord(date: day, model: model,
                                    tokens: TokenBreakdown(input: total / 20, output: total / 25, cacheRead: total * 8 / 10, cacheWrite: total / 9),
-                                   costUSD: nil)
+                                   costUSD: nil, project: projects[back % projects.count])
             }
         }
-        var claude = ProviderSnapshot(); claude.records = records("claude-opus", [31, 48, 12, 0.4, 57, 39, 44.2]); claude.lastUpdated = now
-        var codex = ProviderSnapshot(); codex.records = records("gpt-5-codex", [2, 0, 6.5, 1, 0, 3, 5.1]); codex.lastUpdated = now
-        var qwen = ProviderSnapshot(); qwen.records = records("qwen3-coder", [0, 0.3, 0, 0, 1.2, 0, 0.8]); qwen.lastUpdated = now
+        var claude = ProviderSnapshot(); claude.records = records("claude-opus", [31, 48, 12, 0.4, 57, 39, 44.2], projects: ["web-app", "web-app", "api-server", "notes"]); claude.lastUpdated = now
+        var codex = ProviderSnapshot(); codex.records = records("gpt-5-codex", [2, 0, 6.5, 1, 0, 3, 5.1], projects: ["api-server", "scripts"]); codex.lastUpdated = now
+        var qwen = ProviderSnapshot(); qwen.records = records("qwen3-coder", [0, 0.3, 0, 0, 1.2, 0, 0.8], projects: ["notes"]); qwen.lastUpdated = now
         var gpt = ProviderSnapshot(); gpt.lastUpdated = now
         gpt.extras = ProviderExtras(limits: [
             .init(name: PlanUsage.windowTitle(minutes: 300), window: .init(fraction: 0.28, resetsAt: now + 3 * 3600 + 300), length: 18_000),
             .init(name: PlanUsage.windowTitle(minutes: 10080), window: .init(fraction: 0.17, resetsAt: now + 5 * 86400), length: 604_800),
         ])
-        let store = UsageStore(previewPlan: plan, snapshots: [.claudeCode: claude, .codex: codex, .qwen: qwen, .chatgpt: gpt])
+        // Limit geçmişi: 7 gün boyunca dolup sıfırlanan 5 saatlik pencereler ve yavaş artan haftalık limit.
+        var samples: [LimitSample] = []
+        for step in 0..<(7 * 24 * 2) {
+            let t = now.addingTimeInterval(Double(step - 7 * 24 * 2) * 1800)
+            let hour = Calendar.current.component(.hour, from: t)
+            let slot = step % 10                                   // 5 saatlik pencere = 10 yarım saat
+            let busy = (9...19).contains(hour) ? 1.0 : 0.15
+            let reset = t.addingTimeInterval(Double(10 - slot) * 1800)
+            let peak = [0.55, 1.0, 0.7, 0.98, 0.4, 0.85, 0.62][(step / 10) % 7]
+            samples.append(LimitSample(t: t, group: "claude", index: 0, name: PlanUsage.windowTitle(minutes: 300),
+                                       fraction: peak * busy * Double(slot + 1) / 10, resetsAt: reset))
+            samples.append(LimitSample(t: t, group: "claude", index: 1, name: PlanUsage.windowTitle(minutes: 10080),
+                                       fraction: 0.63 * Double(step) / Double(7 * 24 * 2), resetsAt: now + 3 * 86400))
+        }
+        let store = UsageStore(previewPlan: plan, snapshots: [.claudeCode: claude, .codex: codex, .qwen: qwen, .chatgpt: gpt], limitSamples: samples)
+        Pricing.install(["claude-opus": .init(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5),
+                         "gpt-5-codex": .init(input: 1.25, output: 10, cacheWrite: 1.25, cacheRead: 0.125)])
 
         for (name, tops, details) in [("popover", ["claude"], true), ("popover-multi", ["claude", "chatgpt"], false)] {
             for id in ["claude", "chatgpt"] { d.set(tops.contains(id), forKey: UsageStore.topKey(id)) }
@@ -62,6 +83,14 @@ import Testing
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .environment(\.colorScheme, .dark)
         try snapshot(settings, to: "\(out)/settings-\(lang).png")
+
+        // Geçmiş penceresi.
+        d.set(30, forKey: "history.days"); d.set(false, forKey: "history.cost")
+        let history = HistoryView().environmentObject(store)
+            .background(Color(red: 0.13, green: 0.13, blue: 0.14))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .environment(\.colorScheme, .dark)
+        try snapshot(history, to: "\(out)/history-\(lang).png")
 
         // Menü çubuğu etiketi: koyu bir menü çubuğu şeridi üzerinde.
         let label = RingImage.label(outer: 0.42, inner: 0.63, style: .color(phase: 0.15, dark: true))
