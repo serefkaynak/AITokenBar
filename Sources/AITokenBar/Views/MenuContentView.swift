@@ -49,12 +49,16 @@ struct MenuBarLabel: View {
 
     var body: some View {
         let _ = language  // dil değişince etiketi yeniden çiz
-        let five = store.plan?.fiveHour.fraction, week = store.plan?.week.fraction
+        // Üstte gösterilen ilk kaynağın ilk iki limiti (varsayılan: Claude'un 5 saat ve hafta limiti).
+        let group = store.menuBarGroup
+        let shown = Array((group?.windows ?? []).prefix(2))
+        let five = shown.first?.window.fraction, week = shown.dropFirst().first?.window.fraction
+        let tip = shown.map { "\($0.name) \(Pct.text($0.window.fraction))" }.joined(separator: " · ")
         let style: RingImage.Style = motion != MenuBarAnimator.Mode.off.rawValue
             ? .color(phase: animator.phase, dark: MenuBarAnimator.menuBarIsDark)
             : .template
-        Image(nsImage: RingImage.label(outer: five, inner: week, style: style))
-            .help(L("5 saat \(Pct.text(five)) · Hafta \(Pct.text(week))", "5 hours \(Pct.text(five)) · Week \(Pct.text(week))", es: "5 horas \(Pct.text(five)) · Semana \(Pct.text(week))", fr: "5 heures \(Pct.text(five)) · Semaine \(Pct.text(week))", de: "5 Stunden \(Pct.text(five)) · Woche \(Pct.text(week))", zh: "5 小时 \(Pct.text(five)) · 本周 \(Pct.text(week))"))
+        Image(nsImage: RingImage.label(outer: five, inner: week, single: shown.count == 1, style: style))
+            .help(group.map { "\($0.name): \(tip)" } ?? "AI Token Bar")
     }
 }
 
@@ -83,7 +87,8 @@ enum RingImage {
 
     /// Halkalar + iki sayı, tek şablon görsel. Sayı önde; "%" küçük, soluk ve sol üstte.
     /// (Menü çubuğu etiketinde karışık yazı boyutu güvenilir olmadığından metin de burada çizilir.)
-    static func label(outer: Double?, inner: Double?, style: Style = .template) -> NSImage {
+    /// `single`: kaynağın tek limiti varsa ikinci sayı yazılmaz.
+    static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template) -> NSImage {
         let ink: NSColor
         switch style {
         case .template: ink = .black
@@ -91,7 +96,7 @@ enum RingImage {
         }
         let ringSize: CGFloat = 18, gap: CGFloat = 5
         let text = NSMutableAttributedString()
-        for (i, f) in [outer, inner].enumerated() {
+        for (i, f) in (single ? [outer] : [outer, inner]).enumerated() {
             if i > 0 { text.append(NSAttributedString(string: "  ", attributes: [.font: NSFont.systemFont(ofSize: 13)])) }
             text.append(value(f, ink: ink))
         }
@@ -190,25 +195,9 @@ struct MenuContentView: View {
     @ObservedObject private var updater = Updater.shared
 
     var body: some View {
-        let plan = store.plan
         VStack(alignment: .leading, spacing: 0) {
-            ZStack {
-                Ring(fraction: plan?.fiveHour.fraction ?? 0, animated: visible)
-                Ring(fraction: plan?.week.fraction ?? 0, reversed: true, animated: visible).padding(Ring.lineWidth + 4)
-            }
-            .frame(width: 148, height: 148)
-            .frame(maxWidth: .infinity)
-            .background(VisibilityReader(visible: $visible))
-
-            VStack(spacing: 10) {
-                LimitRow(title: L("5 Saat", "5 Hours", es: "5 h", fr: "5 h", de: "5 Std.", zh: "5 小时"), window: plan?.fiveHour, length: Projection.fiveHours)
-                LimitRow(title: L("Hafta", "Week", es: "Semana", fr: "Semaine", de: "Woche", zh: "本周"), window: plan?.week, length: Projection.week)
-                ForEach((plan?.models ?? []) + store.extraLimits) { model in
-                    LimitRow(title: model.name, window: model.window, compact: true)
-                }
-            }
-            .padding(.top, 24)
-
+            top
+            lower
             notices
 
             WeekBars(values: weekTotals).padding(.top, 24)
@@ -234,6 +223,81 @@ struct MenuContentView: View {
         .padding(24)
         .frame(width: 280)
         .id(language)
+    }
+
+    // MARK: Limitler
+
+    /// En üstte gösterilecek kaynaklar (Ayarlar → "üstte göster"). Claude seçili ama verisi henüz yoksa boş yer tutar.
+    private var topGroups: [UsageStore.LimitGroup] {
+        var groups = store.topGroups
+        if store.plan == nil, store.isTop(UsageStore.claudeGroup), UserDefaults.standard.bool(forKey: PlanLimits.enabledKey) {
+            groups.insert(.init(id: UsageStore.claudeGroup, name: "Claude", windows: []), at: 0)
+        }
+        return groups
+    }
+
+    /// Üstteki bölüm: seçili her kaynak için halka çifti (dış: ilk limit, iç: ikinci) ve büyük satırlar.
+    @ViewBuilder
+    private var top: some View {
+        let groups = topGroups
+        if !groups.isEmpty {
+            // Tek kaynakta halkalar tam boy; birden çoksa yan yana sığacak kadar küçülür.
+            let size: CGFloat = 148, gap: CGFloat = 16
+            let scale = min(1, (232 - gap * CGFloat(groups.count - 1)) / CGFloat(groups.count) / size)
+            let named = groups.count > 1 || groups.first?.id != UsageStore.claudeGroup
+            HStack(alignment: .top, spacing: gap) {
+                ForEach(groups) { group in
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Ring(fraction: group.windows.first?.window.fraction ?? 0, animated: visible)
+                            Ring(fraction: group.windows.dropFirst().first?.window.fraction ?? 0, reversed: true, animated: visible)
+                                .padding(Ring.lineWidth + 4)
+                        }
+                        .frame(width: size, height: size)
+                        .scaleEffect(scale)
+                        .frame(width: size * scale, height: size * scale)
+                        if groups.count > 1 { groupName(group.name) }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .background(VisibilityReader(visible: $visible))
+
+            ForEach(groups) { group in
+                VStack(alignment: .leading, spacing: 10) {
+                    if named { groupName(group.name) }
+                    if group.windows.isEmpty {
+                        LimitRow(title: PlanUsage.windowTitle(minutes: 300), window: nil)
+                        LimitRow(title: PlanUsage.windowTitle(minutes: 10080), window: nil)
+                    }
+                    ForEach(Array(group.windows.enumerated()), id: \.element.id) { index, item in
+                        LimitRow(title: item.name, window: item.window, length: item.length, compact: index >= 2)
+                    }
+                }
+                .padding(.top, 24)
+            }
+        }
+    }
+
+    /// Üstte gösterilmeyen kaynakların limitleri: adlarıyla, küçük satırlar.
+    @ViewBuilder
+    private var lower: some View {
+        ForEach(store.lowerGroups) { group in
+            VStack(alignment: .leading, spacing: 6) {
+                groupName(group.name)
+                ForEach(group.windows) { item in
+                    LimitRow(title: item.name, window: item.window, compact: true)
+                }
+            }
+            .padding(.top, 16)
+        }
+    }
+
+    private func groupName(_ name: String) -> some View {
+        Text(name)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 
     /// "12.3M token · ≈$4.12" — maliyet yalnızca biliniyorsa (Claude Code'da tahmini).
@@ -426,7 +490,8 @@ struct SourceRow: View {
             HStack {
                 Text(id.displayName).foregroundStyle(.secondary)
                 Spacer()
-                Text(store.snapshots[id]?.extras.balance ?? Fmt.tokens(store.tokens(id, since: since).total)).monospacedDigit()
+                // İlk veri gelene kadar "0" değil "…": okunmamış kaynak boş sanılmasın.
+                Text(store.isLoading(id) ? "…" : store.snapshots[id]?.extras.balance ?? Fmt.tokens(store.tokens(id, since: since).total)).monospacedDigit()
             }
             .font(.system(size: 12))
             if let err = store.snapshots[id]?.error {

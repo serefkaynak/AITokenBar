@@ -41,6 +41,7 @@ final class UsageStore: ObservableObject {
             Notifier.enabledKey: true,
             ServiceStatus.enabledKey: true,
             Ring.colorfulKey: true,
+            UsageStore.topKey(UsageStore.claudeGroup): true,
             MenuBarAnimator.modeKey: MenuBarAnimator.Mode.refresh.rawValue,
             Updater.autoKey: false,
             WindowStarter.enabledKey: false,
@@ -55,6 +56,15 @@ final class UsageStore: ObservableObject {
         scheduleTimer()
         Task { await refresh() }
     }
+
+    #if DEBUG
+    /// Görünüm testleri için hazır veriyle kurulur: zamanlayıcı yok, ağ yok.
+    init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot]) {
+        Self.registerDefaults()
+        plan = previewPlan
+        self.snapshots = snapshots
+    }
+    #endif
 
     // MARK: Ayarlar
 
@@ -85,6 +95,24 @@ final class UsageStore: ObservableObject {
 
     // MARK: Yenileme
 
+    /// Bir kaynağın yükleme sonucu, hangi kaynağa ait olduğuyla birlikte.
+    private struct Loaded: Sendable {
+        let id: ProviderID
+        let result: Result<([UsageRecord], ProviderExtras), Error>
+    }
+
+    /// Kaynağı okur. Kimlik parametre olarak taşınır: görev kapanışının içinde yakalanıp
+    /// demet olarak döndürüldüğünde, optimize derlemede sonuçlar yanlış kaynağa yazılıyordu
+    /// (Codex/Qwen sonucu Claude Code'un üstüne).
+    private nonisolated static func load(_ id: ProviderID, from provider: any UsageProvider, since: Date, secret: String?) async -> Loaded {
+        do {
+            let records = try await provider.fetch(since: since, secret: secret)
+            return Loaded(id: id, result: .success((records, try await provider.extras(secret: secret))))
+        } catch {
+            return Loaded(id: id, result: .failure(error))
+        }
+    }
+
     /// `force`: plan limitini en kısa aralığı beklemeden sor (elle yenileme, pencere bitişi).
     /// Hız sınırına takılmışken `force` da beklemeyi aşamaz.
     func refresh(force: Bool = false) async {
@@ -113,19 +141,14 @@ final class UsageStore: ObservableObject {
         let base = min(monthStart, weekStart)
         let since = Calendar.current.date(byAdding: .day, value: -1, to: base) ?? base
 
-        await withTaskGroup(of: (ProviderID, Result<([UsageRecord], ProviderExtras), Error>).self) { group in
+        await withTaskGroup(of: Loaded.self) { group in
             for id in ids {
                 guard let p = providers[id] else { continue }
                 let secret = id.needsSecret ? Keychain.get(id.rawValue) : nil
-                group.addTask {
-                    do {
-                        let records = try await p.fetch(since: since, secret: secret)
-                        return (id, .success((records, try await p.extras(secret: secret))))
-                    }
-                    catch { return (id, .failure(error)) }
-                }
+                group.addTask { await Self.load(id, from: p, since: since, secret: secret) }
             }
-            for await (id, result) in group {
+            for await loaded in group {
+                let id = loaded.id, result = loaded.result
                 var s = snapshots[id] ?? ProviderSnapshot()
                 switch result {
                 case .success(let (records, extras)):
@@ -141,6 +164,14 @@ final class UsageStore: ObservableObject {
         }
 
         for id in ProviderID.allCases where !ids.contains(id) { snapshots[id] = nil }
+
+        // Sorun giderme: AITOKENBAR_DEBUG=1 ile başlatılırsa her kaynağın sonucu stderr'e yazılır.
+        if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
+            for id in ids {
+                let s = snapshots[id]
+                FileHandle.standardError.write(Data("refresh \(id.rawValue): kayıt=\(s?.records.count ?? -1) limit=\(s?.extras.limits.count ?? 0) hata=\(s?.error ?? "-")\n".utf8))
+            }
+        }
 
         let planOutcome = await planResult
         let statusOutcome = await statusResult
@@ -266,12 +297,59 @@ final class UsageStore: ObservableObject {
         }
     }
 
-    /// Claude dışındaki kaynakların plan limitleri (ör. ChatGPT), kaynak sırasıyla.
-    var extraLimits: [PlanUsage.ModelWindow] {
+    // MARK: Limit grupları ve "üstte göster"
+
+    /// Bir hesabın plan limitleri: Claude, ChatGPT, Copilot…
+    struct LimitGroup: Identifiable {
+        let id: String
+        let name: String
+        let windows: [PlanUsage.ModelWindow]
+    }
+
+    static let claudeGroup = "claude"
+    static func topKey(_ id: String) -> String { "top.\(id)" }
+
+    /// Bu kaynak açılır pencerenin en üstünde mi gösterilecek? (Ayarlar'dan seçilir; varsayılan yalnızca Claude.)
+    func isTop(_ id: String) -> Bool { UserDefaults.standard.bool(forKey: Self.topKey(id)) }
+
+    /// Ayarlar'da "üstte göster" değişince görünümleri yeniden çizdirir.
+    func layoutChanged() { objectWillChange.send() }
+
+    /// Verisi olan bütün limit grupları: önce Claude, sonra kaynak sırasıyla diğerleri.
+    var limitGroups: [LimitGroup] {
+        var groups: [LimitGroup] = []
+        if let plan {
+            let main = [
+                PlanUsage.ModelWindow(name: PlanUsage.windowTitle(minutes: 300), window: plan.fiveHour, length: Projection.fiveHours),
+                PlanUsage.ModelWindow(name: PlanUsage.windowTitle(minutes: 10080), window: plan.week, length: Projection.week),
+            ]
+            groups.append(LimitGroup(id: Self.claudeGroup, name: "Claude", windows: main + plan.models))
+        }
         // Canlı ChatGPT limiti varsa, Codex kaydından okunan (daha eski) aynı limit gösterilmez.
         let live = !(snapshots[.chatgpt]?.extras.limits.isEmpty ?? true)
-        return ProviderID.allCases.filter { !(live && $0 == .codex) }.flatMap { snapshots[$0]?.extras.limits ?? [] }
+        for id in ProviderID.allCases where !(live && id == .codex) {
+            guard let windows = snapshots[id]?.extras.limits, !windows.isEmpty else { continue }
+            let name: String
+            switch id {
+            case .chatgpt, .codex: name = "ChatGPT"
+            case .copilot: name = "Copilot"
+            default: name = id.displayName
+            }
+            groups.append(LimitGroup(id: id.rawValue, name: name, windows: windows))
+        }
+        return groups
     }
+
+    var topGroups: [LimitGroup] { limitGroups.filter { isTop($0.id) } }
+    var lowerGroups: [LimitGroup] { limitGroups.filter { !isTop($0.id) } }
+
+    /// Menü çubuğundaki iki halkanın kaynağı: üstte gösterilen ilk grup, yoksa Claude.
+    var menuBarGroup: LimitGroup? {
+        topGroups.first ?? limitGroups.first { $0.id == Self.claudeGroup }
+    }
+
+    /// Kaynağın ilk verisi henüz gelmedi mi? (Açılışta "0" yerine "…" göstermek için.)
+    func isLoading(_ id: ProviderID) -> Bool { snapshots[id] == nil }
 
     // MARK: Toplamlar
 
