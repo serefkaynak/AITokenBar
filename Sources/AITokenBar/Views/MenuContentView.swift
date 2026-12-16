@@ -44,11 +44,16 @@ enum Pct {
 struct MenuBarLabel: View {
     @EnvironmentObject var store: UsageStore
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
+    @AppStorage(MenuBarAnimator.modeKey) private var motion = MenuBarAnimator.Mode.refresh.rawValue
+    @ObservedObject private var animator = MenuBarAnimator.shared
 
     var body: some View {
         let _ = language  // dil değişince etiketi yeniden çiz
         let five = store.plan?.fiveHour.fraction, week = store.plan?.week.fraction
-        Image(nsImage: RingImage.label(outer: five, inner: week))
+        let style: RingImage.Style = motion != MenuBarAnimator.Mode.off.rawValue
+            ? .color(phase: animator.phase, dark: MenuBarAnimator.menuBarIsDark)
+            : .template
+        Image(nsImage: RingImage.label(outer: five, inner: week, style: style))
             .help(L("5 saat \(Pct.text(five)) · Hafta \(Pct.text(week))", "5 hours \(Pct.text(five)) · Week \(Pct.text(week))", es: "5 horas \(Pct.text(five)) · Semana \(Pct.text(week))", fr: "5 heures \(Pct.text(five)) · Semaine \(Pct.text(week))", de: "5 Stunden \(Pct.text(five)) · Woche \(Pct.text(week))", zh: "5 小时 \(Pct.text(five)) · 本周 \(Pct.text(week))"))
     }
 }
@@ -56,6 +61,13 @@ struct MenuBarLabel: View {
 /// Menü çubuğu için iç içe iki halka. SwiftUI şekilleri orada güvenilir çizilmediğinden
 /// şablon (template) NSImage olarak üretilir; açık/koyu menü çubuğuna kendisi uyar.
 enum RingImage {
+    /// `.template`: tek renk, menü çubuğu rengine kendisi uyar.
+    /// `.color`: halkalar renk geçişli; yazı rengi menü çubuğunun koyu/açık olmasına göre seçilir.
+    enum Style {
+        case template
+        case color(phase: Double, dark: Bool)
+    }
+
     static func make(outer: Double, inner: Double, diameter: CGFloat = 18) -> NSImage {
         let lineWidth: CGFloat = 2.4, gap: CGFloat = 1.2
         let image = NSImage(size: NSSize(width: diameter, height: diameter), flipped: false) { rect in
@@ -71,36 +83,80 @@ enum RingImage {
 
     /// Halkalar + iki sayı, tek şablon görsel. Sayı önde; "%" küçük, soluk ve sol üstte.
     /// (Menü çubuğu etiketinde karışık yazı boyutu güvenilir olmadığından metin de burada çizilir.)
-    static func label(outer: Double?, inner: Double?) -> NSImage {
+    static func label(outer: Double?, inner: Double?, style: Style = .template) -> NSImage {
+        let ink: NSColor
+        switch style {
+        case .template: ink = .black
+        case .color(_, let dark): ink = dark ? .white : .black
+        }
         let ringSize: CGFloat = 18, gap: CGFloat = 5
         let text = NSMutableAttributedString()
         for (i, f) in [outer, inner].enumerated() {
             if i > 0 { text.append(NSAttributedString(string: "  ", attributes: [.font: NSFont.systemFont(ofSize: 13)])) }
-            text.append(value(f))
+            text.append(value(f, ink: ink))
         }
         let textSize = text.size()
         let size = NSSize(width: ringSize + gap + ceil(textSize.width), height: ringSize)
         let rings = make(outer: outer ?? 0, inner: inner ?? 0, diameter: ringSize)
         let image = NSImage(size: size, flipped: false) { _ in
-            rings.draw(in: NSRect(x: 0, y: 0, width: ringSize, height: ringSize))
+            if case .color(let phase, _) = style {
+                let lineWidth: CGFloat = 2.4, ringGap: CGFloat = 1.2
+                let center = NSPoint(x: ringSize / 2, y: ringSize / 2)
+                let outerRadius = (ringSize - lineWidth) / 2
+                colorRing(center: center, radius: outerRadius, lineWidth: lineWidth, fraction: outer ?? 0, phase: phase, ink: ink)
+                colorRing(center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: inner ?? 0, phase: 1 - phase, ink: ink)
+            } else {
+                rings.draw(in: NSRect(x: 0, y: 0, width: ringSize, height: ringSize))
+            }
             text.draw(at: NSPoint(x: ringSize + gap, y: (ringSize - textSize.height) / 2))
             return true
         }
-        image.isTemplate = true
+        if case .template = style { image.isTemplate = true }
         return image
     }
 
-    private static func value(_ fraction: Double?) -> NSAttributedString {
+    /// Renk geçişli yay: saat 12'den saat yönünde. Geçiş `phase` kadar döndürülmüştür.
+    private static func colorRing(center: NSPoint, radius: CGFloat, lineWidth: CGFloat, fraction: Double, phase: Double, ink: NSColor) {
+        let track = NSBezierPath()
+        track.appendArc(withCenter: center, radius: radius, startAngle: 0, endAngle: 360)
+        track.lineWidth = lineWidth
+        ink.withAlphaComponent(0.22).setStroke()
+        track.stroke()
+
+        let p = min(max(fraction, 0), 1)
+        guard p > 0 else { return }
+        func color(at t: Double) -> NSColor { Ring.color(at: (p * t + phase).truncatingRemainder(dividingBy: 1)) }
+        let segments = max(6, Int((40 * p).rounded()))
+        for i in 0..<segments {
+            let t0 = Double(i) / Double(segments), t1 = Double(i + 1) / Double(segments)
+            let arc = NSBezierPath()
+            // Dikiş görünmesin diye dilimler azıcık üst üste biner.
+            arc.appendArc(withCenter: center, radius: radius, startAngle: 90 - 360 * p * t0 + 1.5,
+                          endAngle: 90 - 360 * p * t1 - 1.5, clockwise: true)
+            arc.lineWidth = lineWidth
+            color(at: t0).setStroke()
+            arc.stroke()
+        }
+        // Yuvarlak uçlar.
+        for t in [0.0, 1.0] {
+            let a = (90 - 360 * p * t) * .pi / 180
+            let dot = NSRect(x: center.x + cos(a) * radius - lineWidth / 2, y: center.y + sin(a) * radius - lineWidth / 2, width: lineWidth, height: lineWidth)
+            color(at: t).setFill()
+            NSBezierPath(ovalIn: dot).fill()
+        }
+    }
+
+    private static func value(_ fraction: Double?, ink: NSColor = .black) -> NSAttributedString {
         let big = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
         guard let n = Pct.number(fraction) else {
-            return NSAttributedString(string: "—", attributes: [.font: big, .foregroundColor: NSColor.black])
+            return NSAttributedString(string: "—", attributes: [.font: big, .foregroundColor: ink])
         }
         let sign = NSAttributedString(string: "%", attributes: [
             .font: NSFont.systemFont(ofSize: 7, weight: .medium),
             .baselineOffset: 5.5,
-            .foregroundColor: NSColor.black.withAlphaComponent(0.55),
+            .foregroundColor: ink.withAlphaComponent(0.55),
         ])
-        let number = NSAttributedString(string: n, attributes: [.font: big, .foregroundColor: NSColor.black, .kern: 0.2])
+        let number = NSAttributedString(string: n, attributes: [.font: big, .foregroundColor: ink, .kern: 0.2])
         // Türkçede "%12", İngilizcede "12%".
         let s = NSMutableAttributedString()
         for part in AppLanguage.current == .tr ? [sign, number] : [number, sign] { s.append(part) }
@@ -411,13 +467,21 @@ struct Ring: View {
     static let lineWidth: CGFloat = 13
     static let colorfulKey = "colorRings"
     /// Camgöbeği → mavi → mor → pembe ve aynı yoldan geri: dönerken dikiş de, bulanık ara ton da olmaz.
-    static let palette: [Color] = {
-        let cyan = Color(red: 0.13, green: 0.86, blue: 0.95)
-        let blue = Color(red: 0.25, green: 0.50, blue: 1.00)
-        let violet = Color(red: 0.58, green: 0.36, blue: 0.98)
-        let pink = Color(red: 0.98, green: 0.30, blue: 0.62)
+    static let stops: [(r: Double, g: Double, b: Double)] = {
+        let cyan = (r: 0.13, g: 0.86, b: 0.95), blue = (r: 0.25, g: 0.50, b: 1.00)
+        let violet = (r: 0.58, g: 0.36, b: 0.98), pink = (r: 0.98, g: 0.30, b: 0.62)
         return [cyan, blue, violet, pink, violet, blue, cyan]
     }()
+    static let palette: [Color] = stops.map { Color(red: $0.r, green: $0.g, blue: $0.b) }
+
+    /// Geçiş üzerinde 0…1 konumundaki renk (menü çubuğu ikonu elle çizildiği için gerekir).
+    static func color(at t: Double) -> NSColor {
+        let x = min(max(t, 0), 1) * Double(stops.count - 1)
+        let i = min(Int(x), stops.count - 2)
+        let f = x - Double(i)
+        let a = stops[i], b = stops[i + 1]
+        return NSColor(srgbRed: a.r + (b.r - a.r) * f, green: a.g + (b.g - a.g) * f, blue: a.b + (b.b - a.b) * f, alpha: 1)
+    }
     /// Renk geçişinin bir tam turu, saniye.
     static let period: Double = 9
 

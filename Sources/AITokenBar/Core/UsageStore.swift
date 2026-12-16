@@ -36,6 +36,7 @@ final class UsageStore: ObservableObject {
             Notifier.enabledKey: true,
             ServiceStatus.enabledKey: true,
             Ring.colorfulKey: true,
+            MenuBarAnimator.modeKey: MenuBarAnimator.Mode.refresh.rawValue,
             Updater.autoKey: false,
             WindowStarter.enabledKey: false,
             WindowStarter.messageKey: WindowStarter.defaultMessage,
@@ -161,6 +162,7 @@ final class UsageStore: ObservableObject {
             issues = statusOutcome
         }
         scheduleAutoStart()
+        MenuBarAnimator.shared.pulse()
     }
 
     // MARK: 5 saatlik pencerenin bitişi ve otomatik başlatma
