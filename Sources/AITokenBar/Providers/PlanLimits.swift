@@ -9,8 +9,15 @@ struct PlanUsage: Equatable {
         var fraction: Double
         var resetsAt: Date?
     }
+    /// Modele özel haftalık limit (ör. Opus, Sonnet); hesapta varsa gelir.
+    struct ModelWindow: Equatable, Identifiable {
+        var name: String
+        var window: Window
+        var id: String { name }
+    }
     var fiveHour: Window
     var week: Window
+    var models: [ModelWindow] = []
 }
 
 /// Claude Code'un yerel oturumunu (Keychain'deki OAuth erişim belirteci) okur ve
@@ -36,13 +43,25 @@ enum PlanLimits {
         } catch ProviderError.http(401, _) {
             throw ProviderError.notFound(L("Oturum süresi dolmuş. Claude Code'u bir kez çalıştır, sonra yenile.", "The session has expired. Run Claude Code once, then refresh.", es: "La sesión ha caducado. Ejecuta Claude Code una vez y luego actualiza.", fr: "La session a expiré. Lancez Claude Code une fois, puis actualisez.", de: "Die Sitzung ist abgelaufen. Claude Code einmal starten, dann aktualisieren.", zh: "会话已过期。请运行一次 Claude Code，然后刷新。"))
         }
+        return try parse(data)
+    }
+
+    /// Uç noktanın yanıtını çözer.
+    static func parse(_ data: Data) throws -> PlanUsage {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               root["five_hour"] != nil || root["seven_day"] != nil else {
             throw ProviderError.parse(L("limit verisi beklenen biçimde değil", "limit data is not in the expected format", es: "los datos de límite no tienen el formato esperado", fr: "les données de limite n'ont pas le format attendu", de: "Limitdaten haben nicht das erwartete Format", zh: "限额数据格式不符合预期"))
         }
         // Etkin pencere yokken alan null gelebilir: %0, bitiş saati yok.
         let idle = PlanUsage.Window(fraction: 0, resetsAt: nil)
-        return PlanUsage(fiveHour: window(root["five_hour"]) ?? idle, week: window(root["seven_day"]) ?? idle)
+        // "seven_day_opus" → "Opus". Yalnızca değeri dolu olanlar; model dışı alanlar atlanır.
+        let prefix = "seven_day_"
+        let models: [PlanUsage.ModelWindow] = root.keys.sorted().compactMap { key in
+            guard key.hasPrefix(prefix), !key.contains("oauth"), let w = window(root[key]) else { return nil }
+            let name = key.dropFirst(prefix.count).split(separator: "_").map { $0.capitalized }.joined(separator: " ")
+            return PlanUsage.ModelWindow(name: name, window: w)
+        }
+        return PlanUsage(fiveHour: window(root["five_hour"]) ?? idle, week: window(root["seven_day"]) ?? idle, models: models)
     }
 
     private static func window(_ any: Any?) -> PlanUsage.Window? {

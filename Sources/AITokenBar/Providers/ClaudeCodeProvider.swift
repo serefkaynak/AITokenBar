@@ -5,7 +5,7 @@ import Foundation
 actor ClaudeCodeProvider: UsageProvider {
     nonisolated var id: ProviderID { .claudeCode }
 
-    private struct FileKey: Equatable { let mtime: Date; let size: Int }
+    private typealias FileKey = LogScan.FileKey
     private struct Entry { let dedupKey: String?; let record: UsageRecord }
     private var cache: [String: (key: FileKey, entries: [Entry])] = [:]
 
@@ -43,22 +43,6 @@ actor ClaudeCodeProvider: UsageProvider {
         return result.filter { fm.fileExists(atPath: $0.path) }
     }
 
-    /// Senkron enumerator (async bağlamda NSEnumerator iterasyonu kullanılamıyor).
-    private static func jsonlFiles(in root: URL, modifiedSince since: Date) -> [(URL, FileKey)] {
-        let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]
-        guard let en = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return [] }
-        var out: [(URL, FileKey)] = []
-        while let url = en.nextObject() as? URL {
-            guard url.pathExtension == "jsonl",
-                  let v = try? url.resourceValues(forKeys: Set(keys)),
-                  v.isRegularFile == true,
-                  let mtime = v.contentModificationDate,
-                  mtime >= since else { continue }
-            out.append((url, FileKey(mtime: mtime, size: v.fileSize ?? 0)))
-        }
-        return out
-    }
-
     func fetch(since: Date, secret: String?) async throws -> [UsageRecord] {
         let roots = Self.roots()
         guard !roots.isEmpty else {
@@ -70,7 +54,7 @@ actor ClaudeCodeProvider: UsageProvider {
         var out: [UsageRecord] = []
 
         for root in roots {
-            for (url, key) in Self.jsonlFiles(in: root, modifiedSince: since) {
+            for (url, key) in LogScan.jsonlFiles(in: root, modifiedSince: since) {
                 alive.insert(url.path)
                 let entries: [Entry]
                 if let cached = cache[url.path], cached.key == key {

@@ -10,6 +10,7 @@ struct AITokenBarApp: App {
         // `swift run` ile .app paketi olmadan çalışırken Dock ikonunu gizle
         NSApplication.shared.setActivationPolicy(.accessory)
         Updater.shared.start()
+        Notifier.shared.start()
     }
 
     var body: some Scene {

@@ -16,17 +16,23 @@ if [[ "$(xcode-select -p 2>/dev/null)" == */CommandLineTools ]]; then
   fi
 fi
 
-echo "▸ Release derleniyor…"
-swift build "${BUILD_FLAGS[@]}"
-BIN_DIR="$(swift build "${BUILD_FLAGS[@]}" --show-bin-path)"
-
+# Evrensel ikili: Apple Silicon + Intel. Her mimari ayrı derlenir, sonra lipo ile birleştirilir.
 APP="dist/AITokenBar.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/AITokenBar" "$APP/Contents/MacOS/AITokenBar"
+
+BINS=()
+for ARCH in arm64 x86_64; do
+  echo "▸ Release derleniyor ($ARCH)…"
+  swift build "${BUILD_FLAGS[@]}" --arch "$ARCH"
+  BINS+=("$(swift build "${BUILD_FLAGS[@]}" --arch "$ARCH" --show-bin-path)/AITokenBar")
+done
+lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/AITokenBar"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 
 echo "▸ Ad-hoc imzalanıyor…"
+# Proje iCloud ile eşitlenen bir klasördeyse macOS pakete com.apple.FinderInfo ekler; imzalama bunu reddeder.
+xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"
 
 echo "✓ Hazır: $APP"

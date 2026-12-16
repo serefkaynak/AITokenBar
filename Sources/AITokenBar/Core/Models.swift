@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProviderID: String, CaseIterable, Identifiable, Codable {
-    case claudeCode, anthropic, openai, cursor
+    case claudeCode, anthropic, openai, cursor, codex
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .anthropic: return "Anthropic API"
         case .openai: return "OpenAI API"
         case .cursor: return "Cursor"
+        case .codex: return "Codex CLI"
         }
     }
 
@@ -20,14 +21,15 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .anthropic: return "a.circle"
         case .openai: return "o.circle"
         case .cursor: return "cursorarrow.rays"
+        case .codex: return "chevron.left.forwardslash.chevron.right"
         }
     }
 
-    var needsSecret: Bool { self != .claudeCode }
+    var needsSecret: Bool { self != .claudeCode && self != .codex }
 
     var secretLabel: String {
         switch self {
-        case .claudeCode: return ""
+        case .claudeCode, .codex: return ""
         case .anthropic: return L("Admin API anahtarı (sk-ant-admin…)", "Admin API key (sk-ant-admin…)", es: "Clave de API de administrador (sk-ant-admin…)", fr: "Clé API d'administration (sk-ant-admin…)", de: "Admin-API-Schlüssel (sk-ant-admin…)", zh: "管理员 API 密钥 (sk-ant-admin…)")
         case .openai: return L("Admin API anahtarı (sk-admin-…)", "Admin API key (sk-admin-…)", es: "Clave de API de administrador (sk-admin-…)", fr: "Clé API d'administration (sk-admin-…)", de: "Admin-API-Schlüssel (sk-admin-…)", zh: "管理员 API 密钥 (sk-admin-…)")
         case .cursor: return L("WorkosCursorSessionToken (opsiyonel)", "WorkosCursorSessionToken (optional)", es: "WorkosCursorSessionToken (opcional)", fr: "WorkosCursorSessionToken (facultatif)", de: "WorkosCursorSessionToken (optional)", zh: "WorkosCursorSessionToken（可选）")
@@ -48,6 +50,9 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .cursor:
             return L("Boş bırakırsan Cursor uygulamasının yerel oturumu (state.vscdb) otomatik okunur. Olmazsa cursor.com → DevTools → Cookies'ten WorkosCursorSessionToken değerini yapıştır. Resmi olmayan uç nokta, bozulabilir.",
                      "Leave empty to read the Cursor app's local session (state.vscdb) automatically. If that fails, paste the WorkosCursorSessionToken value from cursor.com → DevTools → Cookies. Unofficial endpoint, may break.", es: "Déjalo vacío para leer automáticamente la sesión local de la app Cursor (state.vscdb). Si no funciona, pega el valor de WorkosCursorSessionToken desde cursor.com → DevTools → Cookies. Endpoint no oficial, puede dejar de funcionar.", fr: "Laissez vide pour lire automatiquement la session locale de l'app Cursor (state.vscdb). Si cela échoue, collez la valeur de WorkosCursorSessionToken depuis cursor.com → DevTools → Cookies. Point d'accès non officiel, peut cesser de fonctionner.", de: "Leer lassen, um die lokale Sitzung der Cursor-App (state.vscdb) automatisch zu lesen. Falls das nicht klappt, den Wert von WorkosCursorSessionToken aus cursor.com → DevTools → Cookies einfügen. Inoffizieller Endpunkt, kann ausfallen.", zh: "留空则自动读取 Cursor 应用的本地会话 (state.vscdb)。如果失败，请从 cursor.com → DevTools → Cookies 粘贴 WorkosCursorSessionToken 的值。非官方接口，可能失效。")
+        case .codex:
+            return L("~/.codex/sessions altındaki Codex CLI oturum loglarını okur. Anahtar gerekmez. Maliyet gösterilmez.",
+                     "Reads the Codex CLI session logs under ~/.codex/sessions. No key needed. Cost is not shown.", es: "Lee los registros de sesión de Codex CLI en ~/.codex/sessions. No necesita clave. No se muestra el coste.", fr: "Lit les journaux de session de Codex CLI dans ~/.codex/sessions. Aucune clé requise. Le coût n'est pas affiché.", de: "Liest die Sitzungsprotokolle der Codex CLI unter ~/.codex/sessions. Kein Schlüssel nötig. Kosten werden nicht angezeigt.", zh: "读取 ~/.codex/sessions 下的 Codex CLI 会话日志。无需密钥。不显示费用。")
         }
     }
 }

@@ -1,0 +1,88 @@
+import Foundation
+
+/// Plan limiti sorgusunun sıklığını sınırlar. Uç nokta resmi değil ve sık sorulunca
+/// kalıcı 429 döndürebiliyor; o yüzden en az `minInterval` aralıkla sorulur,
+/// 429 gelince bekleme süresi katlanarak artar.
+struct PlanThrottle {
+    static let minInterval: TimeInterval = 180
+    static let firstBackoff: TimeInterval = 300
+    static let maxBackoff: TimeInterval = 3600
+
+    private(set) var nextAllowed = Date.distantPast
+    /// 0 değilse hız sınırına takılmışız demektir; `force` bile bunu aşamaz.
+    private(set) var backoff: TimeInterval = 0
+
+    func shouldFetch(now: Date, force: Bool) -> Bool {
+        if backoff > 0 { return now >= nextAllowed }
+        return force || now >= nextAllowed
+    }
+
+    mutating func succeeded(now: Date) {
+        backoff = 0
+        nextAllowed = now.addingTimeInterval(Self.minInterval)
+    }
+
+    mutating func rateLimited(now: Date) {
+        backoff = min(max(backoff * 2, Self.firstBackoff), Self.maxBackoff)
+        nextAllowed = now.addingTimeInterval(backoff)
+    }
+
+    mutating func failed(now: Date) {
+        backoff = 0
+        nextAllowed = now.addingTimeInterval(60)
+    }
+}
+
+/// Limit eşikleri (%80, %95) aşılınca ve uyarı verilmiş bir pencere sıfırlanınca olay üretir.
+/// Aynı pencerede aynı eşik için yalnızca bir kez.
+enum LimitAlerts {
+    static let thresholds = [80, 95]
+
+    struct State: Codable, Equatable {
+        var level = 0
+        var reset: Double?
+    }
+
+    enum Event: Equatable {
+        case threshold(Int)
+        case reset
+    }
+
+    static func evaluate(_ window: PlanUsage.Window, state: inout State) -> [Event] {
+        var events: [Event] = []
+        let reset = window.resetsAt?.timeIntervalSince1970
+        let sameWindow: Bool
+        switch (reset, state.reset) {
+        case let (a?, b?): sameWindow = abs(a - b) < 300
+        case (nil, nil): sameWindow = true
+        default: sameWindow = false
+        }
+        if !sameWindow {
+            if state.level > 0 { events.append(.reset) }
+            state = State(level: 0, reset: reset)
+        }
+        let percent = window.fraction * 100
+        let level = thresholds.last { percent >= Double($0) } ?? 0
+        if level > state.level {
+            state.level = level
+            events.append(.threshold(level))
+        }
+        return events
+    }
+}
+
+enum Projection {
+    static let fiveHours: TimeInterval = 5 * 3600
+    static let week: TimeInterval = 7 * 86400
+
+    /// Şimdiki hızla limitin dolacağı an. Pencere sıfırlanmadan dolmayacaksa
+    /// ya da tahmin için henüz çok erkense nil.
+    static func exhaustion(fraction: Double, resetsAt: Date?, length: TimeInterval, now: Date = Date()) -> Date? {
+        guard let resetsAt, fraction >= 0.05, fraction < 1 else { return nil }
+        let start = resetsAt.addingTimeInterval(-length)
+        let elapsed = now.timeIntervalSince(start)
+        guard elapsed >= length * 0.05, now < resetsAt else { return nil }
+        let full = start.addingTimeInterval(elapsed / fraction)
+        return full < resetsAt ? full : nil
+    }
+}
