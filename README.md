@@ -14,9 +14,10 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
   <br><br>
   <img src="Support/screenshots/settings-tr.png" width="460" alt="Ayarlar penceresi">
 </p>
+<p align="center"><img src="Support/screenshots/history-tr.png" width="460" alt="Geçmiş penceresi: günlük kullanım, kaynak, model ve proje dökümü"></p>
 <p align="center"><sub>Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte; altta Ayarlar. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
 
-**Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 ## Gereksinimler
 - macOS 14 (Sonoma) veya üstü
@@ -43,6 +44,10 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **ChatGPT plan limitleri**: Codex CLI'ı ChatGPT hesabınla kullanıyorsan, son Codex oturumundaki 5 saatlik ve haftalık limit "GPT 5 sa" / "GPT hafta" satırlarında görünür. Veri Codex'in kendi kaydından gelir; Codex'i kullanmadıkça güncellenmez ve süresi dolan pencere gösterilmez.
 - **Üstte gösterilecek kaynağı sen seçersin**: Ayarlar'da her limit kaynağının (Claude, ChatGPT, Copilot) altında "Açılır pencerede en üstte göster" anahtarı var. Seçili kaynaklar halkalarıyla en üstte durur, seçili olmayanların limiti aşağıdaki kaynak listesinde kendi satırında kalır; menü çubuğundaki halkalar üstteki ilk kaynağı gösterir. Varsayılan: Claude.
 - **Sorunu tek tıkla çöz**: bir kaynak veri veremiyorsa hatanın yanında turuncu ünlem düğmesi çıkar. Komut satırı araçlarında (Claude Code, Codex, Gemini CLI, Qwen Code) aracı Terminal'de açar; kurulu değilse kurulum komutunu gösterip sorar, yalnızca onay verirsen kurar ve ardından aracı açar. Cursor'da uygulamayı, API anahtarı isteyenlerde anahtar sayfasını açar. Ardından o kaynak veri verene kadar (en çok 15 dakika) yarım dakikada bir kendiliğinden yeniden denenir.
+- **Geçmiş penceresi** (açılır pencerede "Geçmiş"): 7 ya da 30 günlük günlük kullanım grafiği (token ya da tahmini maliyet), kaynak / model / proje dökümü ve limitlerin son 7 gündeki seyri: kaç kez %95'i geçtin, en yoğun saatin hangisi.
+- **Tahmini maliyet, bütün kaynaklarda**: kaynak maliyet bildirmiyorsa model fiyatından hesaplanır. Güncel fiyatlar herkese açık bir listeden (GitHub'daki LiteLLM fiyat dosyası) birkaç günde bir indirilir; Ayarlar'dan kapatılabilir. Abonelikle kullanımda bu gerçek fatura değil, API karşılığıdır. Qwen Code yerel bir sunucuya bağlıysa maliyet 0 sayılır.
+- **Bildirimler bütün limitler için**: Claude'un yanında ChatGPT ve Copilot limitleri de %80 / %95'te ve sıfırlanınca bildirir; DeepSeek ve OpenRouter bakiyesi seçtiğin tutarın altına inince uyarır.
+- **Genel klavye kısayolu** (Ayarlar → Genel, varsayılan kapalı): açılır pencereyi her yerden açıp kapatır.
 - **Tükenme tahmini**: şimdiki hızla limit sıfırlanmadan dolacaksa satırın altında "Bu hızla tükenir: 14:20" yazar. Dolmayacaksa hiçbir şey göstermez.
 - **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.
@@ -61,6 +66,9 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 | Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); yalnızca token, maliyet yok | Yok |
 | ChatGPT (plan limitleri) | `GET chatgpt.com/backend-api/wham/usage` (resmi değil); 5 saatlik ve haftalık limit | Codex CLI'ın `~/.codex/auth.json` oturumu |
 | GitHub Copilot | `GET api.github.com/copilot_internal/user` (resmi değil); aylık premium istek kotası | Editör eklentisinin `~/.config/github-copilot` oturumu |
+| OpenRouter | `GET openrouter.ai/api/v1/key` (ve okunabiliyorsa `/credits`); kalan kredi, bugünkü harcama | API anahtarı |
+| Ollama | `127.0.0.1:11434/api/tags` ve `/api/ps`; kurulu ve çalışan modeller (token yok) | Yok |
+| Model fiyatları | `raw.githubusercontent.com/BerriAI/litellm/…/model_prices_and_context_window.json`; yalnızca dosya indirilir | Yok |
 | Gemini CLI | `~/.gemini/tmp/<proje>/chats/` altındaki oturum günlükleri (alt ajanlar dahil); yalnızca token | Yok |
 | Qwen Code | `~/.qwen/projects/<proje>/chats/*.jsonl`; yalnızca token | Yok |
 | DeepSeek | `GET api.deepseek.com/user/balance`; yalnızca hesap bakiyesi (DeepSeek token kullanımını sorgulatmıyor) | API anahtarı |

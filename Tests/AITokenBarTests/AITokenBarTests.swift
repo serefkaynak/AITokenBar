@@ -306,7 +306,7 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     }
 
     /// Betiği sahte `npm` ve boş bir kabuk ayarıyla gerçekten çalıştırır; ne yazdığını ve neyi çağırdığını döndürür.
-    private func run(answer: String, toolInstalled: Bool, npmAvailable: Bool = true) throws -> (output: String, npmCalls: String) {
+    private func run(answer: String, toolInstalled: Bool, npmAvailable: Bool = true, package: String? = "@fake/tool", brew: String? = nil) throws -> (output: String, npmCalls: String) {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("aitokenbar-fix-\(UUID().uuidString)")
         let bin = dir.appendingPathComponent("bin")
@@ -325,7 +325,7 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
             try tool("npm", "echo \"$@\" >> '\(log)'\nprintf '#!/bin/sh\\n\(fake)\\n' > '\(bin.path)/faketool'\nchmod +x '\(bin.path)/faketool'")
         }
         let script = dir.appendingPathComponent("fix.command")
-        try SourceFix.script(tool: "Fake Tool", command: "faketool", package: "@fake/tool").write(to: script, atomically: true, encoding: .utf8)
+        try SourceFix.script(tool: "Fake Tool", command: "faketool", package: package, brew: brew).write(to: script, atomically: true, encoding: .utf8)
 
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
@@ -364,9 +364,129 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         }
     }
 
+    /// npm paketi olmayan araç (Ollama gibi) npm ile kurulmaz; kurucu yoksa indirme adresi gösterilir.
+    @Test func toolWithoutNpmPackageNeverCallsNpm() throws {
+        let r = try run(answer: "e", toolInstalled: false, package: nil)
+        #expect(r.npmCalls.isEmpty)
+        #expect(r.output.contains("ollama.com/download"))
+    }
+
     @Test func withoutNodeItExplainsInsteadOfInstalling() throws {
         let r = try run(answer: "e", toolInstalled: false, npmAvailable: false)
         #expect(r.output.contains("nodejs.org"))
         #expect(!r.output.contains("FAKETOOL-STARTED"))
+    }
+}
+
+@Suite struct PricingTests {
+    private let list = Pricing.parsePriceList(Data(#"""
+    {"sample_spec":{"input_cost_per_token":0,"litellm_provider":"x"},
+     "gpt-6-astra":{"input_cost_per_token":1e-05,"output_cost_per_token":5e-05,"cache_read_input_token_cost":1e-06,"cache_creation_input_token_cost":1.25e-05,"litellm_provider":"openai","mode":"chat"},
+     "gpt-6-astra-mini":{"input_cost_per_token":1e-06,"output_cost_per_token":4e-06,"litellm_provider":"openai"},
+     "azure/gpt-6-astra":{"input_cost_per_token":9e-05,"output_cost_per_token":9e-05,"litellm_provider":"azure"},
+     "gemini/gemini-3-pro":{"input_cost_per_token":2e-06,"output_cost_per_token":1.2e-05,"cache_read_input_token_cost":2e-07,"litellm_provider":"gemini"},
+     "claude-opus-5-5":{"input_cost_per_token":5e-06,"output_cost_per_token":2.5e-05,"cache_read_input_token_cost":5e-07,"cache_creation_input_token_cost":6.25e-06,"litellm_provider":"anthropic"}}
+    """#.utf8))
+
+    @Test func keepsOnlyFirstPartyModelsPerMillion() {
+        #expect(list.count == 4)   // azure ve örnek kayıt alınmaz
+        #expect(list["gpt-6-astra"] == Pricing.Rate(input: 10, output: 50, cacheWrite: 12.5, cacheRead: 1))
+        // Önbellek fiyatı yoksa girdi fiyatı kullanılır; sağlayıcı öneki atılır.
+        #expect(list["gemini-3-pro"]?.cacheWrite == 2)
+        #expect(list["gpt-6-astra-mini"]?.cacheRead == 1)
+    }
+
+    @Test func matchesExactThenDatedThenBuiltIn() {
+        #expect(Pricing.lookup("gpt-6-astra", in: list)?.input == 10)
+        #expect(Pricing.lookup("claude-opus-5-5-20261101", in: list)?.output == 25)
+        // Başka bir modele kaymaz: "-mini" bir sürüm eki değildir.
+        #expect(Pricing.lookup("gpt-6-astra-mini", in: list)?.input == 1)
+        #expect(Pricing.lookup("gpt-6-astra-nano", in: list) == nil)
+        // Listede yoksa yerleşik tablo.
+        #expect(Pricing.lookup("claude-sonnet-4-6", in: list)?.input == 3)
+        #expect(Pricing.lookup("qwen3.8", in: list) == nil)
+    }
+}
+
+@Suite struct LimitHistoryTests {
+    private func s(_ minutes: Double, _ f: Double, reset: Double = 18_000, group: String = "claude", index: Int = 0) -> LimitSample {
+        LimitSample(t: t0 + minutes * 60, group: group, index: index, name: "5h", fraction: f, resetsAt: t0 + reset)
+    }
+
+    @Test func skipsUnchangedSamplesAndDropsOldOnes() {
+        var all = LimitHistory.appended([], new: [s(0, 0.10)], now: t0)
+        all = LimitHistory.appended(all, new: [s(5, 0.10)], now: t0 + 300)            // değişmedi, 15 dk dolmadı
+        #expect(all.count == 1)
+        all = LimitHistory.appended(all, new: [s(6, 0.12)], now: t0 + 360)            // değişti
+        all = LimitHistory.appended(all, new: [s(30, 0.12)], now: t0 + 1800)          // değişmedi ama 15 dk geçti
+        #expect(all.count == 3)
+        all = LimitHistory.appended(all, new: [s(60 * 24 * 31, 0.5)], now: t0 + 31 * 86400)
+        #expect(all.count == 1)                                                        // 30 günden eskiler atıldı
+    }
+
+    @Test func countsWindowsThatReachedThreshold() {
+        let samples = [s(0, 0.5), s(60, 0.96), s(120, 0.99),                           // 1. pencere: ulaştı (bir kez sayılır)
+                       s(400, 0.2, reset: 36_000), s(500, 0.7, reset: 36_000),         // 2. pencere: ulaşmadı
+                       s(700, 1.0, reset: 54_000),                                     // 3. pencere: ulaştı
+                       s(60, 0.99, group: "chatgpt")]                                  // başka grup
+        #expect(LimitHistory.timesReached(samples, group: "claude", index: 0, threshold: 0.95, since: t0 - 1) == 2)
+        #expect(LimitHistory.timesReached(samples, group: "chatgpt", index: 0, threshold: 0.95, since: t0 - 1) == 1)
+        #expect(LimitHistory.timesReached(samples, group: "claude", index: 0, threshold: 0.95, since: t0 + 600 * 60) == 1)
+    }
+
+    @Test func findsHourWithMostGrowth() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+        let hour0 = cal.component(.hour, from: t0)
+        // t0 saatinde +%5, iki saat sonra +%40; pencere değişimindeki düşüş sayılmaz.
+        let samples = [s(0, 0.10), s(10, 0.15), s(120, 0.20), s(130, 0.60), s(400, 0.05, reset: 36_000)]
+        #expect(LimitHistory.peakHour(samples, group: "claude", index: 0, since: t0 - 1, calendar: cal) == (hour0 + 2) % 24)
+        #expect(LimitHistory.peakHour([], group: "claude", index: 0, since: t0, calendar: cal) == nil)
+    }
+}
+
+@Suite struct MoreProviderTests {
+    @Test func openRouterPrefersAccountCredits() {
+        let key = Data(#"{"data":{"label":"sk-or-…","usage":12.5,"usage_daily":0.75,"limit":null,"limit_remaining":null,"is_free_tier":false}}"#.utf8)
+        let credits = Data(#"{"data":{"total_credits":50.0,"total_usage":12.5}}"#.utf8)
+        let info = OpenRouterProvider.parse(key: key, credits: credits)
+        #expect(info?.remaining == 37.5)
+        #expect(info?.text.hasPrefix("$37.50") == true)
+        #expect(info?.text.contains("$0.75") == true)
+    }
+
+    @Test func openRouterFallsBackToKeyLimitOrSpend() {
+        let limited = Data(#"{"data":{"usage":3.0,"usage_daily":0,"limit":10,"limit_remaining":7}}"#.utf8)
+        #expect(OpenRouterProvider.parse(key: limited, credits: nil)?.remaining == 7)
+        // Kredi okunamadı (403 gövdesi) ve anahtarın sınırı yok: yalnızca harcama.
+        let open = Data(#"{"data":{"usage":3.0,"usage_daily":0,"limit":null,"limit_remaining":null}}"#.utf8)
+        let info = OpenRouterProvider.parse(key: open, credits: Data(#"{"error":{"code":403}}"#.utf8))
+        #expect(info?.remaining == nil)
+        #expect(info?.text.contains("$3.00") == true)
+        #expect(OpenRouterProvider.parse(key: Data(#"{"error":{"code":401,"message":"No auth"}}"#.utf8), credits: nil) == nil)
+    }
+
+    @Test func ollamaStatusListsRunningModels() {
+        let tags = Data(#"{"models":[{"name":"qwen3:8b","size":1},{"name":"llama3.3:latest"},{"name":"nomic-embed-text"}]}"#.utf8)
+        let ps = Data(#"{"models":[{"name":"qwen3:8b","expires_at":"2026-12-16T18:00:00Z"}]}"#.utf8)
+        #expect(OllamaProvider.names(tags).count == 3)
+        #expect(OllamaProvider.status(installed: OllamaProvider.names(tags), running: OllamaProvider.names(ps)).hasPrefix("qwen3:8b · 3"))
+        #expect(!OllamaProvider.status(installed: ["a"], running: []).contains("a"))
+        #expect(OllamaProvider.names(Data("nope".utf8)).isEmpty)
+    }
+
+    @Test func deepSeekBalanceValueIsUSDOnly() {
+        let two = #"{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"110.00"},{"currency":"USD","total_balance":"1.50"}]}"#
+        #expect(DeepSeekProvider.balanceValue(Data(two.utf8)) == 1.5)
+        #expect(DeepSeekProvider.balanceValue(Data(#"{"balance_infos":[{"currency":"CNY","total_balance":"9"}]}"#.utf8)) == nil)
+    }
+
+    @Test func recordsFallBackToEstimatedCost() {
+        Pricing.install(["gpt-6-astra": Pricing.Rate(input: 10, output: 50, cacheWrite: 12.5, cacheRead: 1)])
+        defer { Pricing.install([:]) }
+        let tokens = TokenBreakdown(input: 1_000_000, output: 100_000, cacheRead: 2_000_000, cacheWrite: 0)
+        #expect(UsageRecord(date: t0, model: "gpt-6-astra", tokens: tokens, costUSD: nil).estimatedCost == 17)
+        // Kaynağın bildirdiği maliyet (ücretsiz yerel kullanım dahil) tahminin önüne geçer.
+        #expect(UsageRecord(date: t0, model: "gpt-6-astra", tokens: tokens, costUSD: 0).estimatedCost == 0)
+        #expect(UsageRecord(date: t0, model: "yerel-model", tokens: tokens, costUSD: nil).estimatedCost == nil)
     }
 }

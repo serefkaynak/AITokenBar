@@ -136,31 +136,6 @@ enum CSV {
     }
 }
 
-// MARK: - Fiyat tablosu (Claude Code tahmini maliyet, $ / 1M token)
-
-enum Pricing {
-    struct Rate { let input, output, cacheWrite, cacheRead: Double }
-
-    /// Sıra önemli: daha spesifik eşleşmeler önce. Fiyatlar değişirse burayı güncelle.
-    static let table: [(match: String, rate: Rate)] = [
-        ("opus-4-1", Rate(input: 15, output: 75, cacheWrite: 18.75, cacheRead: 1.5)),
-        ("opus-4-2025", Rate(input: 15, output: 75, cacheWrite: 18.75, cacheRead: 1.5)),
-        ("opus", Rate(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5)),
-        ("sonnet", Rate(input: 3, output: 15, cacheWrite: 3.75, cacheRead: 0.3)),
-        ("haiku-3-5", Rate(input: 0.8, output: 4, cacheWrite: 1, cacheRead: 0.08)),
-        ("haiku", Rate(input: 1, output: 5, cacheWrite: 1.25, cacheRead: 0.1)),
-    ]
-
-    static func estimate(model: String, tokens t: TokenBreakdown) -> Double? {
-        let m = model.lowercased()
-        guard let rate = table.first(where: { m.contains($0.match) })?.rate else { return nil }
-        return (Double(t.input) * rate.input
-              + Double(t.output) * rate.output
-              + Double(t.cacheWrite) * rate.cacheWrite
-              + Double(t.cacheRead) * rate.cacheRead) / 1_000_000
-    }
-}
-
 // MARK: - Log taraması
 
 /// Yerel oturum loglarını (JSONL) bulur; Claude Code ve Codex kaynakları ortak kullanır.

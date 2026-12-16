@@ -31,6 +31,8 @@ final class UsageStore: ObservableObject {
         .gemini: GeminiProvider(),
         .qwen: QwenProvider(),
         .deepseek: DeepSeekProvider(),
+        .openrouter: OpenRouterProvider(),
+        .ollama: OllamaProvider(),
     ]
 
     static func registerDefaults() {
@@ -39,6 +41,9 @@ final class UsageStore: ObservableObject {
             AppLanguage.key: AppLanguage.system.rawValue,
             PlanLimits.enabledKey: true,
             Notifier.enabledKey: true,
+            UsageStore.balanceAlertKey: 2.0,
+            Pricing.liveKey: true,
+            Hotkey.key: Hotkey.Preset.off.rawValue,
             ServiceStatus.enabledKey: true,
             Ring.colorfulKey: true,
             UsageStore.topKey(UsageStore.claudeGroup): true,
@@ -53,18 +58,24 @@ final class UsageStore: ObservableObject {
 
     init() {
         Self.registerDefaults()
+        Pricing.loadCached()
+        limitSamples = LimitHistory.load()
         scheduleTimer()
         Task { await refresh() }
     }
+
+    /// Limit yüzdelerinin 30 günlük geçmişi.
+    @Published private(set) var limitSamples: [LimitSample] = []
 
     /// Örnek veriyle mi kuruldu? (Görsel üretimi; o durumda anahtar zinciri okunmaz.)
     private(set) var isPreview = false
 
     #if DEBUG
     /// Görünüm testleri için hazır veriyle kurulur: zamanlayıcı yok, ağ yok.
-    init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot]) {
+    init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot], limitSamples: [LimitSample] = []) {
         Self.registerDefaults()
         isPreview = true
+        self.limitSamples = limitSamples
         plan = previewPlan
         self.snapshots = snapshots
     }
@@ -94,6 +105,9 @@ final class UsageStore: ObservableObject {
     }
 
     var weekStart: Date { Calendar.current.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart }
+
+    /// Geçmiş penceresinin en eski günü (bugün dahil 30 gün).
+    var historyStart: Date { Calendar.current.date(byAdding: .day, value: -29, to: todayStart) ?? todayStart }
 
     var lastUpdated: Date? { snapshots.values.compactMap(\.lastUpdated).max() }
 
@@ -156,8 +170,8 @@ final class UsageStore: ObservableObject {
             claude: planOn || ids.contains(.claudeCode) || ids.contains(.anthropic),
             openAI: ids.contains(.openai) || ids.contains(.codex))   // DeepSeek, Gemini ve Qwen'in durum sayfası bu biçimde değil
 
-        // Ay başı ya da 7 gün öncesi (hangisi eskiyse), UTC bucket kayması için 1 gün tampon
-        let base = min(monthStart, weekStart)
+        // Ay başı ya da 30 gün öncesi (hangisi eskiyse; geçmiş penceresi için), UTC bucket kayması için 1 gün tampon
+        let base = min(monthStart, historyStart)
         let since = Calendar.current.date(byAdding: .day, value: -1, to: base) ?? base
 
         await withTaskGroup(of: Loaded.self) { group in
@@ -188,9 +202,12 @@ final class UsageStore: ObservableObject {
         if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
             for id in ids {
                 let s = snapshots[id]
-                FileHandle.standardError.write(Data("refresh \(id.rawValue): kayıt=\(s?.records.count ?? -1) limit=\(s?.extras.limits.count ?? 0) hata=\(s?.error ?? "-")\n".utf8))
+                FileHandle.standardError.write(Data("refresh \(id.rawValue): kayıt=\(s?.records.count ?? -1) limit=\(s?.extras.limits.count ?? 0) durum=\(s?.extras.balance ?? "-") maliyet=\(self.cost(id, since: self.historyStart).map { Fmt.usd($0) } ?? "-") proje=\(Set((s?.records ?? []).compactMap(\.project)).count) hata=\(s?.error ?? "-")\n".utf8))
             }
         }
+
+        // Fiyat listesi eskiyse yenile (yalnızca fiyat dosyası indirilir).
+        if await Pricing.refreshIfDue() { objectWillChange.send() }
 
         let planOutcome = await planResult
         let statusOutcome = await statusResult
@@ -202,7 +219,6 @@ final class UsageStore: ObservableObject {
             case .success(let p):
                 plan = p; planError = nil; planUpdated = Date()
                 throttle.succeeded(now: Date())
-                notifyLimits(p)
             case .failure(let error):   // eski değer ekranda kalsın
                 if case ProviderError.http(429, _) = error {
                     throttle.rateLimited(now: Date())
@@ -220,6 +236,8 @@ final class UsageStore: ObservableObject {
         } else if let statusOutcome {
             issues = statusOutcome
         }
+        notifyLimits()
+        recordLimits()
         scheduleAutoStart()
         MenuBarAnimator.shared.pulse()
     }
@@ -287,33 +305,64 @@ final class UsageStore: ObservableObject {
     // MARK: Bildirimler
 
     /// Eşik aşımı ve sıfırlanma olaylarını izler; durum her zaman güncellenir, bildirim yalnızca açıksa gider.
-    private func notifyLimits(_ plan: PlanUsage) {
-        let windows: [(key: String, window: PlanUsage.Window, weekly: Bool)] = [
-            ("five", plan.fiveHour, false),
-            ("week", plan.week, true),
-        ]
-        for w in windows {
-            let key = "notify.state.\(w.key)"
-            var state = UserDefaults.standard.data(forKey: key)
-                .flatMap { try? JSONDecoder().decode(LimitAlerts.State.self, from: $0) } ?? LimitAlerts.State()
-            let events = LimitAlerts.evaluate(w.window, state: &state)
-            UserDefaults.standard.set(try? JSONEncoder().encode(state), forKey: key)
-            guard Notifier.enabled else { continue }
-            for event in events {
-                switch event {
-                case .threshold(let t):
-                    let title = w.weekly
-                        ? L("Haftalık limitin %\(t) kadarı kullanıldı", "Weekly limit is \(t)% used", es: "Límite semanal: \(t) % usado", fr: "Limite hebdomadaire : \(t) % utilisés", de: "Wochenlimit zu \(t) % verbraucht", zh: "每周限额已使用 \(t)%")
-                        : L("5 saatlik limitin %\(t) kadarı kullanıldı", "5-hour limit is \(t)% used", es: "Límite de 5 horas: \(t) % usado", fr: "Limite de 5 heures : \(t) % utilisés", de: "5-Stunden-Limit zu \(t) % verbraucht", zh: "5 小时限额已使用 \(t)%")
-                    Notifier.shared.post(title: title, body: Pct.resetText(until: w.window.resetsAt) ?? "")
-                case .reset:
-                    let title = w.weekly
-                        ? L("Haftalık limit sıfırlandı", "Weekly limit has reset", es: "El límite semanal se ha reiniciado", fr: "La limite hebdomadaire est réinitialisée", de: "Wochenlimit zurückgesetzt", zh: "每周限额已重置")
-                        : L("5 saatlik limit sıfırlandı", "5-hour limit has reset", es: "El límite de 5 horas se ha reiniciado", fr: "La limite de 5 heures est réinitialisée", de: "5-Stunden-Limit zurückgesetzt", zh: "5 小时限额已重置")
-                    Notifier.shared.post(title: title, body: L("Yeniden tam kapasite kullanabilirsin.", "You have full capacity again.", es: "Vuelves a tener toda la capacidad.", fr: "Vous disposez à nouveau de toute la capacité.", de: "Die volle Kapazität steht wieder bereit.", zh: "已恢复全部额度。"))
+    static let balanceAlertKey = "notify.balanceBelow"
+
+    /// Bütün limit grupları (Claude, ChatGPT, Copilot…) için eşik ve sıfırlanma bildirimleri; düşük bakiye uyarısı.
+    private func notifyLimits() {
+        let defaults = UserDefaults.standard
+        for group in limitGroups {
+            for (index, item) in group.windows.enumerated() {
+                // Claude'un ilk iki penceresi eski anahtarlarını korur (bildirim durumu sürsün).
+                let legacy = group.id == Self.claudeGroup && index < 2 ? ["five", "week"][index] : "\(group.id).\(index)"
+                let key = "notify.state.\(legacy)"
+                var state = defaults.data(forKey: key)
+                    .flatMap { try? JSONDecoder().decode(LimitAlerts.State.self, from: $0) } ?? LimitAlerts.State()
+                let events = LimitAlerts.evaluate(item.window, state: &state)
+                defaults.set(try? JSONEncoder().encode(state), forKey: key)
+                guard Notifier.enabled else { continue }
+                let what = "\(group.name) · \(item.name)"
+                for event in events {
+                    switch event {
+                    case .threshold(let t):
+                        Notifier.shared.post(
+                            title: L("\(what): limitin %\(t) kadarı kullanıldı", "\(what): \(t)% of the limit used", es: "\(what): \(t) % del límite usado", fr: "\(what) : \(t) % de la limite utilisés", de: "\(what): \(t) % des Limits verbraucht", zh: "\(what)：限额已使用 \(t)%"),
+                            body: Pct.resetText(until: item.window.resetsAt) ?? "")
+                    case .reset:
+                        Notifier.shared.post(
+                            title: L("\(what): limit sıfırlandı", "\(what): the limit has reset", es: "\(what): el límite se ha reiniciado", fr: "\(what) : la limite est réinitialisée", de: "\(what): Limit zurückgesetzt", zh: "\(what)：限额已重置"),
+                            body: L("Yeniden tam kapasite kullanabilirsin.", "You have full capacity again.", es: "Vuelves a tener toda la capacidad.", fr: "Vous disposez à nouveau de toute la capacité.", de: "Die volle Kapazität steht wieder bereit.", zh: "已恢复全部额度。"))
+                    }
                 }
             }
         }
+
+        // Bakiye: eşiğin altına ilk inişte bir kez; yeniden üstüne çıkınca sıfırlanır.
+        let floor = defaults.double(forKey: Self.balanceAlertKey)
+        for id in enabledIDs {
+            guard let value = snapshots[id]?.extras.balanceValue else { continue }
+            let key = "notify.balance.\(id.rawValue)"
+            let low = floor > 0 && value < floor
+            if low, !defaults.bool(forKey: key), Notifier.enabled {
+                Notifier.shared.post(
+                    title: L("\(id.displayName): bakiye azaldı", "\(id.displayName): balance is low", es: "\(id.displayName): saldo bajo", fr: "\(id.displayName) : solde faible", de: "\(id.displayName): Guthaben niedrig", zh: "\(id.displayName)：余额不足"),
+                    body: L("Kalan: \(Fmt.usd(value))", "Remaining: \(Fmt.usd(value))", es: "Restante: \(Fmt.usd(value))", fr: "Restant : \(Fmt.usd(value))", de: "Verbleibend: \(Fmt.usd(value))", zh: "剩余：\(Fmt.usd(value))"))
+            }
+            defaults.set(low, forKey: key)
+        }
+    }
+
+    /// O anki limit değerlerini geçmişe yazar.
+    private func recordLimits(now: Date = Date()) {
+        // Claude limiti okunamadıysa ekrandaki eski değer geçmişe yeniden yazılmaz.
+        let new = limitGroups.filter { !($0.id == Self.claudeGroup && planError != nil) }.flatMap { group in
+            group.windows.enumerated().map { index, item in
+                LimitSample(t: now, group: group.id, index: index, name: item.name, fraction: item.window.fraction, resetsAt: item.window.resetsAt)
+            }
+        }
+        let updated = LimitHistory.appended(limitSamples, new: new, now: now)
+        guard updated != limitSamples else { return }
+        limitSamples = updated
+        LimitHistory.save(updated)
     }
 
     // MARK: Limit grupları ve "üstte göster"
@@ -388,9 +437,15 @@ final class UsageStore: ObservableObject {
         records(id).lazy.filter { $0.date >= since }.reduce(.zero) { $0 + $1.tokens }
     }
 
+    /// Tahmini maliyet: kaynağın bildirdiği, yoksa model fiyat listesinden hesaplanan.
     func cost(_ id: ProviderID?, since: Date) -> Double? {
-        let c = records(id).filter { $0.date >= since }.compactMap(\.costUSD)
+        let c = records(id).filter { $0.date >= since }.compactMap(\.estimatedCost)
         return c.isEmpty ? nil : c.reduce(0, +)
+    }
+
+    /// Bütün kayıtlar, kaynağıyla birlikte (geçmiş penceresi için).
+    func entries(since: Date) -> [(id: ProviderID, record: UsageRecord)] {
+        enabledIDs.flatMap { id in (snapshots[id]?.records ?? []).filter { $0.date >= since }.map { (id, $0) } }
     }
 
     func byModel(_ id: ProviderID?, since: Date) -> [ModelUsage] {

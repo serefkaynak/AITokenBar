@@ -14,9 +14,10 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
   <br><br>
   <img src="Support/screenshots/settings-en.png" width="460" alt="Settings window">
 </p>
+<p align="center"><img src="Support/screenshots/history-en.png" width="460" alt="History window: daily usage with source, model and project breakdown"></p>
 <p align="center"><sub>Left: the default view. Right: Claude and ChatGPT together at the top. Below: Settings. The numbers are sample data; regenerate with <code>scripts/make-screenshots.sh</code>.</sub></p>
 
-**Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 **Interface languages:** Türkçe, English, Español, Français, Deutsch, 中文
 
@@ -28,6 +29,10 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 - **ChatGPT plan limits:** if you use Codex CLI with your ChatGPT account, the 5-hour and weekly limits from the latest Codex session appear as "GPT 5h" / "GPT week" rows. The data comes from Codex's own log, so it only updates when you use Codex, and expired windows are hidden.
 - **You choose what sits at the top:** every limit source (Claude, ChatGPT, Copilot) has a "Show at the top of the popover" switch in Settings. Selected sources get rings at the top, the others keep their limits on their own row in the source list below, and the menu bar rings follow the first top source. Default: Claude.
 - **One-click fix:** when a source cannot deliver data, an orange exclamation button appears next to the error. For command-line tools (Claude Code, Codex, Gemini CLI, Qwen Code) it opens the tool in Terminal; if the tool is missing it shows the install command and asks, installs only if you agree, then opens the tool. For Cursor it opens the app, and for API-key sources the key page. That source is then retried every half minute until it delivers data (15 minutes at most).
+- **History window** ("History" in the popover): a 7- or 30-day daily usage chart (tokens or estimated cost), a breakdown by source / model / project, and how your limits moved over the last 7 days: how often you passed 95% and your busiest hour.
+- **Estimated cost for every source:** when a source reports no cost, it is computed from the model price. Current prices are downloaded every few days from a public list (the LiteLLM price file on GitHub); this can be turned off in Settings. With a subscription this is the API equivalent, not your actual bill. If Qwen Code points at a local server, its cost counts as 0.
+- **Notifications for every limit:** besides Claude, ChatGPT and Copilot limits also notify at 80% / 95% and on reset; DeepSeek and OpenRouter balances warn when they fall below the amount you choose.
+- **Global keyboard shortcut** (Settings → General, off by default): opens and closes the popover from anywhere.
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
@@ -59,6 +64,9 @@ The scripts work with only the Command Line Tools installed; a plain `swift buil
 | Cursor | `GET cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens` (unofficial) | Local Cursor session, or the `WorkosCursorSessionToken` cookie |
 | ChatGPT (plan limits) | `GET chatgpt.com/backend-api/wham/usage` (unofficial); 5-hour and weekly limits | Codex CLI's `~/.codex/auth.json` session |
 | GitHub Copilot | `GET api.github.com/copilot_internal/user` (unofficial); monthly premium request quota | The editor plugin's `~/.config/github-copilot` session |
+| OpenRouter | `GET openrouter.ai/api/v1/key` (and `/credits` when readable); remaining credit, today's spend | API key |
+| Ollama | `127.0.0.1:11434/api/tags` and `/api/ps`; installed and running models (no tokens) | None |
+| Model prices | `raw.githubusercontent.com/BerriAI/litellm/…/model_prices_and_context_window.json`; only the file is downloaded | None |
 | Gemini CLI | session logs under `~/.gemini/tmp/<project>/chats/` (subagents included); tokens only | None |
 | Qwen Code | `~/.qwen/projects/<project>/chats/*.jsonl`; tokens only | None |
 | DeepSeek | `GET api.deepseek.com/user/balance`; account balance only (DeepSeek has no token usage query) | API key |
