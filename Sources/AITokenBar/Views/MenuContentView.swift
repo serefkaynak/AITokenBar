@@ -12,7 +12,7 @@ enum Pct {
     }
 
     static func text(_ fraction: Double?) -> String {
-        number(fraction).map { "%\($0)" } ?? "—"
+        number(fraction).map { L("%\($0)", "\($0)%", es: "\($0) %", fr: "\($0) %", de: "\($0) %", zh: "\($0)%") } ?? "—"
     }
 
     /// "2 sa 14 dk" / "3 gün 5 sa"
@@ -21,19 +21,21 @@ enum Pct {
         let mins = Int(date.timeIntervalSinceNow / 60)
         guard mins > 0 else { return nil }
         let d = mins / 1440, h = (mins % 1440) / 60, m = mins % 60
-        if d > 0 { return "\(d) gün \(h) sa" }
-        if h > 0 { return "\(h) sa \(m) dk" }
-        return "\(m) dk"
+        if d > 0 { return L("\(d) gün \(h) sa", "\(d)d \(h)h", es: "\(d) d \(h) h", fr: "\(d) j \(h) h", de: "\(d) T. \(h) Std.", zh: "\(d)天\(h)小时") }
+        if h > 0 { return L("\(h) sa \(m) dk", "\(h)h \(m)m", es: "\(h) h \(m) min", fr: "\(h) h \(m) min", de: "\(h) Std. \(m) Min.", zh: "\(h)小时\(m)分") }
+        return L("\(m) dk", "\(m)m", es: "\(m) min", fr: "\(m) min", de: "\(m) Min.", zh: "\(m)分钟")
     }
 }
 
 struct MenuBarLabel: View {
     @EnvironmentObject var store: UsageStore
+    @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
 
     var body: some View {
+        let _ = language  // dil değişince etiketi yeniden çiz
         let five = store.plan?.fiveHour.fraction, week = store.plan?.week.fraction
         Image(nsImage: RingImage.label(outer: five, inner: week))
-            .help("5 saat \(Pct.text(five)) · Hafta \(Pct.text(week))")
+            .help(L("5 saat \(Pct.text(five)) · Hafta \(Pct.text(week))", "5 hours \(Pct.text(five)) · Week \(Pct.text(week))", es: "5 horas \(Pct.text(five)) · Semana \(Pct.text(week))", fr: "5 heures \(Pct.text(five)) · Semaine \(Pct.text(week))", de: "5 Stunden \(Pct.text(five)) · Woche \(Pct.text(week))", zh: "5 小时 \(Pct.text(five)) · 本周 \(Pct.text(week))"))
     }
 }
 
@@ -79,12 +81,15 @@ enum RingImage {
         guard let n = Pct.number(fraction) else {
             return NSAttributedString(string: "—", attributes: [.font: big, .foregroundColor: NSColor.black])
         }
-        let s = NSMutableAttributedString(string: "%", attributes: [
+        let sign = NSAttributedString(string: "%", attributes: [
             .font: NSFont.systemFont(ofSize: 7, weight: .medium),
             .baselineOffset: 5.5,
             .foregroundColor: NSColor.black.withAlphaComponent(0.55),
         ])
-        s.append(NSAttributedString(string: n, attributes: [.font: big, .foregroundColor: NSColor.black, .kern: 0.2]))
+        let number = NSAttributedString(string: n, attributes: [.font: big, .foregroundColor: NSColor.black, .kern: 0.2])
+        // Türkçede "%12", İngilizcede "12%".
+        let s = NSMutableAttributedString()
+        for part in AppLanguage.current == .tr ? [sign, number] : [number, sign] { s.append(part) }
         return s
     }
 
@@ -108,6 +113,7 @@ enum RingImage {
 
 struct MenuContentView: View {
     @EnvironmentObject var store: UsageStore
+    @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @ObservedObject private var updater = Updater.shared
 
     var body: some View {
@@ -121,8 +127,8 @@ struct MenuContentView: View {
             .frame(maxWidth: .infinity)
 
             VStack(spacing: 10) {
-                LimitRow(title: "5 Saat", window: plan?.fiveHour)
-                LimitRow(title: "Hafta", window: plan?.week)
+                LimitRow(title: L("5 Saat", "5 Hours", es: "5 h", fr: "5 h", de: "5 Std.", zh: "5 小时"), window: plan?.fiveHour)
+                LimitRow(title: L("Hafta", "Week", es: "Semana", fr: "Semaine", de: "Woche", zh: "本周"), window: plan?.week)
             }
             .padding(.top, 24)
 
@@ -136,9 +142,9 @@ struct MenuContentView: View {
 
             WeekBars(values: weekTotals).padding(.top, 24)
             HStack {
-                Text("Bugün").foregroundStyle(.secondary)
+                Text(L("Bugün", "Today", es: "Hoy", fr: "Aujourd'hui", de: "Heute", zh: "今天")).foregroundStyle(.secondary)
                 Spacer()
-                Text("\(Fmt.tokens(store.tokens(nil, since: store.todayStart).total)) token").monospacedDigit()
+                Text("\(Fmt.tokens(store.tokens(nil, since: store.todayStart).total)) \(L("token", "tokens", es: "tokens", fr: "tokens", de: "Tokens", zh: "Token"))").monospacedDigit()
             }
             .font(.system(size: 12))
             .padding(.top, 10)
@@ -148,6 +154,7 @@ struct MenuContentView: View {
         }
         .padding(24)
         .frame(width: 280)
+        .id(language)
     }
 
     // MARK: Parçalar
@@ -169,18 +176,18 @@ struct MenuContentView: View {
 
     private var footer: some View {
         HStack(spacing: 16) {
-            Button(store.isRefreshing ? "Yenileniyor" : "Yenile") {
+            Button(store.isRefreshing ? L("Yenileniyor", "Refreshing", es: "Actualizando", fr: "Actualisation", de: "Lädt", zh: "正在刷新") : L("Yenile", "Refresh", es: "Actualizar", fr: "Actualiser", de: "Neu laden", zh: "刷新")) {
                 Task { await store.refresh() }
             }
             .disabled(store.isRefreshing)
             if updater.available != nil {
-                Button("Güncelle") { Task { await updater.install() } }
+                Button(L("Güncelle", "Update", es: "Instalar", fr: "Mettre à jour", de: "Update", zh: "更新")) { Task { await updater.install() } }
                     .disabled(updater.isWorking)
                     .foregroundStyle(.primary)
             }
             Spacer()
-            Button("Ayarlar") { SettingsWindowController.shared.show(store: store) }
-            Button("Çık") { NSApp.terminate(nil) }
+            Button(L("Ayarlar", "Settings", es: "Ajustes", fr: "Réglages", de: "Einstellungen", zh: "设置")) { SettingsWindowController.shared.show(store: store) }
+            Button(L("Çık", "Quit", es: "Salir", fr: "Quitter", de: "Beenden", zh: "退出")) { NSApp.terminate(nil) }
         }
         .buttonStyle(.plain)
         .font(.system(size: 11))
@@ -209,13 +216,17 @@ struct LimitRow: View {
             Text(title)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .frame(width: 48, alignment: .leading)
             value
             Spacer()
             if let left = Pct.remaining(until: window?.resetsAt) {
-                Text("\(left) sonra sıfırlanır")
+                Text(L("\(left) sonra sıfırlanır", "resets in \(left)", es: "se reinicia en \(left)", fr: "réinit. dans \(left)", de: "Reset in \(left)", zh: "\(left)后重置"))
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
         }
         .monospacedDigit()
@@ -226,8 +237,8 @@ struct LimitRow: View {
     private var value: Text {
         let big = Font.system(size: 26, weight: .light)
         guard let n = Pct.number(window?.fraction) else { return Text("—").font(big) }
-        return Text("%").font(.system(size: 10, weight: .medium)).baselineOffset(11).foregroundStyle(.secondary)
-            + Text(n).font(big)
+        let sign = Text("%").font(.system(size: 10, weight: .medium)).baselineOffset(11).foregroundStyle(.secondary)
+        return AppLanguage.current == .tr ? sign + Text(n).font(big) : Text(n).font(big) + sign
     }
 }
 

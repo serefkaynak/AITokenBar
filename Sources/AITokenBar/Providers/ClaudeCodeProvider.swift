@@ -62,7 +62,7 @@ actor ClaudeCodeProvider: UsageProvider {
     func fetch(since: Date, secret: String?) async throws -> [UsageRecord] {
         let roots = Self.roots()
         guard !roots.isEmpty else {
-            throw ProviderError.notFound("~/.claude/projects bulunamadı. Claude Code kurulu mu?")
+            throw ProviderError.notFound(L("~/.claude/projects bulunamadı. Claude Code kurulu mu?", "~/.claude/projects not found. Is Claude Code installed?", es: "No se encontró ~/.claude/projects. ¿Está instalado Claude Code?", fr: "~/.claude/projects introuvable. Claude Code est-il installé ?", de: "~/.claude/projects nicht gefunden. Ist Claude Code installiert?", zh: "找不到 ~/.claude/projects。是否已安装 Claude Code？"))
         }
 
         var seen = Set<String>()

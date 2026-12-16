@@ -24,6 +24,7 @@ final class UsageStore: ObservableObject {
     static func registerDefaults() {
         var d: [String: Any] = [
             "refreshMinutes": 5,
+            AppLanguage.key: AppLanguage.system.rawValue,
             PlanLimits.enabledKey: true,
             Updater.autoKey: false,
             WindowStarter.enabledKey: false,
@@ -137,6 +138,12 @@ final class UsageStore: ObservableObject {
         Task { await startWindow() }
     }
 
+    /// Dil değişince saklanan durum ve hata metinlerini yeni dilde yeniden üretir.
+    func languageChanged() {
+        autoStartStatus = nil
+        Task { await refresh() }
+    }
+
     /// Yeni 5 saatlik pencereyi başlatmak için Claude Code'a mesaj gönderir.
     func startWindow() async {
         guard !isStartingWindow else { return }
@@ -147,9 +154,9 @@ final class UsageStore: ObservableObject {
         let time = Date().formatted(date: .omitted, time: .shortened)
         do {
             try await WindowStarter.send(message)
-            autoStartStatus = "Son mesaj \(time) — gönderildi."
+            autoStartStatus = L("Son mesaj \(time) — gönderildi.", "Last message \(time) — sent.", es: "Último mensaje \(time): enviado.", fr: "Dernier message \(time) — envoyé.", de: "Letzte Nachricht \(time) – gesendet.", zh: "上次消息 \(time)——已发送。")
         } catch {
-            autoStartStatus = "Son deneme \(time) — \(error.localizedDescription)"
+            autoStartStatus = L("Son deneme \(time) — \(error.localizedDescription)", "Last attempt \(time) — \(error.localizedDescription)", es: "Último intento \(time): \(error.localizedDescription)", fr: "Dernière tentative \(time) — \(error.localizedDescription)", de: "Letzter Versuch \(time) – \(error.localizedDescription)", zh: "上次尝试 \(time)——\(error.localizedDescription)")
         }
         try? await Task.sleep(for: .seconds(5))
         await refresh()

@@ -15,7 +15,7 @@ struct CursorProvider: UsageProvider {
         } else if let auto = CursorAuth.sessionTokenFromLocalDB() {
             token = auto
         } else {
-            throw ProviderError.notFound("Cursor oturumu bulunamadı. Cursor'a giriş yap ya da çerezi Ayarlar'a yapıştır.")
+            throw ProviderError.notFound(L("Cursor oturumu bulunamadı. Cursor'a giriş yap ya da çerezi Ayarlar'a yapıştır.", "Cursor session not found. Sign in to Cursor or paste the cookie in Settings.", es: "No se encontró la sesión de Cursor. Inicia sesión en Cursor o pega la cookie en Ajustes.", fr: "Session Cursor introuvable. Connectez-vous à Cursor ou collez le cookie dans Réglages.", de: "Cursor-Sitzung nicht gefunden. Bei Cursor anmelden oder das Cookie in den Einstellungen einfügen.", zh: "找不到 Cursor 会话。请登录 Cursor，或在设置中粘贴 Cookie。"))
         }
 
         let url = URL(string: "https://cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens")!
@@ -26,10 +26,10 @@ struct CursorProvider: UsageProvider {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
         ])
 
-        guard let text = String(data: data, encoding: .utf8) else { throw ProviderError.parse("UTF-8 değil") }
+        guard let text = String(data: data, encoding: .utf8) else { throw ProviderError.parse(L("UTF-8 değil", "not UTF-8", es: "no es UTF-8", fr: "pas en UTF-8", de: "kein UTF-8", zh: "不是 UTF-8")) }
         let head = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if head.hasPrefix("<") || head.hasPrefix("{") {
-            throw ProviderError.parse("CSV yerine HTML/JSON döndü — oturum token'ı geçersiz olabilir.")
+            throw ProviderError.parse(L("CSV yerine HTML/JSON döndü — oturum token'ı geçersiz olabilir.", "got HTML/JSON instead of CSV — the session token may be invalid.", es: "se recibió HTML/JSON en lugar de CSV: el token de sesión puede no ser válido.", fr: "HTML/JSON reçu au lieu de CSV — le jeton de session est peut-être invalide.", de: "HTML/JSON statt CSV erhalten – das Sitzungstoken ist möglicherweise ungültig.", zh: "返回的是 HTML/JSON 而不是 CSV——会话令牌可能无效。"))
         }
 
         let rows = CSV.parse(text)
@@ -38,7 +38,7 @@ struct CursorProvider: UsageProvider {
         // Sütunları isimle bul (Cursor zamanla sütun ekliyor)
         func col(_ pred: (String) -> Bool) -> Int? { header.firstIndex(where: pred) }
         guard let iDate = col({ $0 == "date" || $0.hasPrefix("date") }) else {
-            throw ProviderError.parse("Date sütunu yok. Başlık: \(header.joined(separator: ", "))")
+            throw ProviderError.parse(L("Date sütunu yok. Başlık: \(header.joined(separator: ", "))", "no Date column. Header: \(header.joined(separator: ", "))", es: "falta la columna Date. Cabecera: \(header.joined(separator: ", "))", fr: "colonne Date absente. En-tête : \(header.joined(separator: ", "))", de: "Spalte „Date“ fehlt. Kopfzeile: \(header.joined(separator: ", "))", zh: "缺少 Date 列。表头：\(header.joined(separator: ", "))"))
         }
         let iModel = col { $0 == "model" }
         let iInput = col { $0.contains("w/o cache write") }

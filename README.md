@@ -24,6 +24,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 ## Kullanım
 - Menü çubuğunda iç içe iki halka ve iki yüzde görünür: dış halka Claude planının 5 saatlik limiti, iç halka haftalık limiti (`%5saat · %hafta`) — Claude Code'daki `/usage` ile aynı veri.
 - Tıklayınca: aynı iki halkanın büyüğü, 5 Saat ve Hafta için yüzde + sıfırlanmaya kalan süre, son 7 günün token çubukları ve bugünkü token toplamı.
+- **Dil** (Ayarlar): Sistem / Türkçe / English / Español / Français / Deutsch / 中文. "Sistem" macOS'un tercih ettiği dillerden desteklenen ilkine uyar (yoksa İngilizce). Değişiklik anında uygulanır, yeniden başlatma gerekmez.
 - **Ayarlar**: plan limitlerini aç/kapat, kaynakları aç/kapat, API anahtarlarını gir (Keychain'de saklanır), yenileme aralığı, girişte başlatma.
 - **Otomatik başlatma** (Ayarlar, varsayılan kapalı): 5 saatlik süre dolunca `claude -p` ile kısa bir mesaj gönderip yeni 5 saatlik pencereyi başlatır. Aynı yerde mesaj metni ve elle denemek için "Şimdi gönder" var. En fazla 15 dakikada bir dener; Mac uyurken çalışmaz.
 - **Güncelleme** (Ayarlar): uygulama açılışta ve 6 saatte bir GitHub'daki son sürüme bakar. Yeni sürüm varsa Ayarlar'da ve açılır pencerede "Güncelle" çıkar; tek tıkla indirir, kendini değiştirir ve yeniden açılır. "Güncellemeleri otomatik yükle" açıksa bunu sormadan yapar (varsayılan kapalı). Güncellemeden sonra macOS Keychain iznini yeniden sorabilir.
@@ -51,6 +52,7 @@ Sources/AITokenBar/
   AITokenBarApp.swift          MenuBarExtra + ayarlar penceresi
   Core/Models.swift            ProviderID, TokenBreakdown, UsageProvider protokolü
   Core/UsageStore.swift        Yenileme, zamanlayıcı, toplamlar
+  Core/Localization.swift      Dil seçimi ve `L("tr", "en", es:, fr:, de:, zh:)` çeviri yardımcısı
   Core/Utilities.swift         Format, tarih, HTTP, Keychain, CSV, fiyat tablosu
   Providers/                   Her kaynak için bir UsageProvider
   Views/                       Popover ve ayarlar

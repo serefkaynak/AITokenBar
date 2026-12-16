@@ -35,13 +35,17 @@ final class SettingsWindowController {
         if window == nil {
             let host = NSHostingController(rootView: SettingsView().environmentObject(store))
             let w = NSWindow(contentViewController: host)
-            w.title = "AI Token Bar — Ayarlar"
             w.styleMask = [.titled, .closable, .miniaturizable]
             w.isReleasedWhenClosed = false
             w.center()
             window = w
         }
+        retitle()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    func retitle() {
+        window?.title = L("AI Token Bar — Ayarlar", "AI Token Bar — Settings", es: "AI Token Bar — Ajustes", fr: "AI Token Bar — Réglages", de: "AI Token Bar — Einstellungen", zh: "AI Token Bar — 设置")
     }
 }
