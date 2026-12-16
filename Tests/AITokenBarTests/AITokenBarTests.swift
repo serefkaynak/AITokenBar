@@ -761,3 +761,21 @@ func liveSendToGivenTTY() throws {
         #expect(UsageStore.shortModel("qwen3-coder") == "qwen3-coder")
     }
 }
+
+@Suite struct DistributionTests {
+    /// Homebrew cask'ındaki sürüm, uygulamanın sürümüyle aynı olmalı; yoksa `brew install` eski DMG'yi indirir.
+    @Test func caskVersionMatchesApp() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cask = try String(contentsOf: root.appendingPathComponent("Casks/aitokenbar.rb"), encoding: .utf8)
+        let plist = try String(contentsOf: root.appendingPathComponent("Support/Info.plist"), encoding: .utf8)
+        func between(_ text: String, _ start: String, _ end: String) -> String? {
+            guard let a = text.range(of: start), let b = text.range(of: end, range: a.upperBound..<text.endIndex) else { return nil }
+            return String(text[a.upperBound..<b.lowerBound])
+        }
+        let caskVersion = between(cask, "version \"", "\"")
+        let appVersion = between(plist, "CFBundleShortVersionString</key>", "</string>")?
+            .components(separatedBy: "<string>").last
+        #expect(caskVersion != nil)
+        #expect(caskVersion == appVersion)
+    }
+}
