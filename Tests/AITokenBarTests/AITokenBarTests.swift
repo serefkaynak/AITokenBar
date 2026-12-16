@@ -251,7 +251,7 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         let json = #"{"copilot_plan":"individual","quota_reset_date":"2027-01-01","quota_snapshots":{"chat":{"unlimited":true,"percent_remaining":100.0},"premium_interactions":{"entitlement":300,"remaining":225,"percent_remaining":75.0,"unlimited":false}}}"#
         let limits = CopilotProvider.parse(Data(json.utf8))
         #expect(limits?.count == 1)
-        #expect(limits?.first?.name == "Copilot")
+        #expect(limits?.first?.name == PlanUsage.windowTitle(minutes: 43200))
         #expect(limits?.first?.window.fraction == 0.25)
         #expect(limits?.first?.window.resetsAt != nil)
     }
@@ -259,5 +259,15 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     @Test func copilotHidesUnlimitedAndRejectsUnexpected() {
         #expect(CopilotProvider.parse(Data(#"{"quota_snapshots":{"premium_interactions":{"unlimited":true,"percent_remaining":100}}}"#.utf8)) == [])
         #expect(CopilotProvider.parse(Data(#"{"message":"Bad credentials"}"#.utf8)) == nil)
+    }
+}
+
+@Suite struct WindowTitleTests {
+    @Test func commonWindowsGetDistinctReadableNames() {
+        let names = [300, 10080, 43200, 20160, 60].map(PlanUsage.windowTitle(minutes:))
+        #expect(Set(names).count == names.count)
+        // 30 günlük pencere (ChatGPT'nin 720 saati) saat olarak yazılmaz.
+        #expect(!PlanUsage.windowTitle(minutes: 43200).contains("720"))
+        #expect(PlanUsage.windowTitle(minutes: 20160).contains("14"))
     }
 }

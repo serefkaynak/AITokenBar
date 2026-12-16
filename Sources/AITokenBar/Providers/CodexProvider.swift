@@ -64,18 +64,11 @@ actor CodexProvider: UsageProvider {
     func extras(secret: String?) async throws -> ProviderExtras {
         let now = Date()
         let windows = (latestLimits?.windows ?? []).filter { $0.resetsAt > now }.map { w in
-            PlanUsage.ModelWindow(name: Self.title(minutes: w.minutes),
-                                  window: .init(fraction: w.usedPercent / 100, resetsAt: w.resetsAt))
+            PlanUsage.ModelWindow(name: PlanUsage.windowTitle(minutes: w.minutes),
+                                  window: .init(fraction: w.usedPercent / 100, resetsAt: w.resetsAt),
+                                  length: TimeInterval(w.minutes * 60))
         }
         return ProviderExtras(limits: windows)
-    }
-
-    static func title(minutes: Int) -> String {
-        switch minutes {
-        case 300: return L("GPT 5 sa", "GPT 5h", es: "GPT 5 h", fr: "GPT 5 h", de: "GPT 5 Std", zh: "GPT 5小时")
-        case 10080: return L("GPT hafta", "GPT week", es: "GPT sem.", fr: "GPT sem.", de: "GPT Woche", zh: "GPT 本周")
-        default: return "GPT \(minutes / 60)h"
-        }
     }
 
     /// Dosyadaki son `rate_limits` bloğu (primary = 5 saat, secondary = hafta).

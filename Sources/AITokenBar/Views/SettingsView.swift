@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("refreshMinutes") private var refreshMinutes = 5
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @AppStorage(PlanLimits.enabledKey) private var planEnabled = true
+    @AppStorage(UsageStore.topKey(UsageStore.claudeGroup)) private var claudeOnTop = true
     @AppStorage(Notifier.enabledKey) private var notify = true
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
@@ -79,6 +80,9 @@ struct SettingsView: View {
             Section(L("Claude plan limitleri", "Claude plan limits", es: "Límites del plan de Claude", fr: "Limites du forfait Claude", de: "Limits des Claude-Plans", zh: "Claude 套餐限额")) {
                 Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $planEnabled)
                     .onChange(of: planEnabled) { _, _ in Task { await store.refresh(force: true) } }
+                Toggle(L("Açılır pencerede en üstte göster", "Show at the top of the popover", es: "Mostrar arriba en la ventana", fr: "Afficher en haut de la fenêtre", de: "Oben im Fenster anzeigen", zh: "在弹出窗口顶部显示"), isOn: $claudeOnTop)
+                    .onChange(of: claudeOnTop) { _, _ in store.layoutChanged() }
+                    .disabled(!planEnabled)
                 Text(L("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur (macOS izin ister) ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
                        "The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read (macOS asks for permission) and sent only to api.anthropic.com. Unofficial endpoint, may break.", es: "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero (macOS pide permiso) y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.", fr: "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue (macOS demande l'autorisation) et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen (macOS fragt nach Erlaubnis) und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话（macOS 会请求许可），并且只发送到 api.anthropic.com。非官方接口，可能失效。"))
                     .font(.caption)
@@ -146,18 +150,23 @@ struct ProviderSettingsSection: View {
     let id: ProviderID
     @EnvironmentObject var store: UsageStore
     @AppStorage private var enabled: Bool
+    @AppStorage private var onTop: Bool
     @State private var secret = ""
     @State private var saved = false
 
     init(id: ProviderID) {
         self.id = id
         _enabled = AppStorage(wrappedValue: id == .claudeCode, "enabled.\(id.rawValue)")
+        _onTop = AppStorage(wrappedValue: false, UsageStore.topKey(id.rawValue))
     }
 
     var body: some View {
         Section {
             Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $enabled)
                 .onChange(of: enabled) { _, _ in Task { await store.refresh() } }
+            Toggle(L("Açılır pencerede en üstte göster", "Show at the top of the popover", es: "Mostrar arriba en la ventana", fr: "Afficher en haut de la fenêtre", de: "Oben im Fenster anzeigen", zh: "在弹出窗口顶部显示"), isOn: $onTop)
+                .onChange(of: onTop) { _, _ in store.layoutChanged() }
+                .disabled(!enabled)
 
             if id.needsSecret {
                 SecureField(id.secretLabel, text: $secret)

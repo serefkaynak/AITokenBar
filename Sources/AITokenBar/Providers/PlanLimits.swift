@@ -13,7 +13,24 @@ struct PlanUsage: Equatable {
     struct ModelWindow: Equatable, Identifiable {
         var name: String
         var window: Window
+        /// Pencerenin uzunluğu (saniye); biliniyorsa tükenme tahmini yapılabilir.
+        var length: TimeInterval? = nil
         var id: String { name }
+    }
+
+    /// Pencere uzunluğuna göre satır adı: "5 Saat", "Hafta", "Ay", "30 gün"…
+    static func windowTitle(minutes: Int) -> String {
+        switch minutes {
+        case 300: return L("5 Saat", "5 Hours", es: "5 h", fr: "5 h", de: "5 Std.", zh: "5 小时")
+        case 10080: return L("Hafta", "Week", es: "Semana", fr: "Semaine", de: "Woche", zh: "本周")
+        case 40320...44640: return L("Ay", "Month", es: "Mes", fr: "Mois", de: "Monat", zh: "本月")
+        case 1440...:
+            let d = minutes / 1440
+            return L("\(d) gün", "\(d) days", es: "\(d) días", fr: "\(d) j", de: "\(d) Tage", zh: "\(d) 天")
+        default:
+            let h = max(1, minutes / 60)
+            return L("\(h) sa", "\(h)h", es: "\(h) h", fr: "\(h) h", de: "\(h) Std.", zh: "\(h) 小时")
+        }
     }
     var fiveHour: Window
     var week: Window

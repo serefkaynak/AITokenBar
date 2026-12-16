@@ -54,8 +54,9 @@ struct ChatGPTProvider: UsageProvider {
             } else {
                 reset = nil
             }
-            return PlanUsage.ModelWindow(name: CodexProvider.title(minutes: seconds / 60),
-                                         window: .init(fraction: used / 100, resetsAt: reset))
+            return PlanUsage.ModelWindow(name: PlanUsage.windowTitle(minutes: seconds / 60),
+                                         window: .init(fraction: used / 100, resetsAt: reset),
+                                         length: TimeInterval(seconds))
         }
     }
 }
@@ -73,14 +74,19 @@ struct CopilotProvider: UsageProvider {
         guard let token = Self.localToken() else {
             throw ProviderError.notFound(L("Copilot oturumu bulunamadı. Editöründeki Copilot eklentisinde giriş yap.", "Copilot session not found. Sign in to the Copilot plugin in your editor.", es: "No se encontró la sesión de Copilot. Inicia sesión en el complemento de Copilot de tu editor.", fr: "Session Copilot introuvable. Connectez-vous au module Copilot de votre éditeur.", de: "Copilot-Sitzung nicht gefunden. Im Copilot-Plugin des Editors anmelden.", zh: "找不到 Copilot 会话。请在编辑器的 Copilot 插件中登录。"))
         }
-        let body = try await HTTP.get(URL(string: "https://api.github.com/copilot_internal/user")!, headers: [
-            "Authorization": "token \(token)",
-            "Accept": "application/json",
-            "Editor-Version": "vscode/1.96.2",
-            "Editor-Plugin-Version": "copilot-chat/0.26.7",
-            "User-Agent": "GitHubCopilotChat/0.26.7",
-            "X-Github-Api-Version": "2025-04-01",
-        ])
+        let body: Data
+        do {
+            body = try await HTTP.get(URL(string: "https://api.github.com/copilot_internal/user")!, headers: [
+                "Authorization": "token \(token)",
+                "Accept": "application/json",
+                "Editor-Version": "vscode/1.96.2",
+                "Editor-Plugin-Version": "copilot-chat/0.26.7",
+                "User-Agent": "GitHubCopilotChat/0.26.7",
+                "X-Github-Api-Version": "2025-04-01",
+            ])
+        } catch ProviderError.http(401, _) {
+            throw ProviderError.notFound(L("Bu Mac'teki Copilot oturumu geçersiz ya da eski. Editöründeki Copilot eklentisinde çıkış yapıp yeniden giriş yap.", "The Copilot session on this Mac is invalid or outdated. Sign out and back in to the Copilot plugin in your editor.", es: "La sesión de Copilot en este Mac no es válida o está caducada. Cierra sesión y vuelve a iniciarla en el complemento de Copilot de tu editor.", fr: "La session Copilot sur ce Mac est invalide ou périmée. Déconnectez-vous puis reconnectez-vous au module Copilot de votre éditeur.", de: "Die Copilot-Sitzung auf diesem Mac ist ungültig oder veraltet. Im Copilot-Plugin des Editors ab- und wieder anmelden.", zh: "这台 Mac 上的 Copilot 会话无效或已过期。请在编辑器的 Copilot 插件中退出后重新登录。"))
+        }
         guard let limits = Self.parse(body) else {
             throw ProviderError.parse(L("kota verisi beklenen biçimde değil", "quota data is not in the expected format", es: "los datos de cuota no tienen el formato esperado", fr: "les données de quota n'ont pas le format attendu", de: "Kontingentdaten haben nicht das erwartete Format", zh: "配额数据格式不符合预期"))
         }
@@ -108,6 +114,6 @@ struct CopilotProvider: UsageProvider {
         guard let premium = (snapshots["premium_interactions"] ?? snapshots["premiumInteractions"]) as? [String: Any],
               (premium["unlimited"] as? Bool) != true,
               let remaining = ((premium["percent_remaining"] ?? premium["percentRemaining"]) as? NSNumber)?.doubleValue else { return [] }
-        return [PlanUsage.ModelWindow(name: "Copilot", window: .init(fraction: max(0, 1 - remaining / 100), resetsAt: reset))]
+        return [PlanUsage.ModelWindow(name: PlanUsage.windowTitle(minutes: 43200), window: .init(fraction: max(0, 1 - remaining / 100), resetsAt: reset))]
     }
 }
