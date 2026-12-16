@@ -57,10 +57,14 @@ final class UsageStore: ObservableObject {
         Task { await refresh() }
     }
 
+    /// Örnek veriyle mi kuruldu? (Görsel üretimi; o durumda anahtar zinciri okunmaz.)
+    private(set) var isPreview = false
+
     #if DEBUG
     /// Görünüm testleri için hazır veriyle kurulur: zamanlayıcı yok, ağ yok.
     init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot]) {
         Self.registerDefaults()
+        isPreview = true
         plan = previewPlan
         self.snapshots = snapshots
     }

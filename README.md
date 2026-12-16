@@ -11,8 +11,10 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
   <img src="Support/screenshots/popover-tr.png" width="280" alt="Açılır pencere: Claude limitleri, haftalık kullanım ve kaynaklar">
   &nbsp;&nbsp;
   <img src="Support/screenshots/popover-multi-tr.png" width="280" alt="Açılır pencere: Claude ve ChatGPT limitleri birlikte üstte">
+  <br><br>
+  <img src="Support/screenshots/settings-tr.png" width="460" alt="Ayarlar penceresi">
 </p>
-<p align="center"><sub>Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
+<p align="center"><sub>Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte; altta Ayarlar. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
 
 **Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
 

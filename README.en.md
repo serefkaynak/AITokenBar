@@ -11,8 +11,10 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
   <img src="Support/screenshots/popover-en.png" width="280" alt="Popover: Claude limits, weekly usage and sources">
   &nbsp;&nbsp;
   <img src="Support/screenshots/popover-multi-en.png" width="280" alt="Popover: Claude and ChatGPT limits together at the top">
+  <br><br>
+  <img src="Support/screenshots/settings-en.png" width="460" alt="Settings window">
 </p>
-<p align="center"><sub>Left: the default view. Right: Claude and ChatGPT together at the top. The numbers are sample data; regenerate with <code>scripts/make-screenshots.sh</code>.</sub></p>
+<p align="center"><sub>Left: the default view. Right: Claude and ChatGPT together at the top. Below: Settings. The numbers are sample data; regenerate with <code>scripts/make-screenshots.sh</code>.</sub></p>
 
 **Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
