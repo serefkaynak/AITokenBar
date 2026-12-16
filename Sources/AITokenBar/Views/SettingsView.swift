@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(PlanLimits.enabledKey) private var planEnabled = true
     @AppStorage(Notifier.enabledKey) private var notify = true
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
+    @AppStorage(Ring.colorfulKey) private var colorful = true
     @AppStorage(Updater.autoKey) private var autoUpdate = false
     @ObservedObject private var updater = Updater.shared
     @AppStorage(WindowStarter.enabledKey) private var autoStart = false
@@ -41,6 +42,8 @@ struct SettingsView: View {
                             launchAtLogin = SMAppService.mainApp.status == .enabled
                         }
                     }
+
+                Toggle(L("Renkli, hareketli halkalar", "Colorful animated rings", es: "Anillos animados en color", fr: "Anneaux animés en couleur", de: "Farbige, animierte Ringe", zh: "彩色动态圆环"), isOn: $colorful)
 
                 Toggle(L("Servis kesintilerini göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
                     .onChange(of: showStatus) { _, _ in Task { await store.refresh() } }

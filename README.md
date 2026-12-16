@@ -1,3 +1,5 @@
+<img src="Support/icon.png" width="96" align="right" alt="AI Token Bar ikonu">
+
 # AI Token Bar
 
 macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulaması. · [English](README.en.md)
@@ -16,6 +18,7 @@ cd AITokenBar
 ./scripts/build-app.sh            # dist/AITokenBar.app
 ./scripts/make-dmg.sh             # dist/AITokenBar.dmg (uygulamayı da derler)
 ./scripts/test.sh                 # birim testleri
+./scripts/make-icon.sh            # ikonu yeniden üret (Support/AppIcon.icns)
 open dist/AITokenBar.app          # veya: cp -R dist/AITokenBar.app /Applications/
 ```
 Xcode kurulu değilse (yalnızca Command Line Tools) düz `swift build` çalışmaz; betikler bunu kendisi halleder. Elle derlemek için:
@@ -25,6 +28,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 ## Kullanım
 - Menü çubuğunda iç içe iki halka ve iki yüzde görünür: dış halka Claude planının 5 saatlik limiti, iç halka haftalık limiti (`%5saat · %hafta`) — Claude Code'daki `/usage` ile aynı veri.
 - Tıklayınca: aynı iki halkanın büyüğü, 5 Saat ve Hafta için yüzde + sıfırlanmaya kalan süre, son 7 günün token çubukları ve bugünkü token toplamı (maliyet biliniyorsa yanında).
+- **Renkli, hareketli halkalar**: açılır penceredeki halkalar ikonun renk geçişini taşır ve yavaşça döner. Ayarlar → Genel'den kapatılınca tek renk ve hareketsiz olur; macOS'ta "Hareketi azalt" açıksa zaten döndürülmez.
 - **Tükenme tahmini**: şimdiki hızla limit sıfırlanmadan dolacaksa satırın altında "Bu hızla tükenir: 14:20" yazar. Dolmayacaksa hiçbir şey göstermez.
 - **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.

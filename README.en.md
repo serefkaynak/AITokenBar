@@ -1,3 +1,5 @@
+<img src="Support/icon.png" width="96" align="right" alt="AI Token Bar icon">
+
 # AI Token Bar
 
 A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [Türkçe](README.md)
@@ -11,6 +13,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 ## What it shows
 - **Menu bar:** two nested rings and two percentages. The outer ring is your Claude plan's 5-hour limit, the inner ring is the weekly limit — the same data as `/usage` in Claude Code.
 - **Popover:** the same rings, larger; percentage and time until reset for both limits; token bars for the last 7 days; today's token total (with cost when known).
+- **Colorful animated rings:** the popover rings carry the icon's gradient and rotate slowly. Turn this off in Settings → General for plain, static rings; with macOS "Reduce motion" on they do not rotate.
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
@@ -26,6 +29,7 @@ Requires macOS 14+ and the Xcode Command Line Tools (`xcode-select --install`), 
 ./scripts/build-app.sh   # dist/AITokenBar.app (universal binary)
 ./scripts/make-dmg.sh    # dist/AITokenBar.dmg (builds the app too)
 ./scripts/test.sh        # unit tests
+./scripts/make-icon.sh   # regenerate the icon (Support/AppIcon.icns)
 ```
 
 The scripts work with only the Command Line Tools installed; a plain `swift build` needs full Xcode.
