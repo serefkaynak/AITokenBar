@@ -14,6 +14,8 @@ struct SettingsView: View {
     /// Açık sekme: 0 Genel, 1 Kaynaklar, 2 Bildirimler ve bütçe.
     @AppStorage("settings.tab") private var tab = 0
     @AppStorage(Budget.dailyKey) private var dailyBudget = 0.0
+    @AppStorage(KeepAwake.key) private var keepAwake = false
+    @AppStorage(KeepAwake.displayKey) private var keepDisplayOn = false
     @AppStorage(Budget.monthlyKey) private var monthlyBudget = 0.0
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
@@ -65,6 +67,18 @@ struct SettingsView: View {
                                 launchAtLogin = SMAppService.mainApp.status == .enabled
                             }
                         }
+
+                    Toggle(L("Mac'i uyanık tut", "Keep Mac awake", es: "Mantener el Mac activo", fr: "Garder le Mac éveillé", de: "Mac wach halten", zh: "保持 Mac 唤醒"), isOn: $keepAwake)
+                        .onChange(of: keepAwake) { _, _ in KeepAwake.shared.apply() }
+                    if keepAwake {
+                        Toggle(L("Ekranı da açık tut", "Keep the display on too", es: "Mantener también la pantalla encendida", fr: "Garder aussi l'écran allumé", de: "Auch den Bildschirm anlassen", zh: "同时保持显示器开启"), isOn: $keepDisplayOn)
+                            .onChange(of: keepDisplayOn) { _, _ in KeepAwake.shared.apply() }
+                    }
+                    Text(L("Açıkken Mac boşta kalınca uyumaz (caffeinate gibi); uzun süren AI komut satırı işleri yarıda kalmaz. Yalnızca AI Token Bar çalışırken geçerlidir. Kapağı kapatmak ya da elle uyutmak Mac'i yine uyutur; pilde şarjı daha çabuk bitirir.",
+                           "While on, the Mac does not go to sleep when idle (like caffeinate), so long-running AI command-line jobs keep going. It only applies while AI Token Bar is running. Closing the lid or choosing Sleep still puts the Mac to sleep; on battery it drains faster.", es: "Mientras esté activado, el Mac no entra en reposo por inactividad (como caffeinate), así que los trabajos largos de las herramientas de IA siguen en marcha. Solo se aplica mientras AI Token Bar está abierto. Cerrar la tapa o elegir Reposo sigue durmiendo el Mac; con batería se gasta más rápido.", fr: "Lorsque c'est activé, le Mac ne se met pas en veille par inactivité (comme caffeinate) ; les longues tâches des outils IA continuent. Valable uniquement tant qu'AI Token Bar est ouvert. Fermer le capot ou choisir Suspendre met quand même le Mac en veille ; sur batterie, elle se vide plus vite.", de: "Solange aktiv, geht der Mac bei Inaktivität nicht in den Ruhezustand (wie caffeinate); lange KI-Kommandozeilenjobs laufen weiter. Gilt nur, solange AI Token Bar läuft. Zuklappen oder „Ruhezustand“ versetzt den Mac weiterhin in den Ruhezustand; im Akkubetrieb entlädt er sich schneller.", zh: "开启后，Mac 空闲时不会进入睡眠（类似 caffeinate），长时间运行的 AI 命令行任务不会中断。仅在 AI Token Bar 运行时有效。合上盖子或手动选择睡眠仍会让 Mac 睡眠；使用电池时耗电更快。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Toggle(L("Renkli, hareketli halkalar", "Colorful animated rings", es: "Anillos animados en color", fr: "Anneaux animés en couleur", de: "Farbige, animierte Ringe", zh: "彩色动态圆环"), isOn: $colorful)
                     Picker(L("Menü çubuğu ikonu", "Menu bar icon", es: "Icono de la barra de menús", fr: "Icône de la barre des menus", de: "Menüleistensymbol", zh: "菜单栏图标"), selection: $menuBarMotion) {

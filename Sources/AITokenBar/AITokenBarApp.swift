@@ -12,6 +12,7 @@ struct AITokenBarApp: App {
         Updater.shared.start()
         Notifier.shared.start()
         Hotkey.shared.apply()
+        KeepAwake.shared.apply()
         // Ölçüm için: AITOKENBAR_DEBUG_OPEN=1 ile başlatılırsa kısayol paneli kendiliğinden açılır.
         if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_OPEN"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { Hotkey.togglePopover() }
