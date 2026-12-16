@@ -6,6 +6,14 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
 
 **[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon ve Intel, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
 
+<p align="center">
+  <img src="Support/screenshots/menubar-tr.png" width="150" alt="Menü çubuğundaki halkalar ve iki yüzde"><br><br>
+  <img src="Support/screenshots/popover-tr.png" width="280" alt="Açılır pencere: Claude limitleri, haftalık kullanım ve kaynaklar">
+  &nbsp;&nbsp;
+  <img src="Support/screenshots/popover-multi-tr.png" width="280" alt="Açılır pencere: Claude ve ChatGPT limitleri birlikte üstte">
+</p>
+<p align="center"><sub>Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
+
 **Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 ## Gereksinimler

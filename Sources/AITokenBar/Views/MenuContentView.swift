@@ -422,7 +422,7 @@ struct LimitRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
-                    .frame(width: 48, alignment: .leading)
+                    .frame(width: 54, alignment: .leading)
                 value
                 Spacer()
                 if let reset = Pct.resetText(until: window?.resetsAt) {
@@ -441,6 +441,7 @@ struct LimitRow: View {
                     .minimumScaleFactor(0.75)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)   // tahmin satırı olmayan satır da tam genişlikte dursun
         .monospacedDigit()
         .animation(.default, value: window)
     }
