@@ -6,7 +6,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 
 **[⬇ Download AITokenBar.dmg](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon and Intel, macOS 14+. Open the DMG and drag the app to Applications. The app is not notarized by Apple, so the first launch may need right-click → Open.
 
-**Sources:** Claude Code · ChatGPT (Codex CLI) · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 **Interface languages:** Türkçe, English, Español, Français, Deutsch, 中文
 
@@ -45,6 +45,8 @@ The scripts work with only the Command Line Tools installed; a plain `swift buil
 | Anthropic | `GET /v1/organizations/usage_report/messages` | Admin key (`sk-ant-admin…`) |
 | OpenAI | `GET /v1/organization/usage/completions` + `/v1/organization/costs` | Admin key |
 | Cursor | `GET cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens` (unofficial) | Local Cursor session, or the `WorkosCursorSessionToken` cookie |
+| ChatGPT (plan limits) | `GET chatgpt.com/backend-api/wham/usage` (unofficial); 5-hour and weekly limits | Codex CLI's `~/.codex/auth.json` session |
+| GitHub Copilot | `GET api.github.com/copilot_internal/user` (unofficial); monthly premium request quota | The editor plugin's `~/.config/github-copilot` session |
 | Gemini CLI | `~/.gemini/tmp/<project>/chats/session-*.json` (or `.jsonl`); tokens only | None |
 | Qwen Code | `~/.qwen/projects/<project>/chats/*.jsonl`; tokens only | None |
 | DeepSeek | `GET api.deepseek.com/user/balance`; account balance only (DeepSeek has no token usage query) | API key |
@@ -54,6 +56,7 @@ API keys you enter are stored in the macOS Keychain. The Claude session token is
 
 ## Notes
 - **Chat app usage cannot be read.** chatgpt.com, gemini.google.com, chat.deepseek.com and chat.qwen.ai do not expose usage data; the app sees these services only through the local logs of their command-line tools (Codex CLI, Gemini CLI, Qwen Code) and their APIs. Antigravity usage cannot be read either.
+- **The live ChatGPT and Copilot limits have not been tried against a real account**; the response format follows documented fields. Both are off by default: these session files are not read unless you enable the source in Settings.
 - **The Gemini CLI parser has not been tried on real data** (the development machine had no Gemini CLI sessions); it follows the documented file format.
 - **Plan limits are queried at most every 3 minutes.** The endpoint can return 429 when polled often; the app then backs off from 5 minutes up to 1 hour, keeps the last good value on screen and says how old it is.
 - **Claude Code cost is an estimate** computed from the price table in `Core/Utilities.swift`.

@@ -26,6 +26,8 @@ final class UsageStore: ObservableObject {
         .openai: OpenAIProvider(),
         .cursor: CursorProvider(),
         .codex: CodexProvider(),
+        .chatgpt: ChatGPTProvider(),
+        .copilot: CopilotProvider(),
         .gemini: GeminiProvider(),
         .qwen: QwenProvider(),
         .deepseek: DeepSeekProvider(),
@@ -266,7 +268,9 @@ final class UsageStore: ObservableObject {
 
     /// Claude dışındaki kaynakların plan limitleri (ör. ChatGPT), kaynak sırasıyla.
     var extraLimits: [PlanUsage.ModelWindow] {
-        ProviderID.allCases.flatMap { snapshots[$0]?.extras.limits ?? [] }
+        // Canlı ChatGPT limiti varsa, Codex kaydından okunan (daha eski) aynı limit gösterilmez.
+        let live = !(snapshots[.chatgpt]?.extras.limits.isEmpty ?? true)
+        return ProviderID.allCases.filter { !(live && $0 == .codex) }.flatMap { snapshots[$0]?.extras.limits ?? [] }
     }
 
     // MARK: Toplamlar
