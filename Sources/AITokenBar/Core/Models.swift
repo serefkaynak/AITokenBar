@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProviderID: String, CaseIterable, Identifiable, Codable {
-    case claudeCode, anthropic, openai, cursor, codex, gemini, qwen, deepseek
+    case claudeCode, anthropic, openai, cursor, codex, chatgpt, copilot, gemini, qwen, deepseek
 
     var id: String { rawValue }
 
@@ -12,6 +12,8 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .openai: return "OpenAI API"
         case .cursor: return "Cursor"
         case .codex: return "ChatGPT (Codex CLI)"
+        case .chatgpt: return L("ChatGPT (plan limitleri)", "ChatGPT (plan limits)", es: "ChatGPT (límites del plan)", fr: "ChatGPT (limites du forfait)", de: "ChatGPT (Planlimits)", zh: "ChatGPT（套餐限额）")
+        case .copilot: return "GitHub Copilot"
         case .gemini: return "Gemini CLI"
         case .qwen: return "Qwen Code"
         case .deepseek: return "DeepSeek"
@@ -25,17 +27,22 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .openai: return "o.circle"
         case .cursor: return "cursorarrow.rays"
         case .codex: return "chevron.left.forwardslash.chevron.right"
+        case .chatgpt: return "gauge"
+        case .copilot: return "airplane"
         case .gemini: return "sparkle"
         case .qwen: return "q.circle"
         case .deepseek: return "d.circle"
         }
     }
 
+    /// Token kaydı ya da bakiye vermeyen, yalnızca plan limiti gösteren kaynaklar.
+    var limitsOnly: Bool { self == .chatgpt || self == .copilot }
+
     var needsSecret: Bool { [.anthropic, .openai, .cursor, .deepseek].contains(self) }
 
     var secretLabel: String {
         switch self {
-        case .claudeCode, .codex, .gemini, .qwen: return ""
+        case .claudeCode, .codex, .chatgpt, .copilot, .gemini, .qwen: return ""
         case .deepseek: return L("API anahtarı (sk-…)", "API key (sk-…)", es: "Clave de API (sk-…)", fr: "Clé API (sk-…)", de: "API-Schlüssel (sk-…)", zh: "API 密钥 (sk-…)")
         case .anthropic: return L("Admin API anahtarı (sk-ant-admin…)", "Admin API key (sk-ant-admin…)", es: "Clave de API de administrador (sk-ant-admin…)", fr: "Clé API d'administration (sk-ant-admin…)", de: "Admin-API-Schlüssel (sk-ant-admin…)", zh: "管理员 API 密钥 (sk-ant-admin…)")
         case .openai: return L("Admin API anahtarı (sk-admin-…)", "Admin API key (sk-admin-…)", es: "Clave de API de administrador (sk-admin-…)", fr: "Clé API d'administration (sk-admin-…)", de: "Admin-API-Schlüssel (sk-admin-…)", zh: "管理员 API 密钥 (sk-admin-…)")
@@ -61,6 +68,12 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
             return L("~/.codex/sessions altındaki Codex CLI oturum loglarını okur. Anahtar gerekmez. Maliyet gösterilmez.",
                      "Reads the Codex CLI session logs under ~/.codex/sessions. No key needed. Cost is not shown.", es: "Lee los registros de sesión de Codex CLI en ~/.codex/sessions. No necesita clave. No se muestra el coste.", fr: "Lit les journaux de session de Codex CLI dans ~/.codex/sessions. Aucune clé requise. Le coût n'est pas affiché.", de: "Liest die Sitzungsprotokolle der Codex CLI unter ~/.codex/sessions. Kein Schlüssel nötig. Kosten werden nicht angezeigt.", zh: "读取 ~/.codex/sessions 下的 Codex CLI 会话日志。无需密钥。不显示费用。")
                 + " " + L("Codex'i ChatGPT hesabınla kullanıyorsan, son oturumdaki ChatGPT plan limitleri de (5 saat / hafta) gösterilir.", "If you use Codex with your ChatGPT account, the ChatGPT plan limits (5-hour / weekly) from the latest session are shown too.", es: "Si usas Codex con tu cuenta de ChatGPT, también se muestran los límites del plan de ChatGPT (5 horas / semanal) de la última sesión.", fr: "Si vous utilisez Codex avec votre compte ChatGPT, les limites du forfait ChatGPT (5 heures / hebdomadaire) de la dernière session sont aussi affichées.", de: "Wenn du Codex mit deinem ChatGPT-Konto nutzt, werden auch die ChatGPT-Planlimits (5 Stunden / Woche) der letzten Sitzung angezeigt.", zh: "如果你用 ChatGPT 账户使用 Codex，还会显示最近一次会话中的 ChatGPT 套餐限额（5 小时 / 每周）。")
+        case .chatgpt:
+            return L("ChatGPT planının 5 saatlik ve haftalık limitini canlı sorar. Codex CLI'ın bu Mac'teki oturumu (~/.codex/auth.json) okunur ve yalnızca chatgpt.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir. Oturum yenilenmez; süresi dolarsa Codex'i bir kez çalıştır.",
+                     "Queries your ChatGPT plan's 5-hour and weekly limits live. Codex CLI's session on this Mac (~/.codex/auth.json) is read and sent only to chatgpt.com. Unofficial endpoint, may break. The session is not refreshed; if it expires, run Codex once.", es: "Consulta en vivo los límites de 5 horas y semanal de tu plan de ChatGPT. Se lee la sesión de Codex CLI en este Mac (~/.codex/auth.json) y solo se envía a chatgpt.com. Endpoint no oficial, puede dejar de funcionar. La sesión no se renueva; si caduca, ejecuta Codex una vez.", fr: "Interroge en direct les limites de 5 heures et hebdomadaire de votre forfait ChatGPT. La session de Codex CLI sur ce Mac (~/.codex/auth.json) est lue et envoyée uniquement à chatgpt.com. Point d'accès non officiel, peut cesser de fonctionner. La session n'est pas renouvelée ; si elle expire, lancez Codex une fois.", de: "Fragt das 5-Stunden- und das Wochenlimit deines ChatGPT-Plans live ab. Die Sitzung der Codex CLI auf diesem Mac (~/.codex/auth.json) wird gelesen und nur an chatgpt.com gesendet. Inoffizieller Endpunkt, kann ausfallen. Die Sitzung wird nicht erneuert; läuft sie ab, Codex einmal starten.", zh: "实时查询 ChatGPT 套餐的 5 小时限额和每周限额。会读取这台 Mac 上 Codex CLI 的会话 (~/.codex/auth.json)，并且只发送到 chatgpt.com。非官方接口，可能失效。会话不会自动续期；过期后请运行一次 Codex。")
+        case .copilot:
+            return L("Copilot'un aylık premium istek kotasını canlı sorar. Editör eklentisinin bu Mac'teki oturumu (~/.config/github-copilot) okunur ve yalnızca api.github.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
+                     "Queries Copilot's monthly premium request quota live. The editor plugin's session on this Mac (~/.config/github-copilot) is read and sent only to api.github.com. Unofficial endpoint, may break.", es: "Consulta en vivo la cuota mensual de solicitudes premium de Copilot. Se lee la sesión del complemento del editor en este Mac (~/.config/github-copilot) y solo se envía a api.github.com. Endpoint no oficial, puede dejar de funcionar.", fr: "Interroge en direct le quota mensuel de requêtes premium de Copilot. La session du module de l'éditeur sur ce Mac (~/.config/github-copilot) est lue et envoyée uniquement à api.github.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Fragt das monatliche Kontingent an Premium-Anfragen von Copilot live ab. Die Sitzung des Editor-Plugins auf diesem Mac (~/.config/github-copilot) wird gelesen und nur an api.github.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "实时查询 Copilot 每月的高级请求配额。会读取这台 Mac 上编辑器插件的会话 (~/.config/github-copilot)，并且只发送到 api.github.com。非官方接口，可能失效。")
         case .gemini:
             return L("~/.gemini/tmp altındaki Gemini CLI oturum dosyalarını okur. Anahtar gerekmez. Yalnızca Gemini CLI kullanımını görür; gemini.google.com ve Antigravity kullanımı okunamaz.",
                      "Reads the Gemini CLI session files under ~/.gemini/tmp. No key needed. It only sees Gemini CLI usage; gemini.google.com and Antigravity usage cannot be read.", es: "Lee los archivos de sesión de Gemini CLI en ~/.gemini/tmp. No necesita clave. Solo ve el uso de Gemini CLI; el uso de gemini.google.com y Antigravity no se puede leer.", fr: "Lit les fichiers de session de Gemini CLI dans ~/.gemini/tmp. Aucune clé requise. Seule l'utilisation de Gemini CLI est visible ; celle de gemini.google.com et d'Antigravity ne peut pas être lue.", de: "Liest die Sitzungsdateien der Gemini CLI unter ~/.gemini/tmp. Kein Schlüssel nötig. Erfasst nur die Nutzung der Gemini CLI; gemini.google.com und Antigravity können nicht gelesen werden.", zh: "读取 ~/.gemini/tmp 下的 Gemini CLI 会话文件。无需密钥。只能看到 Gemini CLI 的用量，无法读取 gemini.google.com 和 Antigravity 的用量。")

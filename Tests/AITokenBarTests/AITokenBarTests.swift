@@ -229,3 +229,35 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(limits?.windows.first?.resetsAt == Date(timeIntervalSince1970: 1790165578))
     }
 }
+
+@Suite struct AccountLimitTests {
+    @Test func parsesChatGPTWindows() {
+        let json = #"{"plan_type":"plus","rate_limit":{"allowed":true,"limit_reached":false,"primary_window":{"used_percent":26,"limit_window_seconds":18000,"reset_after_seconds":3600,"reset_at":1800003600},"secondary_window":{"used_percent":34,"limit_window_seconds":604800,"reset_after_seconds":86400}}}"#
+        let limits = ChatGPTProvider.parse(Data(json.utf8), now: t0)
+        #expect(limits?.count == 2)
+        #expect(limits?[0].window.fraction == 0.26)
+        #expect(limits?[0].window.resetsAt == Date(timeIntervalSince1970: 1_800_003_600))
+        #expect(limits?[1].window.fraction == 0.34)
+        #expect(limits?[1].window.resetsAt == t0 + 86400)
+        #expect(limits?[0].name != limits?[1].name)
+    }
+
+    @Test func chatGPTHandlesIdleAndUnexpectedPayloads() {
+        #expect(ChatGPTProvider.parse(Data(#"{"rate_limit":{"primary_window":null,"secondary_window":null}}"#.utf8)) == [])
+        #expect(ChatGPTProvider.parse(Data(#"{"detail":"Unauthorized"}"#.utf8)) == nil)
+    }
+
+    @Test func parsesCopilotPremiumQuota() {
+        let json = #"{"copilot_plan":"individual","quota_reset_date":"2027-01-01","quota_snapshots":{"chat":{"unlimited":true,"percent_remaining":100.0},"premium_interactions":{"entitlement":300,"remaining":225,"percent_remaining":75.0,"unlimited":false}}}"#
+        let limits = CopilotProvider.parse(Data(json.utf8))
+        #expect(limits?.count == 1)
+        #expect(limits?.first?.name == "Copilot")
+        #expect(limits?.first?.window.fraction == 0.25)
+        #expect(limits?.first?.window.resetsAt != nil)
+    }
+
+    @Test func copilotHidesUnlimitedAndRejectsUnexpected() {
+        #expect(CopilotProvider.parse(Data(#"{"quota_snapshots":{"premium_interactions":{"unlimited":true,"percent_remaining":100}}}"#.utf8)) == [])
+        #expect(CopilotProvider.parse(Data(#"{"message":"Bad credentials"}"#.utf8)) == nil)
+    }
+}

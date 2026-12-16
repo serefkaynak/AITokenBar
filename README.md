@@ -6,7 +6,7 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
 
 **[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon ve Intel, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
 
-**Kaynaklar:** Claude Code · ChatGPT (Codex CLI) · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 ## Gereksinimler
 - macOS 14 (Sonoma) veya üstü
@@ -47,6 +47,8 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 | Claude plan limitleri | `GET api.anthropic.com/api/oauth/usage` (resmi değil) | Claude Code'un Keychain'deki oturumu; macOS ilk okumada izin ister |
 | Claude Code | `~/.claude/projects/**/*.jsonl` (+ `~/.config/claude/projects`, `CLAUDE_CONFIG_DIR`) | Yok |
 | Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); yalnızca token, maliyet yok | Yok |
+| ChatGPT (plan limitleri) | `GET chatgpt.com/backend-api/wham/usage` (resmi değil); 5 saatlik ve haftalık limit | Codex CLI'ın `~/.codex/auth.json` oturumu |
+| GitHub Copilot | `GET api.github.com/copilot_internal/user` (resmi değil); aylık premium istek kotası | Editör eklentisinin `~/.config/github-copilot` oturumu |
 | Gemini CLI | `~/.gemini/tmp/<proje>/chats/session-*.json` (ya da `.jsonl`); yalnızca token | Yok |
 | Qwen Code | `~/.qwen/projects/<proje>/chats/*.jsonl`; yalnızca token | Yok |
 | DeepSeek | `GET api.deepseek.com/user/balance`; yalnızca hesap bakiyesi (DeepSeek token kullanımını sorgulatmıyor) | API anahtarı |
@@ -57,6 +59,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 
 ## Notlar
 - **Sohbet uygulamalarının kullanımı okunamaz.** chatgpt.com, gemini.google.com, chat.deepseek.com ve chat.qwen.ai kullanım verisini dışarıya açmıyor; uygulama bu servisleri yalnızca komut satırı araçlarının (Codex CLI, Gemini CLI, Qwen Code) yerel kayıtlarından ve API'lerinden görebilir. Antigravity kullanımı da okunamıyor.
+- **ChatGPT ve Copilot canlı limitleri gerçek hesapla denenmedi**; yanıt biçimi belgelenen alanlara göre yazıldı. İkisi de varsayılan kapalıdır: Ayarlar'dan açılmadıkça bu oturum dosyaları okunmaz.
 - **Gemini CLI ayrıştırıcısı gerçek veriyle denenmedi** (geliştirme makinesinde Gemini CLI oturumu yoktu); belgelenen dosya biçimine göre yazıldı.
 - **Plan limiti en fazla 3 dakikada bir sorulur.** Uç nokta sık sorulunca 429 (hız sınırı) döndürebiliyor; o durumda bekleme 5 dakikadan başlayıp 1 saate kadar katlanır, son başarılı değer ekranda kalır ve kaç dakika önceye ait olduğu yazılır. "Yenile" düğmesi 3 dakikayı beklemez ama hız sınırı beklemesini aşamaz.
 - **Claude Code maliyeti tahminidir** — `Core/Utilities.swift` içindeki `Pricing.table`'dan hesaplanır. Fiyatlar değişirse orayı güncelle.

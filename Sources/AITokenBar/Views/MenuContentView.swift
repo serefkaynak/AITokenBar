@@ -295,7 +295,8 @@ struct MenuContentView: View {
 
     @ViewBuilder
     private var sources: some View {
-        let ids = store.enabledIDs
+        // Yalnızca limit gösteren kaynakların token satırı olmaz; hata verirlerse satır yine çıkar.
+        let ids = store.enabledIDs.filter { !$0.limitsOnly || store.snapshots[$0]?.error != nil }
         if ids.isEmpty {
             EmptyView()
         } else if ids.count > 1 || ids.contains(where: { store.snapshots[$0]?.error != nil }) {
