@@ -529,6 +529,16 @@ struct SourceRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(id.displayName).foregroundStyle(.secondary)
+                    .layoutPriority(1)
+                // Bu kaynakta şu an kullanılan model (son 24 saatin en yeni kaydı).
+                if let model = store.currentModel(id) {
+                    Text(model)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(L("Şu an kullanılan model", "Model currently in use", es: "Modelo en uso", fr: "Modèle utilisé actuellement", de: "Aktuell verwendetes Modell", zh: "当前使用的模型"))
+                }
                 Spacer()
                 // İlk veri gelene kadar "0" değil "…": okunmamış kaynak boş sanılmasın.
                 Text(value).monospacedDigit()

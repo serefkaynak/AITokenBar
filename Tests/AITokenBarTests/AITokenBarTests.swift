@@ -701,3 +701,28 @@ func liveSendToGivenTTY() throws {
     let lines = try #require(LiveSwitch.commands(for: ModelRule(threshold: 60, model: "opus", effort: "low")))
     print("LIVE gönderim=\(try osa(LiveSwitch.sendScript(tty: tty, lines: lines)).trimmingCharacters(in: .whitespacesAndNewlines))")
 }
+
+@Suite struct CurrentModelTests {
+    let now = Date(timeIntervalSince1970: 1_797_400_000)
+    private func rec(_ ago: TimeInterval, _ model: String, _ n: Int = 100) -> UsageRecord {
+        UsageRecord(date: now.addingTimeInterval(-ago), model: model, tokens: TokenBreakdown(input: n), costUSD: nil)
+    }
+
+    @Test func newestRecordOfTheLastDayWins() {
+        let records = [rec(7200, "claude-opus-5-5"), rec(60, "claude-fable-5-2"), rec(3600, "claude-haiku-5-5", 99999)]
+        #expect(UsageStore.currentModel(in: records, now: now) == "claude-fable-5-2")
+    }
+
+    @Test func oldEmptyAndSyntheticRecordsAreIgnored() {
+        #expect(UsageStore.currentModel(in: [rec(2 * 86400, "claude-opus-5-5")], now: now) == nil)
+        #expect(UsageStore.currentModel(in: [rec(60, "<synthetic>"), rec(60, ""), rec(60, "gpt-6", 0)], now: now) == nil)
+        #expect(UsageStore.currentModel(in: [], now: now) == nil)
+    }
+
+    @Test func sameMomentPrefersTheHeavierModelAndDropsDateSuffix() {
+        let records = [rec(0, "gpt-6-mini", 10), rec(0, "claude-sonnet-5-5-20261101", 500)]
+        #expect(UsageStore.currentModel(in: records, now: now) == "claude-sonnet-5-5")
+        #expect(UsageStore.shortModel("gpt-6-astra") == "gpt-6-astra")
+        #expect(UsageStore.shortModel("qwen3-coder") == "qwen3-coder")
+    }
+}
