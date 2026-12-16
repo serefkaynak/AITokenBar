@@ -79,8 +79,15 @@ actor QwenProvider: UsageProvider {
 
 // MARK: - Gemini CLI
 
-/// Gemini CLI'ın yerel oturum dosyalarını okur: `~/.gemini/tmp/<proje>/chats/session-*.json` (ya da `.jsonl`).
-/// `type: "gemini"` olan mesajlarda `tokens` (input, output, cached, thoughts) bulunur.
+/// Gemini CLI'ın yerel oturum dosyalarını okur: `~/.gemini/tmp/<proje>/chats/`.
+/// Biçim, Gemini CLI 0.74 kaynağındaki `chatRecordingService`'e göredir:
+/// - Ana oturum `session-<zaman>-<kimlik>.jsonl`, alt ajanlar `chats/<üst oturum>/<kimlik>.jsonl`.
+/// - Dosya ek yazılan bir günlüktür: ilk satır oturum bilgisi (`sessionId`), sonra mesaj kayıtları.
+///   Aynı mesaj (aynı `id`) önce tokensiz, sonra `tokens` ile yeniden yazılır; ayrıca
+///   `$patch` (mesaj güncellemesi), `$set` (mesaj listesi) ve `$rewindTo` kayıtları olabilir.
+/// - Eski sürümler tek bir JSON belgesi (`session-*.json`, `messages` dizisi) yazardı.
+/// Her mesaj kimliği bir kez, görülen son token değeriyle sayılır. Geri alınan mesajlar da sayılır:
+/// o tokenlar harcanmıştır.
 actor GeminiProvider: UsageProvider {
     nonisolated var id: ProviderID { .gemini }
     private var cache = LogCache()
@@ -88,42 +95,70 @@ actor GeminiProvider: UsageProvider {
     func fetch(since: Date, secret: String?) async throws -> [UsageRecord] {
         let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".gemini/tmp")
         guard FileManager.default.fileExists(atPath: root.path) else {
-            throw ProviderError.notFound(L("~/.gemini/tmp bulunamadı. Gemini CLI ile hiç oturum açılmamış.", "~/.gemini/tmp not found. No Gemini CLI session has been run yet.", es: "No se encontró ~/.gemini/tmp. Aún no se ha iniciado ninguna sesión de Gemini CLI.", fr: "~/.gemini/tmp introuvable. Aucune session Gemini CLI n'a encore été lancée.", de: "~/.gemini/tmp nicht gefunden. Es wurde noch keine Gemini-CLI-Sitzung gestartet.", zh: "找不到 ~/.gemini/tmp。尚未运行过 Gemini CLI 会话。"))
+            throw ProviderError.notFound(L("~/.gemini/tmp bulunamadı. Gemini CLI ile hiç oturum açılmamış.", "~/.gemini/tmp not found. No Gemini CLI session has been run yet.", es: "No se encontró ~/.gemini/tmp. Aún no se ha usado Gemini CLI.", fr: "~/.gemini/tmp introuvable. Aucune session Gemini CLI n'a encore été lancée.", de: "~/.gemini/tmp nicht gefunden. Es wurde noch keine Gemini-CLI-Sitzung gestartet.", zh: "找不到 ~/.gemini/tmp。尚未运行过 Gemini CLI 会话。"))
         }
         return cache.records(roots: [root], extensions: ["json", "jsonl"], since: since,
-                             include: { $0.path.contains("/chats/") && $0.lastPathComponent.hasPrefix("session-") },
-                             parse: Self.parse)
+                             include: { $0.path.contains("/chats/") }, parse: Self.parse)
     }
 
-    /// Eski sürümler tek bir JSON belgesi (`messages` dizisi), yeniler satır satır JSON yazar; ikisi de okunur.
+    private struct Message {
+        var date: Date?
+        var model: String?
+        var tokens: [String: Any]?
+        var isGemini = false
+    }
+
     static func parse(_ data: Data) -> [LogCache.Entry] {
         var session = ""
-        var messages: [[String: Any]] = []
-        if let root = try? JSONSerialization.jsonObject(with: data) {
-            if let dict = root as? [String: Any] {
-                session = dict["sessionId"] as? String ?? ""
-                messages = dict["messages"] as? [[String: Any]] ?? [dict]
-            } else if let list = root as? [[String: Any]] {
-                messages = list
+        var order: [String] = []
+        var messages: [String: Message] = [:]
+
+        // Bir mesaj kaydını ya da yamasını uygular: sonra gelen alanlar öncekilerin üstüne yazar.
+        func upsert(_ m: [String: Any]) {
+            guard let id = m["id"] as? String else { return }
+            var cur = messages[id] ?? Message()
+            if messages[id] == nil { order.append(id) }
+            if let type = m["type"] as? String { cur.isGemini = type == "gemini" }
+            if let ts = m["timestamp"] as? String, let d = Dates.parse(ts) { cur.date = d }
+            if let model = m["model"] as? String, !model.isEmpty { cur.model = model }
+            if let t = m["tokens"] as? [String: Any] { cur.tokens = t }
+            messages[id] = cur
+        }
+
+        func apply(_ record: [String: Any]) {
+            if let patch = record["$patch"] as? [String: Any] {
+                upsert(patch)
+                for u in patch["updates"] as? [[String: Any]] ?? [] { upsert(u) }
+            } else if let set = record["$set"] as? [String: Any] {
+                for m in set["messages"] as? [[String: Any]] ?? [] { upsert(m) }
+            } else if record["$rewindTo"] != nil {
+                // Geri alma: tokenlar harcandı, sayım değişmez.
+            } else if record["sessionId"] is String, record["type"] == nil {
+                if session.isEmpty { session = record["sessionId"] as? String ?? "" }
+                for m in record["messages"] as? [[String: Any]] ?? [] { upsert(m) }
+            } else {
+                upsert(record)
             }
+        }
+
+        if let whole = try? JSONSerialization.jsonObject(with: data) {
+            // Eski tek belgeli biçim (ya da tek satırlık günlük).
+            if let dict = whole as? [String: Any] { apply(dict) }
+            else if let list = whole as? [[String: Any]] { list.forEach(upsert) }
         } else {
-            let marker = Data("\"tokens\"".utf8)
-            for line in data.split(separator: 0x0A) where line.range(of: marker) != nil {
-                if let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any] { messages.append(obj) }
+            for line in data.split(separator: 0x0A) {
+                if let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any] { apply(obj) }
             }
         }
 
         var out: [LogCache.Entry] = []
-        for m in messages {
-            guard m["type"] as? String == "gemini",
-                  let t = m["tokens"] as? [String: Any],
-                  let ts = m["timestamp"] as? String, let date = Dates.parse(ts) else { continue }
-            let tokens = geminiStyle(prompt: int(t, "input"), cached: int(t, "cached"), output: int(t, "output"), thoughts: int(t, "thoughts"))
+        for id in order {
+            guard let m = messages[id], m.isGemini, let t = m.tokens, let date = m.date else { continue }
+            // `input` önbellekten okunanı içerir; araç istemi tokenları ayrıca sayılır.
+            let tokens = geminiStyle(prompt: int(t, "input") + int(t, "tool"), cached: int(t, "cached"),
+                                     output: int(t, "output"), thoughts: int(t, "thoughts"))
             guard tokens.total > 0 else { continue }
-            let model = (m["model"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "gemini"
-            let sid = m["sessionId"] as? String ?? session
-            let key = (m["id"] as? String).map { "\(sid):\($0)" }
-            out.append((key, UsageRecord(date: date, model: model, tokens: tokens, costUSD: nil)))
+            out.append(("\(session):\(id)", UsageRecord(date: date, model: m.model ?? "gemini", tokens: tokens, costUSD: nil)))
         }
         return out
     }

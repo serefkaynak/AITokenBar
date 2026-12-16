@@ -5,8 +5,9 @@ import Foundation
 /// Bir kaynak veri veremediğinde kullanıcıyı çözüme götüren tek adım:
 /// aracı Terminal'de açmak, uygulamayı açmak ya da anahtar sayfasına gitmek.
 enum SourceFix: Equatable {
-    /// Komut satırı aracını Terminal'de açar; kurulu değilse nasıl kurulacağını orada yazar.
-    case terminal(tool: String, command: String, install: String)
+    /// Komut satırı aracını Terminal'de açar; kurulu değilse orada sorar ve onay verilirse kurup açar.
+    /// `package`: npm paketi. `brew`: npm yoksa kullanılabilecek Homebrew komutu (varsa).
+    case terminal(tool: String, command: String, package: String, brew: String? = nil)
     /// Uygulamayı açar; kurulu değilse web sayfasına gider.
     case app(name: String, fallback: String)
     /// Tarayıcıda sayfa açar (API anahtarı, hesap ayarı).
@@ -15,13 +16,13 @@ enum SourceFix: Equatable {
     static func fix(for id: ProviderID) -> SourceFix {
         switch id {
         case .claudeCode:
-            return .terminal(tool: "Claude Code", command: "claude", install: "npm install -g @anthropic-ai/claude-code")
+            return .terminal(tool: "Claude Code", command: "claude", package: "@anthropic-ai/claude-code")
         case .codex, .chatgpt:
-            return .terminal(tool: "Codex", command: "codex", install: "npm install -g @openai/codex")
+            return .terminal(tool: "Codex", command: "codex", package: "@openai/codex")
         case .gemini:
-            return .terminal(tool: "Gemini CLI", command: "gemini", install: "npm install -g @google/gemini-cli")
+            return .terminal(tool: "Gemini CLI", command: "gemini", package: "@google/gemini-cli", brew: "brew install gemini-cli")
         case .qwen:
-            return .terminal(tool: "Qwen Code", command: "qwen", install: "npm install -g @qwen-code/qwen-code")
+            return .terminal(tool: "Qwen Code", command: "qwen", package: "@qwen-code/qwen-code")
         case .cursor:
             return .app(name: "Cursor", fallback: "https://cursor.com")
         case .copilot:
@@ -43,8 +44,8 @@ enum SourceFix: Equatable {
     /// Düğmenin adı / ipucu.
     var label: String {
         switch self {
-        case .terminal(let tool, _, _):
-            return L("\(tool) aracını Terminal'de aç", "Open \(tool) in Terminal", es: "Abrir \(tool) en Terminal", fr: "Ouvrir \(tool) dans Terminal", de: "\(tool) im Terminal öffnen", zh: "在终端中打开 \(tool)")
+        case .terminal(let tool, _, _, _):
+            return L("\(tool) aracını Terminal'de aç ya da kur", "Open or install \(tool) in Terminal", es: "Abrir o instalar \(tool) en Terminal", fr: "Ouvrir ou installer \(tool) dans Terminal", de: "\(tool) im Terminal öffnen oder installieren", zh: "在终端中打开或安装 \(tool)")
         case .app(let name, _):
             return L("\(name) uygulamasını aç", "Open \(name)", es: "Abrir \(name)", fr: "Ouvrir \(name)", de: "\(name) öffnen", zh: "打开 \(name)")
         case .url(let title, _):
@@ -53,35 +54,66 @@ enum SourceFix: Equatable {
     }
 
     /// Terminal'de çalışacak betik. Kullanıcının kendi kabuğuyla açılır ki PATH'i (nvm, Homebrew…) geçerli olsun.
-    /// Araç kuruluysa onu başlatır; değilse hiçbir şey kurmaz, yalnızca kurulum komutunu gösterir.
-    static func script(tool: String, command: String, install: String) -> String {
-        let missing = L("\(tool) bu Mac'te kurulu değil. Kurmak için şu komutu çalıştır, sonra \(command) yaz:",
-                        "\(tool) is not installed on this Mac. To install it, run this command, then type \(command):",
-                        es: "\(tool) no está instalado en este Mac. Para instalarlo, ejecuta este comando y luego escribe \(command):",
-                        fr: "\(tool) n'est pas installé sur ce Mac. Pour l'installer, lancez cette commande, puis tapez \(command) :",
-                        de: "\(tool) ist auf diesem Mac nicht installiert. Zum Installieren diesen Befehl ausführen, dann \(command) eingeben:",
-                        zh: "这台 Mac 上未安装 \(tool)。请运行以下命令安装，然后输入 \(command)：")
+    /// Araç kuruluysa onu başlatır. Değilse kurulum komutunu gösterir ve sorar; yalnızca "e"/"y" yanıtıyla kurar,
+    /// kurulum bitince aracı açar.
+    static func script(tool: String, command: String, package: String, brew: String? = nil) -> String {
         let note = L("AI Token Bar, \(tool) ile bir oturum yaptıktan sonra kullanımı kendiliğinden görür.",
                      "AI Token Bar picks up the usage on its own once you have run a session in \(tool).",
                      es: "AI Token Bar verá el uso automáticamente cuando hayas usado \(tool).",
                      fr: "AI Token Bar verra l'utilisation automatiquement après une session dans \(tool).",
                      de: "AI Token Bar erkennt die Nutzung von selbst, sobald du \(tool) benutzt hast.",
                      zh: "在 \(tool) 中完成一次会话后，AI Token Bar 会自动读取用量。")
-        func quoted(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let missing = L("\(tool) bu Mac'te kurulu değil. Kurulum komutu:", "\(tool) is not installed on this Mac. Install command:",
+                        es: "\(tool) no está instalado en este Mac. Comando de instalación:", fr: "\(tool) n'est pas installé sur ce Mac. Commande d'installation :",
+                        de: "\(tool) ist auf diesem Mac nicht installiert. Installationsbefehl:", zh: "这台 Mac 上未安装 \(tool)。安装命令：")
+        let ask = L("Şimdi kurulsun mu? [e/h] ", "Install it now? [y/n] ", es: "¿Instalar ahora? [y/n] ", fr: "L'installer maintenant ? [y/n] ", de: "Jetzt installieren? [y/n] ", zh: "现在安装吗？[y/n] ")
+        let skipped = L("Kurulmadı. İstediğinde yukarıdaki komutu kendin çalıştırabilirsin.", "Not installed. You can run the command above yourself whenever you like.",
+                        es: "No se instaló. Puedes ejecutar el comando de arriba cuando quieras.", fr: "Non installé. Vous pouvez lancer la commande ci-dessus quand vous voulez.",
+                        de: "Nicht installiert. Du kannst den Befehl oben jederzeit selbst ausführen.", zh: "未安装。你可以随时自行运行上面的命令。")
+        let failed = L("Kurulum tamamlanamadı; yukarıdaki hataya bak.", "The installation did not complete; see the error above.",
+                       es: "La instalación no se completó; revisa el error de arriba.", fr: "L'installation n'a pas abouti ; voir l'erreur ci-dessus.",
+                       de: "Die Installation wurde nicht abgeschlossen; siehe Fehler oben.", zh: "安装未完成；请查看上面的错误。")
+        let noNode = L("Kurmak için Node.js 20 ya da üstü gerekiyor: https://nodejs.org — kurduktan sonra bu düğmeye yeniden bas.",
+                       "Installing it needs Node.js 20 or later: https://nodejs.org — after installing, press this button again.",
+                       es: "Para instalarlo hace falta Node.js 20 o posterior: https://nodejs.org — después, pulsa este botón otra vez.",
+                       fr: "L'installation nécessite Node.js 20 ou plus : https://nodejs.org — ensuite, appuyez de nouveau sur ce bouton.",
+                       de: "Für die Installation wird Node.js 20 oder neuer benötigt: https://nodejs.org — danach diese Taste erneut drücken.",
+                       zh: "安装需要 Node.js 20 或更高版本：https://nodejs.org — 安装后请再次点击此按钮。")
+        func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let npm = "npm install -g \(package)"
+        let brewBranch = brew.map { "elif command -v brew >/dev/null 2>&1; then\n  installer=\(q($0))" } ?? ""
         return """
         #!/bin/zsh -il
         cd ~
-        echo \(quoted(note))
+        echo \(q(note))
         echo
         if command -v \(command) >/dev/null 2>&1; then
           exec \(command)
-        else
-          echo \(quoted(missing))
-          echo
-          echo \(quoted("  " + install))
-          echo
+        fi
+        installer=""
+        if command -v npm >/dev/null 2>&1; then
+          installer=\(q(npm))
+        \(brewBranch)
+        fi
+        if [[ -z "$installer" ]]; then
+          echo \(q(noNode))
           exec zsh -il
         fi
+        echo \(q(missing))
+        echo
+        echo "  $installer"
+        echo
+        printf '%s' \(q(ask))
+        read -r reply
+        if [[ "$reply" == [eEyY]* ]]; then
+          if eval "$installer" && rehash && command -v \(command) >/dev/null 2>&1; then
+            exec \(command)
+          fi
+          echo \(q(failed))
+        else
+          echo \(q(skipped))
+        fi
+        exec zsh -il
 
         """
     }
@@ -89,10 +121,10 @@ enum SourceFix: Equatable {
     /// Çözüm adımını uygular.
     @MainActor func run() {
         switch self {
-        case .terminal(let tool, let command, let install):
+        case .terminal(let tool, let command, let package, let brew):
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("AITokenBar-\(command).command")
             do {
-                try Self.script(tool: tool, command: command, install: install).write(to: file, atomically: true, encoding: .utf8)
+                try Self.script(tool: tool, command: command, package: package, brew: brew).write(to: file, atomically: true, encoding: .utf8)
                 try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
                 NSWorkspace.shared.open(file)
             } catch {
@@ -128,7 +160,7 @@ struct FixButton: View {
                 SettingsWindowController.shared.show(store: store)
             } else {
                 fix.run()
-                store.retrySoon()
+                store.retrySoon(until: id)
             }
         } label: {
             HStack(spacing: 4) {

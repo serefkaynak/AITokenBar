@@ -99,14 +99,16 @@ final class UsageStore: ObservableObject {
 
     // MARK: Yenileme
 
-    /// Kullanıcı bir sorunu çözmeye gitti (araç açıldı, giriş yapılıyor): veriyi birkaç kez kendiliğinden yeniden dene.
-    func retrySoon() {
+    /// Kullanıcı bir sorunu çözmeye gitti (araç kuruluyor, giriş yapılıyor): o kaynak veri verene kadar,
+    /// en çok 15 dakika boyunca, yarım dakikada bir kendiliğinden yeniden dener.
+    func retrySoon(until id: ProviderID) {
         retryTask?.cancel()
         retryTask = Task { [weak self] in
-            for delay in [20, 40, 60, 120] {
-                try? await Task.sleep(for: .seconds(delay))
-                if Task.isCancelled { return }
-                await self?.refresh()
+            for _ in 0..<30 {
+                try? await Task.sleep(for: .seconds(30))
+                guard !Task.isCancelled, let self else { return }
+                await self.refresh()
+                if let s = self.snapshots[id], s.error == nil { return }
             }
         }
     }
