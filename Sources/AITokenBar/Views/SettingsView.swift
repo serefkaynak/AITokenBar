@@ -15,6 +15,8 @@ struct SettingsView: View {
     @AppStorage("settings.tab") private var tab = 0
     @AppStorage(Budget.dailyKey) private var dailyBudget = 0.0
     @AppStorage(KeepAwake.key) private var keepAwake = false
+    @ObservedObject private var awake = KeepAwake.shared
+    @State private var lidBusy = false
     @AppStorage(KeepAwake.displayKey) private var keepDisplayOn = false
     @AppStorage(Budget.monthlyKey) private var monthlyBudget = 0.0
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
@@ -74,8 +76,21 @@ struct SettingsView: View {
                         Toggle(L("Ekranı da açık tut", "Keep the display on too", es: "Mantener también la pantalla encendida", fr: "Garder aussi l'écran allumé", de: "Auch den Bildschirm anlassen", zh: "同时保持显示器开启"), isOn: $keepDisplayOn)
                             .onChange(of: keepDisplayOn) { _, _ in KeepAwake.shared.apply() }
                     }
-                    Text(L("Açıkken Mac boşta kalınca uyumaz (caffeinate gibi); uzun süren AI komut satırı işleri yarıda kalmaz. Yalnızca AI Token Bar çalışırken geçerlidir. Kapağı kapatmak ya da elle uyutmak Mac'i yine uyutur; pilde şarjı daha çabuk bitirir.",
-                           "While on, the Mac does not go to sleep when idle (like caffeinate), so long-running AI command-line jobs keep going. It only applies while AI Token Bar is running. Closing the lid or choosing Sleep still puts the Mac to sleep; on battery it drains faster.", es: "Mientras esté activado, el Mac no entra en reposo por inactividad (como caffeinate), así que los trabajos largos de las herramientas de IA siguen en marcha. Solo se aplica mientras AI Token Bar está abierto. Cerrar la tapa o elegir Reposo sigue durmiendo el Mac; con batería se gasta más rápido.", fr: "Lorsque c'est activé, le Mac ne se met pas en veille par inactivité (comme caffeinate) ; les longues tâches des outils IA continuent. Valable uniquement tant qu'AI Token Bar est ouvert. Fermer le capot ou choisir Suspendre met quand même le Mac en veille ; sur batterie, elle se vide plus vite.", de: "Solange aktiv, geht der Mac bei Inaktivität nicht in den Ruhezustand (wie caffeinate); lange KI-Kommandozeilenjobs laufen weiter. Gilt nur, solange AI Token Bar läuft. Zuklappen oder „Ruhezustand“ versetzt den Mac weiterhin in den Ruhezustand; im Akkubetrieb entlädt er sich schneller.", zh: "开启后，Mac 空闲时不会进入睡眠（类似 caffeinate），长时间运行的 AI 命令行任务不会中断。仅在 AI Token Bar 运行时有效。合上盖子或手动选择睡眠仍会让 Mac 睡眠；使用电池时耗电更快。"))
+                    Text(L("Açıkken Mac boşta kalınca uyumaz (caffeinate gibi); uzun süren AI komut satırı işleri yarıda kalmaz. Yalnızca AI Token Bar çalışırken geçerlidir; pilde şarjı daha çabuk bitirir.",
+                           "While on, the Mac does not go to sleep when idle (like caffeinate), so long-running AI command-line jobs keep going. It only applies while AI Token Bar is running; on battery it drains faster.", es: "Mientras esté activado, el Mac no entra en reposo por inactividad (como caffeinate), así que los trabajos largos de las herramientas de IA siguen en marcha. Solo se aplica mientras AI Token Bar está abierto; con batería se gasta más rápido.", fr: "Lorsque c'est activé, le Mac ne se met pas en veille par inactivité (comme caffeinate) ; les longues tâches des outils IA continuent. Valable uniquement tant qu'AI Token Bar est ouvert ; sur batterie, elle se vide plus vite.", de: "Solange aktiv, geht der Mac bei Inaktivität nicht in den Ruhezustand (wie caffeinate); lange KI-Kommandozeilenjobs laufen weiter. Gilt nur, solange AI Token Bar läuft; im Akkubetrieb entlädt er sich schneller.", zh: "开启后，Mac 空闲时不会进入睡眠（类似 caffeinate），长时间运行的 AI 命令行任务不会中断。仅在 AI Token Bar 运行时有效；使用电池时耗电更快。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Toggle(L("Kapak kapalıyken de uyanık kal", "Stay awake with the lid closed", es: "Seguir activo con la tapa cerrada", fr: "Rester éveillé capot fermé", de: "Auch bei geschlossenem Deckel wach bleiben", zh: "合上盖子时也保持唤醒"),
+                           isOn: Binding(get: { awake.lidAwake }, set: { on in
+                               guard !lidBusy, !store.isPreview else { return }
+                               lidBusy = true
+                               Task { await awake.setLidAwake(on); lidBusy = false }
+                           }))
+                        .disabled(lidBusy)
+                    Text(L("macOS yönetici parolasını sorar. Bu bir sistem ayarıdır: AI Token Bar kapansa da, Mac yeniden başlasa da sen buradan kapatana kadar Mac hiç uyumaz. Kapağı kapalı ve çalışır durumdaki Mac'i çantaya koyma; ısınır ve pili biter.",
+                           "macOS asks for the administrator password. This is a system setting: the Mac will not sleep at all until you turn it off here, even if AI Token Bar quits or the Mac restarts. Do not put a running Mac with the lid closed in a bag; it gets hot and the battery drains.", es: "macOS pide la contraseña de administrador. Es un ajuste del sistema: el Mac no entrará en reposo hasta que lo desactives aquí, aunque AI Token Bar se cierre o el Mac se reinicie. No guardes en una bolsa un Mac encendido con la tapa cerrada; se calienta y la batería se agota.", fr: "macOS demande le mot de passe administrateur. C'est un réglage système : le Mac ne se mettra plus en veille tant que vous ne le désactivez pas ici, même si AI Token Bar est fermé ou si le Mac redémarre. Ne mettez pas dans un sac un Mac allumé capot fermé ; il chauffe et la batterie se vide.", de: "macOS fragt nach dem Administratorpasswort. Dies ist eine Systemeinstellung: Der Mac schläft gar nicht mehr, bis du es hier ausschaltest – auch wenn AI Token Bar beendet oder der Mac neu gestartet wird. Stecke einen laufenden Mac mit geschlossenem Deckel nicht in eine Tasche; er wird heiß und der Akku leert sich.", zh: "macOS 会要求输入管理员密码。这是系统设置：在你于此处关闭之前，即使 AI Token Bar 退出或 Mac 重新启动，Mac 都不会睡眠。不要把合盖运行中的 Mac 放进包里；它会发热并耗尽电池。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

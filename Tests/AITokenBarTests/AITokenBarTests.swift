@@ -532,4 +532,15 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(KeepAwake.assertionType(enabled: true, display: false) == "PreventUserIdleSystemSleep")
         #expect(KeepAwake.assertionType(enabled: true, display: true) == "PreventUserIdleDisplaySleep")
     }
+
+    @Test func readsSleepDisabledFlag() {
+        #expect(KeepAwake.parseSleepDisabled("System-wide power settings:\n SleepDisabled\t\t1\nCurrently in use:\n sleep 1\n"))
+        #expect(!KeepAwake.parseSleepDisabled("System-wide power settings:\n SleepDisabled\t\t0\n sleep 1 (sleep prevented by caffeinate)\n"))
+        #expect(!KeepAwake.parseSleepDisabled(" Sleep On Power Button 1\n sleep 1\n"))
+    }
+
+    @Test func lidCommandOnlyTogglesTheFlag() {
+        #expect(KeepAwake.lidCommand(on: true) == "/usr/bin/pmset -a disablesleep 1")
+        #expect(KeepAwake.lidCommand(on: false) == "/usr/bin/pmset -a disablesleep 0")
+    }
 }

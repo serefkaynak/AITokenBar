@@ -383,7 +383,7 @@ struct MenuContentView: View {
                     .foregroundStyle(.primary)
             }
             Spacer()
-            if awake.isActive {
+            if awake.isActive || awake.lidAwake {
                 Image(systemName: "cup.and.saucer.fill")
                     .help(L("Mac uyanık tutuluyor", "Keeping the Mac awake", es: "Manteniendo el Mac activo", fr: "Le Mac est gardé éveillé", de: "Mac wird wach gehalten", zh: "正在保持 Mac 唤醒"))
                     .accessibilityLabel(L("Mac uyanık tutuluyor", "Keeping the Mac awake", es: "Manteniendo el Mac activo", fr: "Le Mac est gardé éveillé", de: "Mac wird wach gehalten", zh: "正在保持 Mac 唤醒"))
