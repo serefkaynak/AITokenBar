@@ -50,6 +50,7 @@ final class UsageStore: ObservableObject {
             ModelRules.remindKey: true,
             LiveSwitch.key: false,
             KeepAwake.displayKey: false,
+            KeepAwake.modeKey: KeepAwake.modeAlways,
             ServiceStatus.enabledKey: true,
             Ring.colorfulKey: true,
             UsageStore.topKey(UsageStore.claudeGroup): true,
