@@ -80,9 +80,21 @@ struct HistoryView: View {
                 .font(.callout).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 180)
         } else {
-            Chart(points) { p in
-                BarMark(x: .value("day", p.day, unit: .day), y: .value("value", p.value))
-                    .foregroundStyle(by: .value("source", p.source))
+            let dailyBudget = UserDefaults.standard.double(forKey: Budget.dailyKey)
+            Chart {
+                ForEach(points) { p in
+                    BarMark(x: .value("day", p.day, unit: .day), y: .value("value", p.value))
+                        .foregroundStyle(by: .value("source", p.source))
+                }
+                if showCost, dailyBudget > 0 {
+                    RuleMark(y: .value("budget", dailyBudget))
+                        .foregroundStyle(.orange)
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .annotation(position: .top, alignment: .leading) {
+                            Text(L("Günlük bütçe", "Daily budget", es: "Presupuesto diario", fr: "Budget quotidien", de: "Tagesbudget", zh: "每日预算"))
+                                .font(.system(size: 10)).foregroundStyle(.orange)
+                        }
+                }
             }
             .chartXScale(domain: since...(cal.date(byAdding: .day, value: 1, to: store.todayStart) ?? Date()))
             .chartYAxis {

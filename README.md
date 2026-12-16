@@ -7,14 +7,14 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
 **[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon ve Intel, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
 
 <p align="center">
-  <img src="Support/screenshots/menubar-tr.png" width="150" alt="Menü çubuğundaki halkalar ve iki yüzde"><br><br>
-  <img src="Support/screenshots/popover-tr.png" width="280" alt="Açılır pencere: Claude limitleri, haftalık kullanım ve kaynaklar">
+  <img src="Support/screenshots/menubar-en.png" width="150" alt="Menü çubuğundaki halkalar ve iki yüzde"><br><br>
+  <img src="Support/screenshots/popover-en.png" width="280" alt="Açılır pencere: Claude limitleri, haftalık kullanım ve kaynaklar">
   &nbsp;&nbsp;
-  <img src="Support/screenshots/popover-multi-tr.png" width="280" alt="Açılır pencere: Claude ve ChatGPT limitleri birlikte üstte">
+  <img src="Support/screenshots/popover-multi-en.png" width="280" alt="Açılır pencere: Claude ve ChatGPT limitleri birlikte üstte">
   <br><br>
-  <img src="Support/screenshots/settings-tr.png" width="460" alt="Ayarlar penceresi">
+  <img src="Support/screenshots/settings-en.png" width="460" alt="Ayarlar penceresi">
 </p>
-<p align="center"><img src="Support/screenshots/history-tr.png" width="460" alt="Geçmiş penceresi: günlük kullanım, kaynak, model ve proje dökümü"></p>
+<p align="center"><img src="Support/screenshots/history-en.png" width="460" alt="Geçmiş penceresi: günlük kullanım, kaynak, model ve proje dökümü"></p>
 <p align="center"><sub>Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte; altta Ayarlar. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
 
 **Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
@@ -47,13 +47,14 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **Geçmiş penceresi** (açılır pencerede "Geçmiş"): 7 ya da 30 günlük günlük kullanım grafiği (token ya da tahmini maliyet), kaynak / model / proje dökümü ve limitlerin son 7 gündeki seyri: kaç kez %95'i geçtin, en yoğun saatin hangisi.
 - **Tahmini maliyet, bütün kaynaklarda**: kaynak maliyet bildirmiyorsa model fiyatından hesaplanır. Güncel fiyatlar herkese açık bir listeden (GitHub'daki LiteLLM fiyat dosyası) birkaç günde bir indirilir; Ayarlar'dan kapatılabilir. Abonelikle kullanımda bu gerçek fatura değil, API karşılığıdır. Qwen Code yerel bir sunucuya bağlıysa maliyet 0 sayılır.
 - **Bildirimler bütün limitler için**: Claude'un yanında ChatGPT ve Copilot limitleri de %80 / %95'te ve sıfırlanınca bildirir; DeepSeek ve OpenRouter bakiyesi seçtiğin tutarın altına inince uyarır.
-- **Genel klavye kısayolu** (Ayarlar → Genel, varsayılan kapalı): açılır pencereyi her yerden açıp kapatır.
+- **Bütçe** (Ayarlar → Bildirimler ve bütçe): günlük ve aylık dolar sınırı. Açılır pencerede ne kadarının harcandığı görünür, %80 ve %100'de bildirim gelir, Geçmiş'teki maliyet grafiğinde günlük bütçe çizgisi çıkar. Tahmini maliyetle kıyaslanır.
+- **Genel klavye kısayolu** (Ayarlar → Genel, varsayılan kapalı): aynı içeriği menü çubuğu öğesinin altında bir panelde açıp kapatır; dışına tıklayınca ya da Esc ile kapanır.
 - **Tükenme tahmini**: şimdiki hızla limit sıfırlanmadan dolacaksa satırın altında "Bu hızla tükenir: 14:20" yazar. Dolmayacaksa hiçbir şey göstermez.
 - **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.
 - **Bildirimler** (Ayarlar, varsayılan açık): 5 saatlik ya da haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca macOS bildirimi gelir. Ayarlar'da deneme bildirimi düğmesi var.
 - **Servis kesintileri** (Ayarlar → Genel, varsayılan açık): Claude ya da OpenAI durum sayfası bir sorun bildiriyorsa açılır pencerede bir satır çıkar. 10 dakikada bir, kimlik bilgisi gönderilmeden sorulur.
-- **Dil** (Ayarlar): Sistem / Türkçe / English / Español / Français / Deutsch / 中文. "Sistem" macOS'un tercih ettiği dillerden desteklenen ilkine uyar (yoksa İngilizce). Değişiklik anında uygulanır, yeniden başlatma gerekmez.
+- **Dil** (Ayarlar): Sistem / Türkçe / English / Español / Français / Deutsch / 中文. "Sistem" macOS'un tercih ettiği dillerden desteklenen ilkine uyar (yoksa İngilizce). İlk kurulumda İngilizce gelir. Değişiklik anında uygulanır, yeniden başlatma gerekmez.
 - **Ayarlar**: plan limitlerini aç/kapat, kaynakları aç/kapat, API anahtarlarını gir (Keychain'de saklanır), yenileme aralığı, girişte başlatma.
 - **Otomatik başlatma** (Ayarlar, varsayılan kapalı): 5 saatlik süre dolunca `claude -p` ile kısa bir mesaj gönderip yeni 5 saatlik pencereyi başlatır. Aynı yerde mesaj metni ve elle denemek için "Şimdi gönder" var. En fazla 15 dakikada bir dener; Mac uyurken çalışmaz.
 - **Güncelleme** (Ayarlar): uygulama açılışta ve 6 saatte bir GitHub'daki son sürüme bakar. Yeni sürüm varsa Ayarlar'da ve açılır pencerede "Güncelle" çıkar; tek tıkla indirir, kendini değiştirir ve yeniden açılır. "Güncellemeleri otomatik yükle" açıksa bunu sormadan yapar (varsayılan kapalı). Güncellemeden sonra macOS Keychain iznini yeniden sorabilir.

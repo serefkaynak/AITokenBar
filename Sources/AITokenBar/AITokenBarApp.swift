@@ -12,6 +12,16 @@ struct AITokenBarApp: App {
         Updater.shared.start()
         Notifier.shared.start()
         Hotkey.shared.apply()
+        // Ölçüm için: AITOKENBAR_DEBUG_OPEN=1 ile başlatılırsa kısayol paneli kendiliğinden açılır.
+        if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_OPEN"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { Hotkey.togglePopover() }
+            for delay in [7.0, 8.0, 9.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    let angles = QuickPanel.shared.debugAngles.map { $0.map { String(format: "%.2f", $0) } ?? "yok" }
+                    FileHandle.standardError.write(Data("t=\(delay) panel açık=\(Hotkey.popoverIsOpen) halka açıları=\(angles)\n".utf8))
+                }
+            }
+        }
     }
 
     var body: some Scene {
@@ -21,6 +31,7 @@ struct AITokenBarApp: App {
         } label: {
             MenuBarLabel()
                 .environmentObject(store)
+                .onAppear { QuickPanel.shared.store = store }
         }
         .menuBarExtraStyle(.window)
     }

@@ -11,6 +11,10 @@ struct SettingsView: View {
     @AppStorage(UsageStore.balanceAlertKey) private var balanceAlert = 2.0
     @AppStorage(Pricing.liveKey) private var livePrices = true
     @AppStorage(Hotkey.key) private var hotkey = Hotkey.Preset.off.rawValue
+    /// Açık sekme: 0 Genel, 1 Kaynaklar, 2 Bildirimler ve bütçe.
+    @AppStorage("settings.tab") private var tab = 0
+    @AppStorage(Budget.dailyKey) private var dailyBudget = 0.0
+    @AppStorage(Budget.monthlyKey) private var monthlyBudget = 0.0
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
     @AppStorage(MenuBarAnimator.modeKey) private var menuBarMotion = MenuBarAnimator.Mode.refresh.rawValue
@@ -21,143 +25,179 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
-        Form {
-            Section(L("Genel", "General", es: "General", fr: "Général", de: "Allgemein", zh: "通用")) {
-                Picker(L("Dil", "Language", es: "Idioma", fr: "Langue", de: "Sprache", zh: "语言"), selection: $language) {
-                    Text(L("Sistem", "System", es: "Sistema", fr: "Système", de: "System", zh: "跟随系统")).tag(AppLanguage.system.rawValue)
-                    ForEach(AppLanguage.allCases.filter { $0 != .system }) { lang in
-                        Text(lang.nativeName).tag(lang.rawValue)
-                    }
-                }
+        VStack(spacing: 0) {
+            Picker("", selection: $tab) {
+                Text(L("Genel", "General", es: "General", fr: "Général", de: "Allgemein", zh: "通用")).tag(0)
+                Text(L("Kaynaklar", "Sources", es: "Fuentes", fr: "Sources", de: "Quellen", zh: "来源")).tag(1)
+                Text(L("Bildirimler ve bütçe", "Notifications & budget", es: "Avisos y presupuesto", fr: "Notifications et budget", de: "Mitteilungen & Budget", zh: "通知与预算")).tag(2)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+            .padding(.bottom, 2)
 
-                Picker(L("Yenileme aralığı", "Refresh interval", es: "Intervalo de actualización", fr: "Intervalle d'actualisation", de: "Aktualisierungsintervall", zh: "刷新间隔"), selection: $refreshMinutes) {
-                    Text(L("1 dakika", "1 minute", es: "1 minuto", fr: "1 minute", de: "1 Minute", zh: "1 分钟")).tag(1)
-                    Text(L("5 dakika", "5 minutes", es: "5 minutos", fr: "5 minutes", de: "5 Minuten", zh: "5 分钟")).tag(5)
-                    Text(L("15 dakika", "15 minutes", es: "15 minutos", fr: "15 minutes", de: "15 Minuten", zh: "15 分钟")).tag(15)
-                    Text(L("30 dakika", "30 minutes", es: "30 minutos", fr: "30 minutes", de: "30 Minuten", zh: "30 分钟")).tag(30)
-                }
-                .onChange(of: refreshMinutes) { _, _ in store.scheduleTimer() }
-
-                Toggle(L("Girişte otomatik başlat", "Launch at login", es: "Abrir al iniciar sesión", fr: "Ouvrir à la connexion", de: "Bei der Anmeldung öffnen", zh: "登录时启动"), isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, on in
-                        do {
-                            if on { try SMAppService.mainApp.register() }
-                            else { try SMAppService.mainApp.unregister() }
-                        } catch {
-                            launchAtLogin = SMAppService.mainApp.status == .enabled
+            switch tab {
+            case 0:
+            Form {
+                Section(L("Genel", "General", es: "General", fr: "Général", de: "Allgemein", zh: "通用")) {
+                    Picker(L("Dil", "Language", es: "Idioma", fr: "Langue", de: "Sprache", zh: "语言"), selection: $language) {
+                        Text(L("Sistem", "System", es: "Sistema", fr: "Système", de: "System", zh: "跟随系统")).tag(AppLanguage.system.rawValue)
+                        ForEach(AppLanguage.allCases.filter { $0 != .system }) { lang in
+                            Text(lang.nativeName).tag(lang.rawValue)
                         }
                     }
 
-                Toggle(L("Renkli, hareketli halkalar", "Colorful animated rings", es: "Anillos animados en color", fr: "Anneaux animés en couleur", de: "Farbige, animierte Ringe", zh: "彩色动态圆环"), isOn: $colorful)
-                Picker(L("Menü çubuğu ikonu", "Menu bar icon", es: "Icono de la barra de menús", fr: "Icône de la barre des menus", de: "Menüleistensymbol", zh: "菜单栏图标"), selection: $menuBarMotion) {
-                    Text(L("Tek renk", "Monochrome", es: "Monocromo", fr: "Monochrome", de: "Einfarbig", zh: "单色")).tag(MenuBarAnimator.Mode.off.rawValue)
-                    Text(L("Renkli, yenilenince hareketli", "Colorful, animates on refresh", es: "En color, animado al actualizar", fr: "En couleur, animé à l'actualisation", de: "Farbig, bei Aktualisierung animiert", zh: "彩色，刷新时有动画")).tag(MenuBarAnimator.Mode.refresh.rawValue)
-                    Text(L("Renkli, sürekli hareketli", "Colorful, always animated", es: "En color, siempre animado", fr: "En couleur, toujours animé", de: "Farbig, immer animiert", zh: "彩色，持续动画")).tag(MenuBarAnimator.Mode.always.rawValue)
-                }
-                Text(L("Sürekli hareket yaklaşık %2 işlemci kullanır; \"yenilenince\" seçeneğinde ikon yalnızca veri yenilendiğinde birkaç saniye döner.",
-                       "Always-on animation uses about 2% CPU; with \"on refresh\" the icon only turns for a few seconds when the data refreshes.", es: "La animación continua usa alrededor de un 2 % de CPU; con \"al actualizar\" el icono solo gira unos segundos cuando se actualizan los datos.", fr: "L'animation continue utilise environ 2 % du processeur ; avec « à l'actualisation », l'icône ne tourne que quelques secondes quand les données sont actualisées.", de: "Die Daueranimation braucht etwa 2 % CPU; bei „bei Aktualisierung“ dreht sich das Symbol nur einige Sekunden, wenn die Daten aktualisiert werden.", zh: "持续动画约占用 2% 的处理器；选择“刷新时”则图标只在数据刷新时转动几秒。"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Toggle(L("Servis kesintilerini göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
-                    .onChange(of: showStatus) { _, _ in Task { await store.refresh() } }
-
-                Picker(L("Pencereyi açan kısayol", "Shortcut to open the popover", es: "Atajo para abrir la ventana", fr: "Raccourci pour ouvrir la fenêtre", de: "Kurzbefehl zum Öffnen", zh: "打开窗口的快捷键"), selection: $hotkey) {
-                    ForEach(Hotkey.Preset.allCases) { preset in Text(preset.title).tag(preset.rawValue) }
-                }
-                .onChange(of: hotkey) { _, _ in Hotkey.shared.apply() }
-
-                Toggle(L("Güncel model fiyatlarını indir", "Download current model prices", es: "Descargar precios actuales de modelos", fr: "Télécharger les prix actuels des modèles", de: "Aktuelle Modellpreise laden", zh: "下载最新模型价格"), isOn: $livePrices)
-                    .onChange(of: livePrices) { _, _ in Task { await store.refresh() } }
-                Text(L("Tahmini maliyet için herkese açık bir fiyat listesi (GitHub'daki LiteLLM dosyası) birkaç günde bir indirilir. Yalnızca dosya istenir; kullanım verin gönderilmez. Kapalıyken yalnızca yerleşik, daha eski fiyatlar kullanılır.",
-                       "For cost estimates, a public price list (the LiteLLM file on GitHub) is downloaded every few days. Only the file is requested; none of your usage is sent. When off, only the built-in, older prices are used.", es: "Para estimar costes se descarga cada pocos días una lista pública de precios (el archivo de LiteLLM en GitHub). Solo se solicita el archivo; no se envía tu uso. Desactivado, solo se usan los precios integrados, más antiguos.", fr: "Pour estimer les coûts, une liste publique de prix (le fichier LiteLLM sur GitHub) est téléchargée tous les quelques jours. Seul le fichier est demandé ; votre utilisation n'est pas envoyée. Désactivé, seuls les prix intégrés, plus anciens, sont utilisés.", de: "Für Kostenschätzungen wird alle paar Tage eine öffentliche Preisliste (die LiteLLM-Datei auf GitHub) geladen. Es wird nur die Datei abgerufen; deine Nutzung wird nicht gesendet. Ausgeschaltet gelten nur die eingebauten, älteren Preise.", zh: "为估算费用，每隔几天会下载一份公开的价格表（GitHub 上的 LiteLLM 文件）。仅请求该文件，不会发送你的用量。关闭后只使用内置的较旧价格。"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Section(L("Güncelleme", "Updates", es: "Actualizaciones", fr: "Mises à jour", de: "Updates", zh: "更新")) {
-                Toggle(L("Güncellemeleri otomatik yükle", "Install updates automatically", es: "Instalar actualizaciones automáticamente", fr: "Installer les mises à jour automatiquement", de: "Updates automatisch installieren", zh: "自动安装更新"), isOn: $autoUpdate)
-                    .onChange(of: autoUpdate) { _, on in if on { Task { await updater.check() } } }
-                HStack {
-                    if let v = updater.available {
-                        Button(L("Güncelle (\(v))", "Update (\(v))", es: "Actualizar (\(v))", fr: "Mettre à jour (\(v))", de: "Aktualisieren (\(v))", zh: "更新 (\(v))")) { Task { await updater.install() } }
-                            .disabled(updater.isWorking)
-                    } else {
-                        Button(L("Şimdi denetle", "Check now", es: "Comprobar ahora", fr: "Vérifier maintenant", de: "Jetzt prüfen", zh: "立即检查")) { Task { await updater.check(manual: true) } }
-                            .disabled(updater.isWorking)
+                    Picker(L("Yenileme aralığı", "Refresh interval", es: "Intervalo de actualización", fr: "Intervalle d'actualisation", de: "Aktualisierungsintervall", zh: "刷新间隔"), selection: $refreshMinutes) {
+                        Text(L("1 dakika", "1 minute", es: "1 minuto", fr: "1 minute", de: "1 Minute", zh: "1 分钟")).tag(1)
+                        Text(L("5 dakika", "5 minutes", es: "5 minutos", fr: "5 minutes", de: "5 Minuten", zh: "5 分钟")).tag(5)
+                        Text(L("15 dakika", "15 minutes", es: "15 minutos", fr: "15 minutes", de: "15 Minuten", zh: "15 分钟")).tag(15)
+                        Text(L("30 dakika", "30 minutes", es: "30 minutos", fr: "30 minutes", de: "30 Minuten", zh: "30 分钟")).tag(30)
                     }
-                    Text(updater.status ?? L("Sürüm \(updater.current)", "Version \(updater.current)", es: "Versión \(updater.current)", fr: "Version \(updater.current)", de: "Version \(updater.current)", zh: "版本 \(updater.current)"))
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                }
-            }
+                    .onChange(of: refreshMinutes) { _, _ in store.scheduleTimer() }
 
-            Section(L("Claude plan limitleri", "Claude plan limits", es: "Límites del plan de Claude", fr: "Limites du forfait Claude", de: "Limits des Claude-Plans", zh: "Claude 套餐限额")) {
-                Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $planEnabled)
-                    .onChange(of: planEnabled) { _, _ in Task { await store.refresh(force: true) } }
-                Toggle(L("Açılır pencerede en üstte göster", "Show at the top of the popover", es: "Mostrar arriba en la ventana", fr: "Afficher en haut de la fenêtre", de: "Oben im Fenster anzeigen", zh: "在弹出窗口顶部显示"), isOn: $claudeOnTop)
-                    .onChange(of: claudeOnTop) { _, _ in store.layoutChanged() }
-                    .disabled(!planEnabled)
-                Text(L("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur (macOS izin ister) ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
-                       "The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read (macOS asks for permission) and sent only to api.anthropic.com. Unofficial endpoint, may break.", es: "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero (macOS pide permiso) y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.", fr: "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue (macOS demande l'autorisation) et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen (macOS fragt nach Erlaubnis) und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话（macOS 会请求许可），并且只发送到 api.anthropic.com。非官方接口，可能失效。"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let err = store.planError {
-                    Text(err).font(.caption).foregroundStyle(.secondary)
-                }
-            }
+                    Toggle(L("Girişte otomatik başlat", "Launch at login", es: "Abrir al iniciar sesión", fr: "Ouvrir à la connexion", de: "Bei der Anmeldung öffnen", zh: "登录时启动"), isOn: $launchAtLogin)
+                        .onChange(of: launchAtLogin) { _, on in
+                            do {
+                                if on { try SMAppService.mainApp.register() }
+                                else { try SMAppService.mainApp.unregister() }
+                            } catch {
+                                launchAtLogin = SMAppService.mainApp.status == .enabled
+                            }
+                        }
 
-            Section(L("Bildirimler", "Notifications", es: "Notificaciones", fr: "Notifications", de: "Mitteilungen", zh: "通知")) {
-                Toggle(L("Limit dolmak üzereyken bildir", "Notify when a limit is almost used up", es: "Avisar cuando un límite esté a punto de agotarse", fr: "Prévenir quand une limite est presque épuisée", de: "Benachrichtigen, wenn ein Limit fast aufgebraucht ist", zh: "限额即将用完时通知"), isOn: $notify)
-                    .onChange(of: notify) { _, on in if on { Task { await Notifier.shared.requestPermission() } } }
-                Button(L("Deneme bildirimi gönder", "Send a test notification", es: "Enviar notificación de prueba", fr: "Envoyer une notification de test", de: "Testmitteilung senden", zh: "发送测试通知")) {
-                    Task {
-                        await Notifier.shared.requestPermission()
-                        Notifier.shared.post(title: "AI Token Bar", body: L("Bildirimler çalışıyor.", "Notifications are working.", es: "Las notificaciones funcionan.", fr: "Les notifications fonctionnent.", de: "Mitteilungen funktionieren.", zh: "通知工作正常。"))
+                    Toggle(L("Renkli, hareketli halkalar", "Colorful animated rings", es: "Anillos animados en color", fr: "Anneaux animés en couleur", de: "Farbige, animierte Ringe", zh: "彩色动态圆环"), isOn: $colorful)
+                    Picker(L("Menü çubuğu ikonu", "Menu bar icon", es: "Icono de la barra de menús", fr: "Icône de la barre des menus", de: "Menüleistensymbol", zh: "菜单栏图标"), selection: $menuBarMotion) {
+                        Text(L("Tek renk", "Monochrome", es: "Monocromo", fr: "Monochrome", de: "Einfarbig", zh: "单色")).tag(MenuBarAnimator.Mode.off.rawValue)
+                        Text(L("Renkli, yenilenince hareketli", "Colorful, animates on refresh", es: "En color, animado al actualizar", fr: "En couleur, animé à l'actualisation", de: "Farbig, bei Aktualisierung animiert", zh: "彩色，刷新时有动画")).tag(MenuBarAnimator.Mode.refresh.rawValue)
+                        Text(L("Renkli, sürekli hareketli", "Colorful, always animated", es: "En color, siempre animado", fr: "En couleur, toujours animé", de: "Farbig, immer animiert", zh: "彩色，持续动画")).tag(MenuBarAnimator.Mode.always.rawValue)
+                    }
+                    Text(L("Sürekli hareket yaklaşık %2 işlemci kullanır; \"yenilenince\" seçeneğinde ikon yalnızca veri yenilendiğinde birkaç saniye döner.",
+                           "Always-on animation uses about 2% CPU; with \"on refresh\" the icon only turns for a few seconds when the data refreshes.", es: "La animación continua usa alrededor de un 2 % de CPU; con \"al actualizar\" el icono solo gira unos segundos cuando se actualizan los datos.", fr: "L'animation continue utilise environ 2 % du processeur ; avec « à l'actualisation », l'icône ne tourne que quelques secondes quand les données sont actualisées.", de: "Die Daueranimation braucht etwa 2 % CPU; bei „bei Aktualisierung“ dreht sich das Symbol nur einige Sekunden, wenn die Daten aktualisiert werden.", zh: "持续动画约占用 2% 的处理器；选择“刷新时”则图标只在数据刷新时转动几秒。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Toggle(L("Servis kesintilerini göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
+                        .onChange(of: showStatus) { _, _ in Task { await store.refresh() } }
+
+                    Picker(L("Pencereyi açan kısayol", "Shortcut to open the popover", es: "Atajo para abrir la ventana", fr: "Raccourci pour ouvrir la fenêtre", de: "Kurzbefehl zum Öffnen", zh: "打开窗口的快捷键"), selection: $hotkey) {
+                        ForEach(Hotkey.Preset.allCases) { preset in Text(preset.title).tag(preset.rawValue) }
+                    }
+                    .onChange(of: hotkey) { _, _ in Hotkey.shared.apply() }
+
+                    Toggle(L("Güncel model fiyatlarını indir", "Download current model prices", es: "Descargar precios actuales de modelos", fr: "Télécharger les prix actuels des modèles", de: "Aktuelle Modellpreise laden", zh: "下载最新模型价格"), isOn: $livePrices)
+                        .onChange(of: livePrices) { _, _ in Task { await store.refresh() } }
+                    Text(L("Tahmini maliyet için herkese açık bir fiyat listesi (GitHub'daki LiteLLM dosyası) birkaç günde bir indirilir. Yalnızca dosya istenir; kullanım verin gönderilmez. Kapalıyken yalnızca yerleşik, daha eski fiyatlar kullanılır.",
+                           "For cost estimates, a public price list (the LiteLLM file on GitHub) is downloaded every few days. Only the file is requested; none of your usage is sent. When off, only the built-in, older prices are used.", es: "Para estimar costes se descarga cada pocos días una lista pública de precios (el archivo de LiteLLM en GitHub). Solo se solicita el archivo; no se envía tu uso. Desactivado, solo se usan los precios integrados, más antiguos.", fr: "Pour estimer les coûts, une liste publique de prix (le fichier LiteLLM sur GitHub) est téléchargée tous les quelques jours. Seul le fichier est demandé ; votre utilisation n'est pas envoyée. Désactivé, seuls les prix intégrés, plus anciens, sont utilisés.", de: "Für Kostenschätzungen wird alle paar Tage eine öffentliche Preisliste (die LiteLLM-Datei auf GitHub) geladen. Es wird nur die Datei abgerufen; deine Nutzung wird nicht gesendet. Ausgeschaltet gelten nur die eingebauten, älteren Preise.", zh: "为估算费用，每隔几天会下载一份公开的价格表（GitHub 上的 LiteLLM 文件）。仅请求该文件，不会发送你的用量。关闭后只使用内置的较旧价格。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Section(L("Güncelleme", "Updates", es: "Actualizaciones", fr: "Mises à jour", de: "Updates", zh: "更新")) {
+                    Toggle(L("Güncellemeleri otomatik yükle", "Install updates automatically", es: "Instalar actualizaciones automáticamente", fr: "Installer les mises à jour automatiquement", de: "Updates automatisch installieren", zh: "自动安装更新"), isOn: $autoUpdate)
+                        .onChange(of: autoUpdate) { _, on in if on { Task { await updater.check() } } }
+                    HStack {
+                        if let v = updater.available {
+                            Button(L("Güncelle (\(v))", "Update (\(v))", es: "Actualizar (\(v))", fr: "Mettre à jour (\(v))", de: "Aktualisieren (\(v))", zh: "更新 (\(v))")) { Task { await updater.install() } }
+                                .disabled(updater.isWorking)
+                        } else {
+                            Button(L("Şimdi denetle", "Check now", es: "Comprobar ahora", fr: "Vérifier maintenant", de: "Jetzt prüfen", zh: "立即检查")) { Task { await updater.check(manual: true) } }
+                                .disabled(updater.isWorking)
+                        }
+                        Text(updater.status ?? L("Sürüm \(updater.current)", "Version \(updater.current)", es: "Versión \(updater.current)", fr: "Version \(updater.current)", de: "Version \(updater.current)", zh: "版本 \(updater.current)"))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
-                Picker(L("Bakiye şunun altına inince bildir", "Notify when a balance drops below", es: "Avisar cuando un saldo baje de", fr: "Notifier quand un solde passe sous", de: "Melden, wenn ein Guthaben fällt unter", zh: "余额低于以下金额时通知"), selection: $balanceAlert) {
-                    Text(L("Kapalı", "Off", es: "Desactivado", fr: "Désactivé", de: "Aus", zh: "关闭")).tag(0.0)
-                    ForEach([1.0, 2.0, 5.0, 10.0, 20.0], id: \.self) { v in Text(Fmt.usd(v)).tag(v) }
-                }
-                Text(L("Açık olan her limit (Claude, ChatGPT, Copilot) %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca bildirim gelir. Bakiye uyarısı DeepSeek ve OpenRouter için geçerlidir. İlk seferde macOS izin ister.",
-                       "You get a notification when any enabled limit (Claude, ChatGPT, Copilot) reaches 80% and 95%, and when a limit you were warned about resets. The balance alert applies to DeepSeek and OpenRouter. macOS asks for permission the first time.", es: "Recibirás un aviso cuando cualquier límite activo (Claude, ChatGPT, Copilot) llegue al 80 % y al 95 %, y cuando se reinicie un límite del que se te avisó. El aviso de saldo se aplica a DeepSeek y OpenRouter. macOS pide permiso la primera vez.", fr: "Vous êtes notifié quand une limite active (Claude, ChatGPT, Copilot) atteint 80 % et 95 %, et quand une limite signalée est réinitialisée. L'alerte de solde concerne DeepSeek et OpenRouter. macOS demande l'autorisation la première fois.", de: "Du wirst benachrichtigt, wenn ein aktives Limit (Claude, ChatGPT, Copilot) 80 % und 95 % erreicht und wenn ein gemeldetes Limit zurückgesetzt wird. Die Guthabenwarnung gilt für DeepSeek und OpenRouter. macOS fragt beim ersten Mal nach der Erlaubnis.", zh: "任何已启用的限额（Claude、ChatGPT、Copilot）达到 80% 和 95% 时，以及已提醒过的限额重置时，会发送通知。余额提醒适用于 DeepSeek 和 OpenRouter。首次使用时 macOS 会请求权限。"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .disabled(!Notifier.available)
+            .formStyle(.grouped)
 
-            Section(L("5 saatlik pencereyi otomatik başlat", "Auto-start the 5-hour window", es: "Iniciar automáticamente la ventana de 5 horas", fr: "Démarrer automatiquement la fenêtre de 5 heures", de: "5-Stunden-Fenster automatisch starten", zh: "自动开始 5 小时窗口")) {
-                Toggle(L("Süre dolunca yeni pencereyi başlat", "Start a new window when the time runs out", es: "Iniciar una nueva ventana cuando se acabe el tiempo", fr: "Démarrer une nouvelle fenêtre à la fin du délai", de: "Neues Fenster starten, wenn die Zeit abgelaufen ist", zh: "时间用完后开始新窗口"), isOn: $autoStart)
-                    .onChange(of: autoStart) { _, _ in store.scheduleAutoStart() }
-                    .disabled(!planEnabled)
-                TextField(L("Gönderilecek mesaj", "Message to send", es: "Mensaje que se enviará", fr: "Message à envoyer", de: "Zu sendende Nachricht", zh: "要发送的消息"), text: $autoStartMessage)
-                HStack {
-                    Button(store.isStartingWindow ? L("Gönderiliyor…", "Sending…", es: "Enviando…", fr: "Envoi…", de: "Wird gesendet…", zh: "正在发送…") : L("Şimdi gönder", "Send now", es: "Enviar ahora", fr: "Envoyer maintenant", de: "Jetzt senden", zh: "立即发送")) {
-                        Task { await store.startWindow() }
-                    }
-                    .disabled(store.isStartingWindow)
-                    if let status = store.autoStartStatus {
-                        Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            case 1:
+            Form {
+                Section(L("Claude plan limitleri", "Claude plan limits", es: "Límites del plan de Claude", fr: "Limites du forfait Claude", de: "Limits des Claude-Plans", zh: "Claude 套餐限额")) {
+                    Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $planEnabled)
+                        .onChange(of: planEnabled) { _, _ in Task { await store.refresh(force: true) } }
+                    Toggle(L("Açılır pencerede en üstte göster", "Show at the top of the popover", es: "Mostrar arriba en la ventana", fr: "Afficher en haut de la fenêtre", de: "Oben im Fenster anzeigen", zh: "在弹出窗口顶部显示"), isOn: $claudeOnTop)
+                        .onChange(of: claudeOnTop) { _, _ in store.layoutChanged() }
+                        .disabled(!planEnabled)
+                    Text(L("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur (macOS izin ister) ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
+                           "The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read (macOS asks for permission) and sent only to api.anthropic.com. Unofficial endpoint, may break.", es: "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero (macOS pide permiso) y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.", fr: "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue (macOS demande l'autorisation) et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen (macOS fragt nach Erlaubnis) und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话（macOS 会请求许可），并且只发送到 api.anthropic.com。非官方接口，可能失效。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let err = store.planError {
+                        Text(err).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Text(L("5 saatlik süre dolduğunda Claude Code'a (claude -p, Haiku modeli) bu kısa mesaj gönderilir; böylece yeni 5 saat hemen saymaya başlar. Her mesaj limitinden çok az bir pay harcar. Mac uyurken gönderilemez; uyanınca gönderilir. Plan limitleri açık olmalı.",
-                       "When the 5-hour window ends, this short message is sent to Claude Code (claude -p, Haiku model) so the next 5 hours start counting right away. Each message uses a tiny share of your limit. It cannot be sent while the Mac is asleep; it is sent on wake. Plan limits must be enabled.", es: "Cuando termina la ventana de 5 horas, se envía este mensaje breve a Claude Code (claude -p, modelo Haiku) para que las siguientes 5 horas empiecen a contar enseguida. Cada mensaje consume una parte mínima de tu límite. No se puede enviar con el Mac en reposo; se envía al reactivarse. Los límites del plan deben estar activados.", fr: "À la fin de la fenêtre de 5 heures, ce court message est envoyé à Claude Code (claude -p, modèle Haiku) afin que les 5 heures suivantes commencent à compter aussitôt. Chaque message consomme une part infime de votre limite. Il ne peut pas être envoyé pendant la veille du Mac ; il l'est au réveil. Les limites du forfait doivent être activées.", de: "Wenn das 5-Stunden-Fenster endet, wird diese kurze Nachricht an Claude Code gesendet (claude -p, Haiku-Modell), damit die nächsten 5 Stunden sofort zu laufen beginnen. Jede Nachricht verbraucht einen winzigen Teil deines Limits. Im Ruhezustand des Mac kann nicht gesendet werden; das geschieht beim Aufwachen. Die Plan-Limits müssen aktiviert sein.", zh: "5 小时窗口结束时，会向 Claude Code（claude -p，Haiku 模型）发送这条简短消息，让下一个 5 小时立即开始计时。每条消息只占用极少的限额。Mac 睡眠时无法发送，唤醒后会发送。必须启用套餐限额。"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
 
-            ForEach(ProviderID.allCases) { id in
-                ProviderSettingsSection(id: id)
+                Section(L("5 saatlik pencereyi otomatik başlat", "Auto-start the 5-hour window", es: "Iniciar automáticamente la ventana de 5 horas", fr: "Démarrer automatiquement la fenêtre de 5 heures", de: "5-Stunden-Fenster automatisch starten", zh: "自动开始 5 小时窗口")) {
+                    Toggle(L("Süre dolunca yeni pencereyi başlat", "Start a new window when the time runs out", es: "Iniciar una nueva ventana cuando se acabe el tiempo", fr: "Démarrer une nouvelle fenêtre à la fin du délai", de: "Neues Fenster starten, wenn die Zeit abgelaufen ist", zh: "时间用完后开始新窗口"), isOn: $autoStart)
+                        .onChange(of: autoStart) { _, _ in store.scheduleAutoStart() }
+                        .disabled(!planEnabled)
+                    TextField(L("Gönderilecek mesaj", "Message to send", es: "Mensaje que se enviará", fr: "Message à envoyer", de: "Zu sendende Nachricht", zh: "要发送的消息"), text: $autoStartMessage)
+                    HStack {
+                        Button(store.isStartingWindow ? L("Gönderiliyor…", "Sending…", es: "Enviando…", fr: "Envoi…", de: "Wird gesendet…", zh: "正在发送…") : L("Şimdi gönder", "Send now", es: "Enviar ahora", fr: "Envoyer maintenant", de: "Jetzt senden", zh: "立即发送")) {
+                            Task { await store.startWindow() }
+                        }
+                        .disabled(store.isStartingWindow)
+                        if let status = store.autoStartStatus {
+                            Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                    Text(L("5 saatlik süre dolduğunda Claude Code'a (claude -p, Haiku modeli) bu kısa mesaj gönderilir; böylece yeni 5 saat hemen saymaya başlar. Her mesaj limitinden çok az bir pay harcar. Mac uyurken gönderilemez; uyanınca gönderilir. Plan limitleri açık olmalı.",
+                           "When the 5-hour window ends, this short message is sent to Claude Code (claude -p, Haiku model) so the next 5 hours start counting right away. Each message uses a tiny share of your limit. It cannot be sent while the Mac is asleep; it is sent on wake. Plan limits must be enabled.", es: "Cuando termina la ventana de 5 horas, se envía este mensaje breve a Claude Code (claude -p, modelo Haiku) para que las siguientes 5 horas empiecen a contar enseguida. Cada mensaje consume una parte mínima de tu límite. No se puede enviar con el Mac en reposo; se envía al reactivarse. Los límites del plan deben estar activados.", fr: "À la fin de la fenêtre de 5 heures, ce court message est envoyé à Claude Code (claude -p, modèle Haiku) afin que les 5 heures suivantes commencent à compter aussitôt. Chaque message consomme une part infime de votre limite. Il ne peut pas être envoyé pendant la veille du Mac ; il l'est au réveil. Les limites du forfait doivent être activées.", de: "Wenn das 5-Stunden-Fenster endet, wird diese kurze Nachricht an Claude Code gesendet (claude -p, Haiku-Modell), damit die nächsten 5 Stunden sofort zu laufen beginnen. Jede Nachricht verbraucht einen winzigen Teil deines Limits. Im Ruhezustand des Mac kann nicht gesendet werden; das geschieht beim Aufwachen. Die Plan-Limits müssen aktiviert sein.", zh: "5 小时窗口结束时，会向 Claude Code（claude -p，Haiku 模型）发送这条简短消息，让下一个 5 小时立即开始计时。每条消息只占用极少的限额。Mac 睡眠时无法发送，唤醒后会发送。必须启用套餐限额。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                ForEach(ProviderID.allCases) { id in
+                    ProviderSettingsSection(id: id)
+                }
+            }
+            .formStyle(.grouped)
+
+            default:
+            Form {
+                Section(L("Bildirimler", "Notifications", es: "Notificaciones", fr: "Notifications", de: "Mitteilungen", zh: "通知")) {
+                    Toggle(L("Limit dolmak üzereyken bildir", "Notify when a limit is almost used up", es: "Avisar cuando un límite esté a punto de agotarse", fr: "Prévenir quand une limite est presque épuisée", de: "Benachrichtigen, wenn ein Limit fast aufgebraucht ist", zh: "限额即将用完时通知"), isOn: $notify)
+                        .onChange(of: notify) { _, on in if on { Task { await Notifier.shared.requestPermission() } } }
+                    Button(L("Deneme bildirimi gönder", "Send a test notification", es: "Enviar notificación de prueba", fr: "Envoyer une notification de test", de: "Testmitteilung senden", zh: "发送测试通知")) {
+                        Task {
+                            await Notifier.shared.requestPermission()
+                            Notifier.shared.post(title: "AI Token Bar", body: L("Bildirimler çalışıyor.", "Notifications are working.", es: "Las notificaciones funcionan.", fr: "Les notifications fonctionnent.", de: "Mitteilungen funktionieren.", zh: "通知工作正常。"))
+                        }
+                    }
+                    Picker(L("Bakiye şunun altına inince bildir", "Notify when a balance drops below", es: "Avisar cuando un saldo baje de", fr: "Notifier quand un solde passe sous", de: "Melden, wenn ein Guthaben fällt unter", zh: "余额低于以下金额时通知"), selection: $balanceAlert) {
+                        Text(L("Kapalı", "Off", es: "Desactivado", fr: "Désactivé", de: "Aus", zh: "关闭")).tag(0.0)
+                        ForEach([1.0, 2.0, 5.0, 10.0, 20.0], id: \.self) { v in Text(Fmt.usd(v)).tag(v) }
+                    }
+                    Text(L("Açık olan her limit (Claude, ChatGPT, Copilot) %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca bildirim gelir. Bakiye uyarısı DeepSeek ve OpenRouter için geçerlidir. İlk seferde macOS izin ister.",
+                           "You get a notification when any enabled limit (Claude, ChatGPT, Copilot) reaches 80% and 95%, and when a limit you were warned about resets. The balance alert applies to DeepSeek and OpenRouter. macOS asks for permission the first time.", es: "Recibirás un aviso cuando cualquier límite activo (Claude, ChatGPT, Copilot) llegue al 80 % y al 95 %, y cuando se reinicie un límite del que se te avisó. El aviso de saldo se aplica a DeepSeek y OpenRouter. macOS pide permiso la primera vez.", fr: "Vous êtes notifié quand une limite active (Claude, ChatGPT, Copilot) atteint 80 % et 95 %, et quand une limite signalée est réinitialisée. L'alerte de solde concerne DeepSeek et OpenRouter. macOS demande l'autorisation la première fois.", de: "Du wirst benachrichtigt, wenn ein aktives Limit (Claude, ChatGPT, Copilot) 80 % und 95 % erreicht und wenn ein gemeldetes Limit zurückgesetzt wird. Die Guthabenwarnung gilt für DeepSeek und OpenRouter. macOS fragt beim ersten Mal nach der Erlaubnis.", zh: "任何已启用的限额（Claude、ChatGPT、Copilot）达到 80% 和 95% 时，以及已提醒过的限额重置时，会发送通知。余额提醒适用于 DeepSeek 和 OpenRouter。首次使用时 macOS 会请求权限。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .disabled(!Notifier.available)
+
+                Section(L("Bütçe", "Budget", es: "Presupuesto", fr: "Budget", de: "Budget", zh: "预算")) {
+                    TextField(L("Günlük bütçe ($)", "Daily budget ($)", es: "Presupuesto diario ($)", fr: "Budget quotidien ($)", de: "Tagesbudget ($)", zh: "每日预算 ($)"), value: $dailyBudget, format: .number.precision(.fractionLength(0...2)))
+                    TextField(L("Aylık bütçe ($)", "Monthly budget ($)", es: "Presupuesto mensual ($)", fr: "Budget mensuel ($)", de: "Monatsbudget ($)", zh: "每月预算 ($)"), value: $monthlyBudget, format: .number.precision(.fractionLength(0...2)))
+                    Text(L("0 = kapalı. Bütçe, tahmini maliyetle (API karşılığı) kıyaslanır; abonelikle kullanımda bu gerçek fatura değildir. Açılır pencerede bütçenin ne kadarının harcandığı görünür; %80 ve %100'de bildirim gelir.",
+                           "0 = off. The budget is compared with the estimated cost (API equivalent); with a subscription this is not your actual bill. The popover shows how much of the budget is spent; you are notified at 80% and 100%.", es: "0 = desactivado. El presupuesto se compara con el coste estimado (equivalente en API); con una suscripción no es tu factura real. La ventana muestra cuánto se ha gastado; se avisa al 80 % y al 100 %.", fr: "0 = désactivé. Le budget est comparé au coût estimé (équivalent API) ; avec un abonnement, ce n'est pas votre facture réelle. La fenêtre montre la part dépensée ; notification à 80 % et 100 %.", de: "0 = aus. Das Budget wird mit den geschätzten Kosten (API-Gegenwert) verglichen; mit einem Abo ist das nicht deine tatsächliche Rechnung. Das Fenster zeigt den verbrauchten Anteil; Meldung bei 80 % und 100 %.", zh: "0 = 关闭。预算与估算费用（按 API 价格）比较；使用订阅时这并非实际账单。弹出窗口会显示预算已用多少；达到 80% 和 100% 时通知。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .formStyle(.grouped)
             }
         }
-        .formStyle(.grouped)
         .id(language)
-        .frame(width: 460, height: 620)
+        .frame(width: 480, height: 640)
+        .onChange(of: dailyBudget) { _, _ in store.layoutChanged() }
+        .onChange(of: monthlyBudget) { _, _ in store.layoutChanged() }
         .onChange(of: language) { _, _ in
             SettingsWindowController.shared.retitle()
             updater.languageChanged()
