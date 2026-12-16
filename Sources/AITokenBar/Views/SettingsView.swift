@@ -189,7 +189,11 @@ struct ProviderSettingsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if let err = store.snapshots[id]?.error {
-                Text(err).font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(err).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    FixButton(id: id, showsLabel: true).font(.callout)
+                }
             }
         } header: {
             Text(id.displayName)
