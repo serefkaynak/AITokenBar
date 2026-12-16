@@ -19,7 +19,13 @@ final class Updater: ObservableObject {
     private var downloadURL: URL?
     private var timer: Timer?
 
-    var current: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
+    var current: String {
+        #if DEBUG
+        // Görsel üretiminde paket olmadığından sürüm ortamdan verilir (scripts/make-screenshots.sh).
+        if let v = ProcessInfo.processInfo.environment["AITOKENBAR_PREVIEW_VERSION"] { return v }
+        #endif
+        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+    }
 
     struct Failure: LocalizedError {
         let message: String

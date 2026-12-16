@@ -194,6 +194,9 @@ struct ProviderSettingsSection: View {
         } header: {
             Text(id.displayName)
         }
-        .onAppear { secret = Keychain.get(id.rawValue) ?? "" }
+        .onAppear {
+            // Anahtar yalnızca anahtar isteyen kaynak için okunur.
+            if id.needsSecret, !store.isPreview { secret = Keychain.get(id.rawValue) ?? "" }
+        }
     }
 }

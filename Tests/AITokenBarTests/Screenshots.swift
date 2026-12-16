@@ -55,6 +55,14 @@ import Testing
             try snapshot(view, to: "\(out)/\(name)-\(lang).png")
         }
 
+        // Ayarlar penceresi (üst bölümü).
+        for id in ["claude", "chatgpt"] { d.set(id == "claude", forKey: UsageStore.topKey(id)) }
+        let settings = SettingsView().environmentObject(store)
+            .background(Color(red: 0.13, green: 0.13, blue: 0.14))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .environment(\.colorScheme, .dark)
+        try snapshot(settings, to: "\(out)/settings-\(lang).png")
+
         // Menü çubuğu etiketi: koyu bir menü çubuğu şeridi üzerinde.
         let label = RingImage.label(outer: 0.42, inner: 0.63, style: .color(phase: 0.15, dark: true))
         let strip = HStack { Spacer(); Image(nsImage: label); Spacer() }
