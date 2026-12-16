@@ -160,3 +160,26 @@ enum Pricing {
               + Double(t.cacheRead) * rate.cacheRead) / 1_000_000
     }
 }
+
+// MARK: - Log taraması
+
+/// Yerel oturum loglarını (JSONL) bulur; Claude Code ve Codex kaynakları ortak kullanır.
+enum LogScan {
+    struct FileKey: Equatable { let mtime: Date; let size: Int }
+
+    /// Senkron enumerator (async bağlamda NSEnumerator iterasyonu kullanılamıyor).
+    static func jsonlFiles(in root: URL, modifiedSince since: Date) -> [(URL, FileKey)] {
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]
+        guard let en = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return [] }
+        var out: [(URL, FileKey)] = []
+        while let url = en.nextObject() as? URL {
+            guard url.pathExtension == "jsonl",
+                  let v = try? url.resourceValues(forKeys: Set(keys)),
+                  v.isRegularFile == true,
+                  let mtime = v.contentModificationDate,
+                  mtime >= since else { continue }
+            out.append((url, FileKey(mtime: mtime, size: v.fileSize ?? 0)))
+        }
+        return out
+    }
+}

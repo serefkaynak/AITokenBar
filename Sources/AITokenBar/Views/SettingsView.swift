@@ -6,6 +6,8 @@ struct SettingsView: View {
     @AppStorage("refreshMinutes") private var refreshMinutes = 5
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @AppStorage(PlanLimits.enabledKey) private var planEnabled = true
+    @AppStorage(Notifier.enabledKey) private var notify = true
+    @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Updater.autoKey) private var autoUpdate = false
     @ObservedObject private var updater = Updater.shared
     @AppStorage(WindowStarter.enabledKey) private var autoStart = false
@@ -39,6 +41,9 @@ struct SettingsView: View {
                             launchAtLogin = SMAppService.mainApp.status == .enabled
                         }
                     }
+
+                Toggle(L("Servis kesintilerini göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
+                    .onChange(of: showStatus) { _, _ in Task { await store.refresh() } }
             }
 
             Section(L("Güncelleme", "Updates", es: "Actualizaciones", fr: "Mises à jour", de: "Updates", zh: "更新")) {
@@ -59,7 +64,7 @@ struct SettingsView: View {
 
             Section(L("Claude plan limitleri", "Claude plan limits", es: "Límites del plan de Claude", fr: "Limites du forfait Claude", de: "Limits des Claude-Plans", zh: "Claude 套餐限额")) {
                 Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $planEnabled)
-                    .onChange(of: planEnabled) { _, _ in Task { await store.refresh() } }
+                    .onChange(of: planEnabled) { _, _ in Task { await store.refresh(force: true) } }
                 Text(L("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur (macOS izin ister) ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
                        "The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read (macOS asks for permission) and sent only to api.anthropic.com. Unofficial endpoint, may break.", es: "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero (macOS pide permiso) y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.", fr: "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue (macOS demande l'autorisation) et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen (macOS fragt nach Erlaubnis) und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话（macOS 会请求许可），并且只发送到 api.anthropic.com。非官方接口，可能失效。"))
                     .font(.caption)
@@ -69,6 +74,23 @@ struct SettingsView: View {
                     Text(err).font(.caption).foregroundStyle(.secondary)
                 }
             }
+
+            Section(L("Bildirimler", "Notifications", es: "Notificaciones", fr: "Notifications", de: "Mitteilungen", zh: "通知")) {
+                Toggle(L("Limit dolmak üzereyken bildir", "Notify when a limit is almost used up", es: "Avisar cuando un límite esté a punto de agotarse", fr: "Prévenir quand une limite est presque épuisée", de: "Benachrichtigen, wenn ein Limit fast aufgebraucht ist", zh: "限额即将用完时通知"), isOn: $notify)
+                    .onChange(of: notify) { _, on in if on { Task { await Notifier.shared.requestPermission() } } }
+                Button(L("Deneme bildirimi gönder", "Send a test notification", es: "Enviar notificación de prueba", fr: "Envoyer une notification de test", de: "Testmitteilung senden", zh: "发送测试通知")) {
+                    Task {
+                        await Notifier.shared.requestPermission()
+                        Notifier.shared.post(title: "AI Token Bar", body: L("Bildirimler çalışıyor.", "Notifications are working.", es: "Las notificaciones funcionan.", fr: "Les notifications fonctionnent.", de: "Mitteilungen funktionieren.", zh: "通知工作正常。"))
+                    }
+                }
+                Text(L("5 saatlik ve haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca bildirim gelir. İlk seferde macOS izin ister.",
+                       "You get a notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets. macOS asks for permission the first time.", es: "Recibirás un aviso cuando el límite de 5 horas o el semanal llegue al 80 % y al 95 %, y cuando se reinicie un límite del que se te avisó. macOS pide permiso la primera vez.", fr: "Vous recevez une notification quand la limite de 5 heures ou hebdomadaire atteint 80 % et 95 %, et quand une limite signalée est réinitialisée. macOS demande l'autorisation la première fois.", de: "Du erhältst eine Mitteilung, wenn das 5-Stunden- oder Wochenlimit 80 % und 95 % erreicht und wenn ein gemeldetes Limit zurückgesetzt wird. macOS fragt beim ersten Mal nach Erlaubnis.", zh: "5 小时限额或每周限额达到 80% 和 95% 时，以及已提醒过的限额重置时，会发送通知。首次使用时 macOS 会请求许可。"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .disabled(!Notifier.available || !planEnabled)
 
             Section(L("5 saatlik pencereyi otomatik başlat", "Auto-start the 5-hour window", es: "Iniciar automáticamente la ventana de 5 horas", fr: "Démarrer automatiquement la fenêtre de 5 heures", de: "5-Stunden-Fenster automatisch starten", zh: "自动开始 5 小时窗口")) {
                 Toggle(L("Süre dolunca yeni pencereyi başlat", "Start a new window when the time runs out", es: "Iniciar una nueva ventana cuando se acabe el tiempo", fr: "Démarrer une nouvelle fenêtre à la fin du délai", de: "Neues Fenster starten, wenn die Zeit abgelaufen ist", zh: "时间用完后开始新窗口"), isOn: $autoStart)

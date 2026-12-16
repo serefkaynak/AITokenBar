@@ -16,14 +16,28 @@ enum Pct {
     }
 
     /// "2 sa 14 dk" / "3 gün 5 sa"
-    static func remaining(until date: Date?) -> String? {
-        guard let date else { return nil }
-        let mins = Int(date.timeIntervalSinceNow / 60)
-        guard mins > 0 else { return nil }
+    static func span(minutes mins: Int) -> String {
         let d = mins / 1440, h = (mins % 1440) / 60, m = mins % 60
         if d > 0 { return L("\(d) gün \(h) sa", "\(d)d \(h)h", es: "\(d) d \(h) h", fr: "\(d) j \(h) h", de: "\(d) T. \(h) Std.", zh: "\(d)天\(h)小时") }
         if h > 0 { return L("\(h) sa \(m) dk", "\(h)h \(m)m", es: "\(h) h \(m) min", fr: "\(h) h \(m) min", de: "\(h) Std. \(m) Min.", zh: "\(h)小时\(m)分") }
         return L("\(m) dk", "\(m)m", es: "\(m) min", fr: "\(m) min", de: "\(m) Min.", zh: "\(m)分钟")
+    }
+
+    static func remaining(until date: Date?) -> String? {
+        guard let date else { return nil }
+        let mins = Int(date.timeIntervalSinceNow / 60)
+        return mins > 0 ? span(minutes: mins) : nil
+    }
+
+    /// Geçen süre; bir dakikadan azsa nil.
+    static func age(since date: Date) -> String? {
+        let mins = Int(-date.timeIntervalSinceNow / 60)
+        return mins > 0 ? span(minutes: mins) : nil
+    }
+
+    /// "2 sa 14 dk sonra sıfırlanır"
+    static func resetText(until date: Date?) -> String? {
+        remaining(until: date).map { left in L("\(left) sonra sıfırlanır", "resets in \(left)", es: "se reinicia en \(left)", fr: "réinit. dans \(left)", de: "Reset in \(left)", zh: "\(left)后重置") }
     }
 }
 
@@ -114,6 +128,7 @@ enum RingImage {
 struct MenuContentView: View {
     @EnvironmentObject var store: UsageStore
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
+    @AppStorage("showDetails") private var showDetails = false
     @ObservedObject private var updater = Updater.shared
 
     var body: some View {
@@ -127,27 +142,32 @@ struct MenuContentView: View {
             .frame(maxWidth: .infinity)
 
             VStack(spacing: 10) {
-                LimitRow(title: L("5 Saat", "5 Hours", es: "5 h", fr: "5 h", de: "5 Std.", zh: "5 小时"), window: plan?.fiveHour)
-                LimitRow(title: L("Hafta", "Week", es: "Semana", fr: "Semaine", de: "Woche", zh: "本周"), window: plan?.week)
+                LimitRow(title: L("5 Saat", "5 Hours", es: "5 h", fr: "5 h", de: "5 Std.", zh: "5 小时"), window: plan?.fiveHour, length: Projection.fiveHours)
+                LimitRow(title: L("Hafta", "Week", es: "Semana", fr: "Semaine", de: "Woche", zh: "本周"), window: plan?.week, length: Projection.week)
+                ForEach(plan?.models ?? []) { model in
+                    LimitRow(title: model.name, window: model.window, compact: true)
+                }
             }
             .padding(.top, 24)
 
-            if let err = store.planError {
-                Text(err)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 12)
-            }
+            notices
 
             WeekBars(values: weekTotals).padding(.top, 24)
-            HStack {
-                Text(L("Bugün", "Today", es: "Hoy", fr: "Aujourd'hui", de: "Heute", zh: "今天")).foregroundStyle(.secondary)
-                Spacer()
-                Text("\(Fmt.tokens(store.tokens(nil, since: store.todayStart).total)) \(L("token", "tokens", es: "tokens", fr: "tokens", de: "Tokens", zh: "Token"))").monospacedDigit()
+            Button { showDetails.toggle() } label: {
+                HStack {
+                    Text(L("Bugün", "Today", es: "Hoy", fr: "Aujourd'hui", de: "Heute", zh: "今天") + (showDetails ? " ⌄" : " ›"))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(amount(store.tokens(nil, since: store.todayStart).total, store.cost(nil, since: store.todayStart)))
+                        .monospacedDigit()
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .font(.system(size: 12))
             .padding(.top, 10)
+
+            if showDetails { details }
 
             sources
             footer.padding(.top, 24)
@@ -155,6 +175,61 @@ struct MenuContentView: View {
         .padding(24)
         .frame(width: 280)
         .id(language)
+    }
+
+    /// "12.3M token · ≈$4.12" — maliyet yalnızca biliniyorsa (Claude Code'da tahmini).
+    private func amount(_ tokens: Int, _ cost: Double?) -> String {
+        let text = "\(Fmt.tokens(tokens)) \(L("token", "tokens", es: "tokens", fr: "tokens", de: "Tokens", zh: "Token"))"
+        guard let cost, cost > 0 else { return text }
+        return "\(text) · ≈\(Fmt.usd(cost))"
+    }
+
+    /// Limit sorgusu hatası, verinin yaşı ve servis kesintileri — varsa, sessiz satırlar.
+    private var noticeLines: [String] {
+        var lines: [String] = []
+        if let err = store.planError {
+            lines.append(err)
+            if store.plan != nil, let updated = store.planUpdated, let age = Pct.age(since: updated) {
+                lines.append(L("Gösterilen limit verisi \(age) önceye ait.", "The limits shown are from \(age) ago.", es: "Los límites mostrados son de hace \(age).", fr: "Les limites affichées datent d'il y a \(age).", de: "Die angezeigten Limits sind \(age) alt.", zh: "显示的限额数据来自 \(age)前。"))
+            }
+        }
+        lines += store.issues.map { issue in
+            L("\(issue.service) servisinde sorun bildirildi: \(issue.detail)", "\(issue.service) reports an incident: \(issue.detail)", es: "\(issue.service) informa de una incidencia: \(issue.detail)", fr: "\(issue.service) signale un incident : \(issue.detail)", de: "\(issue.service) meldet eine Störung: \(issue.detail)", zh: "\(issue.service) 报告了故障：\(issue.detail)")
+        }
+        return lines
+    }
+
+    @ViewBuilder
+    private var notices: some View {
+        let lines = noticeLines
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(lines, id: \.self) { line in
+                    Text(line).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .padding(.top, 12)
+        }
+    }
+
+    /// Bugünün dökümü, ay toplamı ve en çok kullanılan modeller.
+    private var details: some View {
+        let today = store.tokens(nil, since: store.todayStart)
+        let month = store.tokens(nil, since: store.monthStart)
+        let models = Array(store.byModel(nil, since: store.todayStart).prefix(4))
+        return VStack(alignment: .leading, spacing: 6) {
+            DetailRow(label: L("Girdi", "Input", es: "Entrada", fr: "Entrée", de: "Eingabe", zh: "输入"), value: Fmt.tokens(today.input))
+            DetailRow(label: L("Çıktı", "Output", es: "Salida", fr: "Sortie", de: "Ausgabe", zh: "输出"), value: Fmt.tokens(today.output))
+            DetailRow(label: L("Önbellek", "Cache", es: "Caché", fr: "Cache", de: "Cache", zh: "缓存"), value: Fmt.tokens(today.cacheRead + today.cacheWrite))
+            ForEach(models, id: \.model) { m in
+                DetailRow(label: m.model, value: Fmt.tokens(m.tokens.total))
+            }
+            DetailRow(label: L("Bu ay", "This month", es: "Este mes", fr: "Ce mois-ci", de: "Dieser Monat", zh: "本月"), value: amount(month.total, store.cost(nil, since: store.monthStart)))
+        }
+        .font(.system(size: 11))
+        .padding(.top, 8)
     }
 
     // MARK: Parçalar
@@ -177,7 +252,7 @@ struct MenuContentView: View {
     private var footer: some View {
         HStack(spacing: 16) {
             Button(store.isRefreshing ? L("Yenileniyor", "Refreshing", es: "Actualizando", fr: "Actualisation", de: "Lädt", zh: "正在刷新") : L("Yenile", "Refresh", es: "Actualizar", fr: "Actualiser", de: "Neu laden", zh: "刷新")) {
-                Task { await store.refresh() }
+                Task { await store.refresh(force: true) }
             }
             .disabled(store.isRefreshing)
             if updater.available != nil {
@@ -206,24 +281,51 @@ struct MenuContentView: View {
     }
 }
 
-/// "5 Saat  %12                2 sa 14 dk kaldı"
+/// Ayrıntı dökümündeki sessiz satır: ad solda, değer sağda.
+struct DetailRow: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        HStack {
+            Text(label).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
+            Spacer()
+            Text(value).foregroundStyle(.secondary).monospacedDigit()
+        }
+    }
+}
+
+/// "5 Saat  %12                2 sa 14 dk sonra sıfırlanır"
 struct LimitRow: View {
     let title: String
     let window: PlanUsage.Window?
+    /// Pencere uzunluğu verilirse "bu hızla ne zaman tükenir" tahmini de gösterilir.
+    var length: TimeInterval? = nil
+    /// Modele özel limitler için küçük satır.
+    var compact = false
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(width: 48, alignment: .leading)
-            value
-            Spacer()
-            if let left = Pct.remaining(until: window?.resetsAt) {
-                Text(L("\(left) sonra sıfırlanır", "resets in \(left)", es: "se reinicia en \(left)", fr: "réinit. dans \(left)", de: "Reset in \(left)", zh: "\(left)后重置"))
-                    .font(.system(size: 11))
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(width: 48, alignment: .leading)
+                value
+                Spacer()
+                if let reset = Pct.resetText(until: window?.resetsAt) {
+                    Text(reset)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+            }
+            if let pace {
+                Text(pace)
+                    .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -233,11 +335,22 @@ struct LimitRow: View {
         .animation(.default, value: window)
     }
 
-    /// Sayı önde; "%" küçük, soluk ve sayının sol üstünde.
+    /// Şimdiki hızla limit sıfırlanmadan tükenecekse, tükeneceği an.
+    private var pace: String? {
+        guard let length, let window,
+              let full = Projection.exhaustion(fraction: window.fraction, resetsAt: window.resetsAt, length: length) else { return nil }
+        let locale = AppLanguage.current.locale
+        let t = Calendar.current.isDateInToday(full)
+            ? full.formatted(.dateTime.hour().minute().locale(locale))
+            : full.formatted(.dateTime.weekday(.abbreviated).hour().minute().locale(locale))
+        return L("Bu hızla tükenir: \(t)", "At this pace, runs out: \(t)", es: "A este ritmo se agota: \(t)", fr: "À ce rythme, épuisé : \(t)", de: "Bei diesem Tempo aufgebraucht: \(t)", zh: "按此速度用完时间：\(t)")
+    }
+
+    /// Sayı önde; "%" küçük ve soluk. Türkçede sayının solunda, diğer dillerde sağında.
     private var value: Text {
-        let big = Font.system(size: 26, weight: .light)
+        let big = Font.system(size: compact ? 15 : 26, weight: .light)
         guard let n = Pct.number(window?.fraction) else { return Text("—").font(big) }
-        let sign = Text("%").font(.system(size: 10, weight: .medium)).baselineOffset(11).foregroundStyle(.secondary)
+        let sign = Text("%").font(.system(size: compact ? 8 : 10, weight: .medium)).baselineOffset(compact ? 5 : 11).foregroundStyle(.secondary)
         return AppLanguage.current == .tr ? sign + Text(n).font(big) : Text(n).font(big) + sign
     }
 }

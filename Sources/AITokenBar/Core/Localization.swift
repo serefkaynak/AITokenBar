@@ -21,6 +21,9 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Tarih ve saat biçimi için yerel ayar.
+    var locale: Locale { Locale(identifier: self == .system ? "en" : rawValue) }
+
     /// Ayarlar'daki seçimin çözülmüş hali: hiçbir zaman `.system` değildir.
     static var current: AppLanguage {
         let stored = UserDefaults.standard.string(forKey: key).flatMap(AppLanguage.init(rawValue:)) ?? .system

@@ -9,6 +9,11 @@ let package = Package(
             name: "AITokenBar",
             path: "Sources/AITokenBar",
             linkerSettings: [.linkedLibrary("sqlite3")]
-        )
+        ),
+        .testTarget(
+            name: "AITokenBarTests",
+            dependencies: ["AITokenBar"],
+            path: "Tests/AITokenBarTests"
+        ),
     ]
 )

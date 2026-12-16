@@ -1,10 +1,10 @@
 # AI Token Bar
 
-macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulaması.
+macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulaması. · [English](README.en.md)
 
-**[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
+**[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon ve Intel, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
 
-**Kaynaklar:** Claude Code (yerel loglar) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Kaynaklar:** Claude Code (yerel loglar) · Codex CLI (yerel loglar) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 ## Gereksinimler
 - macOS 14 (Sonoma) veya üstü
@@ -15,6 +15,7 @@ macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulam
 cd AITokenBar
 ./scripts/build-app.sh            # dist/AITokenBar.app
 ./scripts/make-dmg.sh             # dist/AITokenBar.dmg (uygulamayı da derler)
+./scripts/test.sh                 # birim testleri
 open dist/AITokenBar.app          # veya: cp -R dist/AITokenBar.app /Applications/
 ```
 Xcode kurulu değilse (yalnızca Command Line Tools) düz `swift build` çalışmaz; betikler bunu kendisi halleder. Elle derlemek için:
@@ -23,7 +24,12 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 
 ## Kullanım
 - Menü çubuğunda iç içe iki halka ve iki yüzde görünür: dış halka Claude planının 5 saatlik limiti, iç halka haftalık limiti (`%5saat · %hafta`) — Claude Code'daki `/usage` ile aynı veri.
-- Tıklayınca: aynı iki halkanın büyüğü, 5 Saat ve Hafta için yüzde + sıfırlanmaya kalan süre, son 7 günün token çubukları ve bugünkü token toplamı.
+- Tıklayınca: aynı iki halkanın büyüğü, 5 Saat ve Hafta için yüzde + sıfırlanmaya kalan süre, son 7 günün token çubukları ve bugünkü token toplamı (maliyet biliniyorsa yanında).
+- **Tükenme tahmini**: şimdiki hızla limit sıfırlanmadan dolacaksa satırın altında "Bu hızla tükenir: 14:20" yazar. Dolmayacaksa hiçbir şey göstermez.
+- **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
+- **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.
+- **Bildirimler** (Ayarlar, varsayılan açık): 5 saatlik ya da haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca macOS bildirimi gelir. Ayarlar'da deneme bildirimi düğmesi var.
+- **Servis kesintileri** (Ayarlar → Genel, varsayılan açık): Claude ya da OpenAI durum sayfası bir sorun bildiriyorsa açılır pencerede bir satır çıkar. 10 dakikada bir, kimlik bilgisi gönderilmeden sorulur.
 - **Dil** (Ayarlar): Sistem / Türkçe / English / Español / Français / Deutsch / 中文. "Sistem" macOS'un tercih ettiği dillerden desteklenen ilkine uyar (yoksa İngilizce). Değişiklik anında uygulanır, yeniden başlatma gerekmez.
 - **Ayarlar**: plan limitlerini aç/kapat, kaynakları aç/kapat, API anahtarlarını gir (Keychain'de saklanır), yenileme aralığı, girişte başlatma.
 - **Otomatik başlatma** (Ayarlar, varsayılan kapalı): 5 saatlik süre dolunca `claude -p` ile kısa bir mesaj gönderip yeni 5 saatlik pencereyi başlatır. Aynı yerde mesaj metni ve elle denemek için "Şimdi gönder" var. En fazla 15 dakikada bir dener; Mac uyurken çalışmaz.
@@ -34,11 +40,14 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 |---|---|---|
 | Claude plan limitleri | `GET api.anthropic.com/api/oauth/usage` (resmi değil) | Claude Code'un Keychain'deki oturumu; macOS ilk okumada izin ister |
 | Claude Code | `~/.claude/projects/**/*.jsonl` (+ `~/.config/claude/projects`, `CLAUDE_CONFIG_DIR`) | Yok |
+| Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); yalnızca token, maliyet yok | Yok |
+| Servis durumu | `status.claude.com` ve `status.openai.com` (`/api/v2/status.json`) | Yok |
 | Anthropic | `GET /v1/organizations/usage_report/messages` | Admin key (`sk-ant-admin…`) |
 | OpenAI | `GET /v1/organization/usage/completions` + `/v1/organization/costs` | Admin key |
 | Cursor | `GET cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens` | Yerel Cursor oturumu otomatik, ya da `WorkosCursorSessionToken` çerezi |
 
 ## Notlar
+- **Plan limiti en fazla 3 dakikada bir sorulur.** Uç nokta sık sorulunca 429 (hız sınırı) döndürebiliyor; o durumda bekleme 5 dakikadan başlayıp 1 saate kadar katlanır, son başarılı değer ekranda kalır ve kaç dakika önceye ait olduğu yazılır. "Yenile" düğmesi 3 dakikayı beklemez ama hız sınırı beklemesini aşamaz.
 - **Claude Code maliyeti tahminidir** — `Core/Utilities.swift` içindeki `Pricing.table`'dan hesaplanır. Fiyatlar değişirse orayı güncelle.
 - Anthropic Admin API sadece organizasyon hesaplarında var; Anthropic tarafı maliyet değil token gösterir.
 - Claude Code'u API anahtarıyla kullanıyorsan aynı tokenlar hem "Claude Code" hem "Anthropic API" altında görünür → toplamda çift sayılır. Birini kapatabilirsin.
@@ -52,9 +61,15 @@ Sources/AITokenBar/
   AITokenBarApp.swift          MenuBarExtra + ayarlar penceresi
   Core/Models.swift            ProviderID, TokenBreakdown, UsageProvider protokolü
   Core/UsageStore.swift        Yenileme, zamanlayıcı, toplamlar
+  Core/Limits.swift            Sorgu kısma, bildirim eşikleri, tükenme tahmini
+  Core/Notifier.swift          macOS bildirimleri
+  Core/ServiceStatus.swift     Durum sayfaları
   Core/Localization.swift      Dil seçimi ve `L("tr", "en", es:, fr:, de:, zh:)` çeviri yardımcısı
   Core/Utilities.swift         Format, tarih, HTTP, Keychain, CSV, fiyat tablosu
   Providers/                   Her kaynak için bir UsageProvider
   Views/                       Popover ve ayarlar
 ```
 Yeni kaynak eklemek: `ProviderID`'ye case ekle, `UsageProvider`'ı uygulayan bir struct yaz, `UsageStore.providers`'a kaydet.
+
+## Lisans
+[MIT](LICENSE)

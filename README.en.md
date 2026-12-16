@@ -1,0 +1,53 @@
+# AI Token Bar
+
+A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [Türkçe](README.md)
+
+**[⬇ Download AITokenBar.dmg](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon and Intel, macOS 14+. Open the DMG and drag the app to Applications. The app is not notarized by Apple, so the first launch may need right-click → Open.
+
+**Sources:** Claude Code (local logs) · Codex CLI (local logs) · Anthropic Admin API · OpenAI Admin API · Cursor
+
+**Interface languages:** Türkçe, English, Español, Français, Deutsch, 中文
+
+## What it shows
+- **Menu bar:** two nested rings and two percentages. The outer ring is your Claude plan's 5-hour limit, the inner ring is the weekly limit — the same data as `/usage` in Claude Code.
+- **Popover:** the same rings, larger; percentage and time until reset for both limits; token bars for the last 7 days; today's token total (with cost when known).
+- **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
+- **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
+- **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
+- **Notifications** (on by default): a macOS notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets.
+- **Service incidents** (on by default): a line in the popover when the Claude or OpenAI status page reports a problem. Checked every 10 minutes, without credentials.
+- **Auto-start** (off by default): when the 5-hour window ends, sends a short message with `claude -p` so the next window starts counting right away.
+- **Updates:** the app checks GitHub for a new release at launch and every 6 hours, and can install it in one click.
+
+## Build from source
+Requires macOS 14+ and the Xcode Command Line Tools (`xcode-select --install`), Swift 5.9+.
+
+```bash
+./scripts/build-app.sh   # dist/AITokenBar.app (universal binary)
+./scripts/make-dmg.sh    # dist/AITokenBar.dmg (builds the app too)
+./scripts/test.sh        # unit tests
+```
+
+The scripts work with only the Command Line Tools installed; a plain `swift build` needs full Xcode.
+
+## Where the data comes from
+| Source | Data | Credentials |
+|---|---|---|
+| Claude plan limits | `GET api.anthropic.com/api/oauth/usage` (unofficial) | Claude Code's session in the Keychain; macOS asks for permission on first read |
+| Claude Code | `~/.claude/projects/**/*.jsonl` (+ `~/.config/claude/projects`, `CLAUDE_CONFIG_DIR`) | None |
+| Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); tokens only, no cost | None |
+| Anthropic | `GET /v1/organizations/usage_report/messages` | Admin key (`sk-ant-admin…`) |
+| OpenAI | `GET /v1/organization/usage/completions` + `/v1/organization/costs` | Admin key |
+| Cursor | `GET cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens` (unofficial) | Local Cursor session, or the `WorkosCursorSessionToken` cookie |
+| Service status | `status.claude.com` and `status.openai.com` (`/api/v2/status.json`) | None |
+
+API keys you enter are stored in the macOS Keychain. The Claude session token is sent only to `api.anthropic.com` and is never written anywhere.
+
+## Notes
+- **Plan limits are queried at most every 3 minutes.** The endpoint can return 429 when polled often; the app then backs off from 5 minutes up to 1 hour, keeps the last good value on screen and says how old it is.
+- **Claude Code cost is an estimate** computed from the price table in `Core/Utilities.swift`.
+- If you use Claude Code with an API key, the same tokens appear under both "Claude Code" and "Anthropic API" and are counted twice in the total. Disable one of them.
+- The app is not sandboxed (it reads local files) and is ad-hoc signed, so macOS may ask for Keychain access again after each update.
+
+## License
+[MIT](LICENSE)
