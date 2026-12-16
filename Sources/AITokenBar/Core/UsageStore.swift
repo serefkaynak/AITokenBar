@@ -99,6 +99,19 @@ final class UsageStore: ObservableObject {
 
     // MARK: Yenileme
 
+    /// Kullanıcı bir sorunu çözmeye gitti (araç açıldı, giriş yapılıyor): veriyi birkaç kez kendiliğinden yeniden dene.
+    func retrySoon() {
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            for delay in [20, 40, 60, 120] {
+                try? await Task.sleep(for: .seconds(delay))
+                if Task.isCancelled { return }
+                await self?.refresh()
+            }
+        }
+    }
+    private var retryTask: Task<Void, Never>?
+
     /// Bir kaynağın yükleme sonucu, hangi kaynağa ait olduğuyla birlikte.
     private struct Loaded: Sendable {
         let id: ProviderID

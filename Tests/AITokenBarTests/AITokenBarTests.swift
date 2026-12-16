@@ -271,3 +271,29 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(PlanUsage.windowTitle(minutes: 20160).contains("14"))
     }
 }
+
+@Suite struct SourceFixTests {
+    @Test func everySourceHasAFix() {
+        for id in ProviderID.allCases { #expect(!SourceFix.fix(for: id).label.isEmpty) }
+        #expect(SourceFix.fix(for: .gemini) == .terminal(tool: "Gemini CLI", command: "gemini", install: "npm install -g @google/gemini-cli"))
+    }
+
+    @Test func terminalScriptStartsToolAndNeverInstalls() throws {
+        let script = SourceFix.script(tool: "Gemini CLI", command: "gemini", install: "npm install -g @google/gemini-cli")
+        #expect(script.hasPrefix("#!/bin/zsh -il\n"))
+        #expect(script.contains("exec gemini\n"))
+        // Kurulum komutu yalnızca yazdırılır (echo içinde), çalıştırılmaz.
+        let installLines = script.split(separator: "\n").filter { $0.contains("npm install") }
+        #expect(installLines.count == 1)
+        #expect(installLines.allSatisfy { $0.trimmingCharacters(in: .whitespaces).hasPrefix("echo '") })
+        // Sözdizimi geçerli mi?
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("aitokenbar-test-\(UUID().uuidString).command")
+        try script.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let check = Process()
+        check.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        check.arguments = ["-n", file.path]
+        try check.run(); check.waitUntilExit()
+        #expect(check.terminationStatus == 0)
+    }
+}

@@ -496,10 +496,13 @@ struct SourceRow: View {
                     .monospacedDigit()
             }
             if let err = store.snapshots[id]?.error {
-                Text(err)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    FixButton(id: id, opensSettings: true).font(.system(size: 10))
+                    Text(err)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(2)
+                }
             }
         }
     }
