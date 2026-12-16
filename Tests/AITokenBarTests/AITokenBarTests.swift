@@ -544,3 +544,93 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(KeepAwake.lidCommand(on: false) == "/usr/bin/pmset -a disablesleep 0")
     }
 }
+
+@Suite struct ModelRulesTests {
+    let rules = [ModelRule(threshold: 0, model: "fable", effort: "high"), ModelRule(threshold: 60, model: "opus", effort: "low"), ModelRule(threshold: 90, model: "haiku", effort: "low")]
+
+    private func object(_ data: Data?) -> [String: Any] {
+        (data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:]
+    }
+
+    @Test func picksHighestPassedThreshold() {
+        #expect(ModelRules.pick(rules, percent: 0)?.model == "fable")
+        #expect(ModelRules.pick(rules, percent: 59.9)?.model == "fable")
+        #expect(ModelRules.pick(rules, percent: 60)?.model == "opus")
+        #expect(ModelRules.pick(rules, percent: 97)?.model == "haiku")
+        #expect(ModelRules.pick([ModelRule(threshold: 50, model: "opus", effort: "low")], percent: 10) == nil)
+    }
+
+    @Test func writesOnlyModelAndEffortAndKeepsTheRest() throws {
+        let original = Data(#"{"model":"fable","theme":"dark","hooks":{"Stop":[{"hooks":[{"type":"command","command":"x"}]}]},"modelSettings":{"claude-fable-5-2":{"effortLevel":"medium"},"claude-opus-5-5":{"effortLevel":"high","autoCompactWindow":200000}}}"#.utf8)
+        let out = try #require(try ModelRules.applying(rules[1], to: original))
+        let o = object(out)
+        #expect(o["model"] as? String == "opus")
+        #expect(o["effortLevel"] as? String == "low")
+        #expect(o["theme"] as? String == "dark")
+        #expect((o["hooks"] as? [String: Any])?["Stop"] != nil)
+        let per = o["modelSettings"] as? [String: [String: Any]]
+        #expect(per?["claude-opus-5-5"]?["effortLevel"] as? String == "low")
+        #expect(per?["claude-opus-5-5"]?["autoCompactWindow"] as? Int == 200000)
+        #expect(per?["claude-fable-5-2"]?["effortLevel"] as? String == "medium")   // başka modele dokunulmaz
+        // Aynı kural ikinci kez: değişiklik yok.
+        #expect(try ModelRules.applying(rules[1], to: out) == nil)
+    }
+
+    @Test func missingFileAndBrokenFile() throws {
+        let created = try #require(try ModelRules.applying(rules[0], to: nil))
+        #expect(object(created)["model"] as? String == "fable")
+        #expect(object(created)["modelSettings"] == nil)
+        #expect(throws: (any Error).self) { try ModelRules.applying(rules[0], to: Data("[1,2]".utf8)) }
+        #expect(throws: (any Error).self) { try ModelRules.applying(rules[0], to: Data("{bozuk".utf8)) }
+    }
+
+    @Test func hookInstallKeepsOtherHooksAndIsReversible() throws {
+        let original = Data(#"{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"\"/x/it2\" handle-agent-hook"}]}],"Stop":[{"hooks":[{"type":"command","command":"s"}]}]}}"#.utf8)
+        let installed = try #require(try ModelRules.settingHook(install: true, executable: "/Applications/AITokenBar.app/Contents/MacOS/AITokenBar", in: original))
+        let groups = (object(installed)["hooks"] as? [String: Any])?["UserPromptSubmit"] as? [[String: Any]]
+        #expect(groups?.count == 2)
+        let commands = groups?.flatMap { ($0["hooks"] as? [[String: Any]] ?? []).compactMap { $0["command"] as? String } }
+        #expect(commands == ["\"/x/it2\" handle-agent-hook", "\"/Applications/AITokenBar.app/Contents/MacOS/AITokenBar\" --model-hook"])
+        // İkinci kurulum bir şey değiştirmez; uygulama başka yere taşınırsa eskisi yenisiyle değişir.
+        #expect(try ModelRules.settingHook(install: true, executable: "/Applications/AITokenBar.app/Contents/MacOS/AITokenBar", in: installed) == nil)
+        let moved = try #require(try ModelRules.settingHook(install: true, executable: "/tmp/AITokenBar", in: installed))
+        #expect(String(data: moved, encoding: .utf8)?.components(separatedBy: "--model-hook").count == 2)
+        // Kaldırınca yalnızca bizimki gider.
+        let removed = try #require(try ModelRules.settingHook(install: false, executable: "/tmp/AITokenBar", in: moved))
+        #expect((object(removed) as NSDictionary).isEqual(object(original) as NSDictionary))
+        #expect(try ModelRules.settingHook(install: false, executable: "/tmp/AITokenBar", in: original) == nil)
+    }
+
+    @Test func remindsOnlySessionsOlderThanTheSwitchAndOnlyOnce() {
+        var sessions: [String: [Double]] = [:]
+        let before = ModelRules.State(model: "fable", effort: "high", percent: 10, changed: 100)
+        // Oturum 200'de başlıyor: kural 100'de değişmişti, ayarı zaten okudu.
+        #expect(ModelRules.hookReply(sessionID: "a", state: before, sessions: &sessions, now: 200) == nil)
+        #expect(ModelRules.hookReply(sessionID: "a", state: before, sessions: &sessions, now: 210) == nil)
+        // 300'de kural değişti: açık oturuma bir kez hatırlat.
+        let after = ModelRules.State(model: "opus", effort: "low", percent: 62, changed: 300)
+        let reply = ModelRules.hookReply(sessionID: "a", state: after, sessions: &sessions, now: 310)
+        #expect(reply?.contains("/model opus") == true && reply?.contains("/effort low") == true && reply?.contains("62%") == true)
+        #expect(reply.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }?["systemMessage"] != nil)
+        #expect(ModelRules.hookReply(sessionID: "a", state: after, sessions: &sessions, now: 320) == nil)
+        // Değişiklikten sonra açılan oturuma hatırlatma yok.
+        #expect(ModelRules.hookReply(sessionID: "b", state: after, sessions: &sessions, now: 330) == nil)
+        #expect(ModelRules.hookReply(sessionID: "b", state: after, sessions: &sessions, now: 340) == nil)
+        // Durum dosyası yoksa sessiz.
+        #expect(ModelRules.hookReply(sessionID: "c", state: nil, sessions: &sessions, now: 350) == nil)
+    }
+
+    @Test func rewriteBacksUpOnceAndWritesAtomically() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("modelrules-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("settings.json")
+        try Data(#"{"model":"fable","theme":"dark"}"#.utf8).write(to: url)
+        #expect(try ModelRules.rewrite(url) { try ModelRules.applying(self.rules[1], to: $0) })
+        #expect(try !ModelRules.rewrite(url) { try ModelRules.applying(self.rules[1], to: $0) })
+        #expect(try ModelRules.rewrite(url) { try ModelRules.applying(self.rules[0], to: $0) })
+        let backup = try String(contentsOf: dir.appendingPathComponent("settings.json.aitokenbar-backup"), encoding: .utf8)
+        #expect(backup == #"{"model":"fable","theme":"dark"}"#)   // yedek ilk hâli tutar
+        #expect(object(try Data(contentsOf: url))["effortLevel"] as? String == "high")
+    }
+}

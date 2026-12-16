@@ -6,6 +6,11 @@ struct AITokenBarApp: App {
     @StateObject private var store = UsageStore()
 
     init() {
+        // Claude Code hook'u olarak çağrıldıysa yalnızca yanıtı yaz ve çık (pencere, ağ, zamanlayıcı yok).
+        if CommandLine.arguments.contains("--model-hook") {
+            ModelRules.runHook()
+            exit(0)
+        }
         UsageStore.registerDefaults()
         // `swift run` ile .app paketi olmadan çalışırken Dock ikonunu gizle
         NSApplication.shared.setActivationPolicy(.accessory)

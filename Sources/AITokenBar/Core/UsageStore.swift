@@ -45,6 +45,9 @@ final class UsageStore: ObservableObject {
             Pricing.liveKey: true,
             Hotkey.key: Hotkey.Preset.off.rawValue,
             KeepAwake.key: false,
+            ModelRules.enabledKey: false,
+            ModelRules.metricKey: "five",
+            ModelRules.remindKey: true,
             KeepAwake.displayKey: false,
             ServiceStatus.enabledKey: true,
             Ring.colorfulKey: true,
@@ -248,6 +251,7 @@ final class UsageStore: ObservableObject {
         }
         notifyLimits()
         notifyBudgets()
+        applyModelRules()
         recordLimits()
         scheduleAutoStart()
         MenuBarAnimator.shared.pulse()
@@ -340,6 +344,53 @@ final class UsageStore: ObservableObject {
                                   spent: cost(nil, since: monthStart) ?? 0, budget: monthly))
         }
         return out
+    }
+
+    /// Model kurallarının son durumu (Ayarlar'da gösterilir).
+    @Published private(set) var modelRuleError: String?
+
+    /// Kuralların baktığı doluluk yüzdesi; plan verisi yoksa nil.
+    var modelRulePercent: Double? {
+        // Deneme için: AITOKENBAR_DEBUG_PERCENT=62 doluluğu elle verir.
+        if let forced = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_PERCENT"].flatMap(Double.init) { return forced }
+        guard let plan else { return nil }
+        let window = UserDefaults.standard.string(forKey: ModelRules.metricKey) == "week" ? plan.week : plan.fiveHour
+        // Süresi dolmuş pencere sıfırlanmış sayılır.
+        if let reset = window.resetsAt, reset < Date() { return 0 }
+        return window.fraction * 100
+    }
+
+    /// Limit doluluğuna göre Claude Code'un modelini ve eforunu ayar dosyasına yazar; değişince bildirir.
+    func applyModelRules() {
+        if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
+            FileHandle.standardError.write(Data("model kuralı: açık=\(UserDefaults.standard.bool(forKey: ModelRules.enabledKey)) yüzde=\(modelRulePercent.map { String(Int($0)) } ?? "yok")\n".utf8))
+        }
+        guard !isPreview, UserDefaults.standard.bool(forKey: ModelRules.enabledKey) else { modelRuleError = nil; return }
+        guard let percent = modelRulePercent else { return }
+        defer {
+            if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
+                FileHandle.standardError.write(Data("model kuralı: yüzde=\(Int(percent)) uygulanan=\(UserDefaults.standard.string(forKey: ModelRules.appliedKey) ?? "-") hata=\(modelRuleError ?? "-")\n".utf8))
+            }
+        }
+        do {
+            try ModelRules.syncHook()
+            if let rule = try ModelRules.evaluate(percent: percent), Notifier.enabled {
+                Notifier.shared.post(
+                    title: L("Claude Code modeli: \(rule.model) · \(rule.effort)", "Claude Code model: \(rule.model) · \(rule.effort)", es: "Modelo de Claude Code: \(rule.model) · \(rule.effort)", fr: "Modèle Claude Code : \(rule.model) · \(rule.effort)", de: "Claude-Code-Modell: \(rule.model) · \(rule.effort)", zh: "Claude Code 模型：\(rule.model) · \(rule.effort)"),
+                    body: L("Limit %\(Int(percent.rounded())). Yeni oturumlar bu ayarla başlar; açık oturumda /model \(rule.model) yaz.", "Limit at \(Int(percent.rounded()))%. New sessions start with this; in an open session type /model \(rule.model).", es: "Límite al \(Int(percent.rounded())) %. Las sesiones nuevas empiezan así; en una sesión abierta escribe /model \(rule.model).", fr: "Limite à \(Int(percent.rounded())) %. Les nouvelles sessions démarrent ainsi ; dans une session ouverte, tapez /model \(rule.model).", de: "Limit bei \(Int(percent.rounded())) %. Neue Sitzungen starten so; in einer offenen Sitzung /model \(rule.model) eingeben.", zh: "限额 \(Int(percent.rounded()))%。新会话将使用此设置；在已打开的会话中输入 /model \(rule.model)。"))
+            }
+            modelRuleError = nil
+        } catch {
+            modelRuleError = error.localizedDescription
+        }
+    }
+
+    /// Kurallar kapatılınca hook'u kaldırır.
+    func modelRulesChanged() {
+        UserDefaults.standard.removeObject(forKey: ModelRules.appliedKey)
+        if UserDefaults.standard.bool(forKey: ModelRules.enabledKey) { applyModelRules() }
+        else if !isPreview { do { try ModelRules.syncHook(); modelRuleError = nil } catch { modelRuleError = error.localizedDescription } }
+        objectWillChange.send()
     }
 
     /// Bütçenin %80'i ve %100'ü geçilince, dönem başına birer kez bildirir.

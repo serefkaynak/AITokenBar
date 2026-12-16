@@ -89,6 +89,8 @@ import Testing
         try snapshot(settings, to: "\(out)/settings-\(lang).png")
         // Diğer sekmeler yalnızca gözle denetim için (README'de kullanılmaz).
         if let extra = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRA"] {
+            d.set(true, forKey: ModelRules.enabledKey)
+            defer { d.removeObject(forKey: ModelRules.enabledKey) }
             for tab in [1, 2] {
                 d.set(tab, forKey: "settings.tab")
                 try snapshot(SettingsView().environmentObject(store), to: "\(extra)/settings-tab\(tab).png")
