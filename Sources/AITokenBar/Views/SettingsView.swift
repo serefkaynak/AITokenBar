@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(Notifier.enabledKey) private var notify = true
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
+    @AppStorage(MenuBarAnimator.modeKey) private var menuBarMotion = MenuBarAnimator.Mode.refresh.rawValue
     @AppStorage(Updater.autoKey) private var autoUpdate = false
     @ObservedObject private var updater = Updater.shared
     @AppStorage(WindowStarter.enabledKey) private var autoStart = false
@@ -44,6 +45,16 @@ struct SettingsView: View {
                     }
 
                 Toggle(L("Renkli, hareketli halkalar", "Colorful animated rings", es: "Anillos animados en color", fr: "Anneaux animés en couleur", de: "Farbige, animierte Ringe", zh: "彩色动态圆环"), isOn: $colorful)
+                Picker(L("Menü çubuğu ikonu", "Menu bar icon", es: "Icono de la barra de menús", fr: "Icône de la barre des menus", de: "Menüleistensymbol", zh: "菜单栏图标"), selection: $menuBarMotion) {
+                    Text(L("Tek renk", "Monochrome", es: "Monocromo", fr: "Monochrome", de: "Einfarbig", zh: "单色")).tag(MenuBarAnimator.Mode.off.rawValue)
+                    Text(L("Renkli, yenilenince hareketli", "Colorful, animates on refresh", es: "En color, animado al actualizar", fr: "En couleur, animé à l'actualisation", de: "Farbig, bei Aktualisierung animiert", zh: "彩色，刷新时有动画")).tag(MenuBarAnimator.Mode.refresh.rawValue)
+                    Text(L("Renkli, sürekli hareketli", "Colorful, always animated", es: "En color, siempre animado", fr: "En couleur, toujours animé", de: "Farbig, immer animiert", zh: "彩色，持续动画")).tag(MenuBarAnimator.Mode.always.rawValue)
+                }
+                Text(L("Sürekli hareket yaklaşık %2 işlemci kullanır; \"yenilenince\" seçeneğinde ikon yalnızca veri yenilendiğinde birkaç saniye döner.",
+                       "Always-on animation uses about 2% CPU; with \"on refresh\" the icon only turns for a few seconds when the data refreshes.", es: "La animación continua usa alrededor de un 2 % de CPU; con \"al actualizar\" el icono solo gira unos segundos cuando se actualizan los datos.", fr: "L'animation continue utilise environ 2 % du processeur ; avec « à l'actualisation », l'icône ne tourne que quelques secondes quand les données sont actualisées.", de: "Die Daueranimation braucht etwa 2 % CPU; bei „bei Aktualisierung“ dreht sich das Symbol nur einige Sekunden, wenn die Daten aktualisiert werden.", zh: "持续动画约占用 2% 的处理器；选择“刷新时”则图标只在数据刷新时转动几秒。"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Toggle(L("Servis kesintilerini göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
                     .onChange(of: showStatus) { _, _ in Task { await store.refresh() } }
