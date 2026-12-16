@@ -97,7 +97,9 @@ enum RingImage {
         }
         let ringSize: CGFloat = 18, gap: CGFloat = 5
         let text = NSMutableAttributedString()
-        for (i, f) in (single ? [outer] : [outer, inner]).enumerated() {
+        // Tür açıkça yazılı: eski Swift derleyicileri (CI) bu ifadeyi kendisi çözemiyor.
+        let shown: [Double?] = single ? [outer] : [outer, inner]
+        for (i, f) in shown.enumerated() {
             if i > 0 { text.append(NSAttributedString(string: "  ", attributes: [.font: NSFont.systemFont(ofSize: 13)])) }
             text.append(value(f, ink: ink))
         }
