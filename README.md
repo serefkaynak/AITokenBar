@@ -12,6 +12,7 @@ Or with [Homebrew](https://brew.sh), which also takes care of the first-launch w
 
 ```sh
 brew tap serefkaynak/aitokenbar https://github.com/serefkaynak/AITokenBar
+brew trust --cask serefkaynak/aitokenbar/aitokenbar   # recent Homebrew versions require this for third-party taps
 brew install --cask aitokenbar
 ```
 
