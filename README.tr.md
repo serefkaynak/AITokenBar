@@ -53,6 +53,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **Genel klavye kısayolu** (Ayarlar → Genel, varsayılan kapalı): aynı içeriği menü çubuğu öğesinin altında bir panelde açıp kapatır; dışına tıklayınca ya da Esc ile kapanır.
 - **Tükenme tahmini**: şimdiki hızla limit sıfırlanmadan dolacaksa satırın altında "Bu hızla tükenir: 14:20" yazar. Dolmayacaksa hiçbir şey göstermez.
 - **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
+- **Güncel model**: açılır pencerede her kaynağın adının yanında o kaynakta şu an kullandığın model yazar (son 24 saatin en yeni kaydı).
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.
 - **Bildirimler** (Ayarlar, varsayılan açık): 5 saatlik ya da haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca macOS bildirimi gelir. Ayarlar'da deneme bildirimi düğmesi var.
 - **Servis kesintileri** (Ayarlar → Genel, varsayılan açık): Claude ya da OpenAI durum sayfası bir sorun bildiriyorsa açılır pencerede bir satır çıkar. 10 dakikada bir, kimlik bilgisi gönderilmeden sorulur.

@@ -216,7 +216,7 @@ final class UsageStore: ObservableObject {
         if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
             for id in ids {
                 let s = snapshots[id]
-                FileHandle.standardError.write(Data("refresh \(id.rawValue): kayıt=\(s?.records.count ?? -1) limit=\(s?.extras.limits.count ?? 0) durum=\(s?.extras.balance ?? "-") maliyet=\(self.cost(id, since: self.historyStart).map { Fmt.usd($0) } ?? "-") proje=\(Set((s?.records ?? []).compactMap(\.project)).count) hata=\(s?.error ?? "-")\n".utf8))
+                FileHandle.standardError.write(Data("refresh \(id.rawValue): kayıt=\(s?.records.count ?? -1) limit=\(s?.extras.limits.count ?? 0) durum=\(s?.extras.balance ?? "-") maliyet=\(self.cost(id, since: self.historyStart).map { Fmt.usd($0) } ?? "-") proje=\(Set((s?.records ?? []).compactMap(\.project)).count) model=\(Self.currentModel(in: snapshots[id]?.records ?? []) ?? "-") hata=\(s?.error ?? "-")\n".utf8))
             }
         }
 
@@ -556,6 +556,28 @@ final class UsageStore: ObservableObject {
     }
 
     /// Bütün kayıtlar, kaynağıyla birlikte (geçmiş penceresi için).
+    /// Kayıtlardan "şu an kullanılan" model: son 24 saatteki en yeni kaydın modeli
+    /// (aynı ana düşen kayıtlarda en çok token harcayan). Sondaki tarih eki atılır.
+    nonisolated static func currentModel(in records: [UsageRecord], now: Date = Date()) -> String? {
+        let recent = records.filter {
+            $0.tokens.total > 0 && !$0.model.isEmpty && !$0.model.hasPrefix("<")
+                && $0.date > now.addingTimeInterval(-86400) && $0.date <= now.addingTimeInterval(3600)
+        }
+        guard let last = recent.max(by: { ($0.date, $0.tokens.total) < ($1.date, $1.tokens.total) }) else { return nil }
+        return shortModel(last.model)
+    }
+
+    /// "claude-opus-5-5-20261101" → "claude-opus-5-5".
+    nonisolated static func shortModel(_ name: String) -> String {
+        guard let dash = name.lastIndex(of: "-") else { return name }
+        let tail = name[name.index(after: dash)...]
+        return tail.count == 8 && tail.allSatisfy(\.isNumber) ? String(name[..<dash]) : name
+    }
+
+    func currentModel(_ id: ProviderID) -> String? {
+        Self.currentModel(in: snapshots[id]?.records ?? [])
+    }
+
     func entries(since: Date) -> [(id: ProviderID, record: UsageRecord)] {
         enabledIDs.flatMap { id in (snapshots[id]?.records ?? []).filter { $0.date >= since }.map { (id, $0) } }
     }

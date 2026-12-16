@@ -38,6 +38,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 - **Global keyboard shortcut** (Settings → General, off by default): opens and closes the same content in a panel under the menu bar item; click outside or press Esc to close.
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
+- **Current model:** next to each source's name the popover shows the model you are using there right now (the newest record of the last 24 hours).
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
 - **Notifications** (on by default): a macOS notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets. Settings has a button to send a test notification.
 - **Service incidents** (on by default): a line in the popover when the Claude or OpenAI status page reports a problem. Checked every 10 minutes, without credentials.
