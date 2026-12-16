@@ -16,7 +16,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 - **Colorful animated rings:** the popover rings carry the icon's gradient and rotate slowly. Turn this off in Settings → General for plain, static rings; with macOS "Reduce motion" on they do not rotate.
 - **Colorful menu bar icon:** the menu bar rings are colorful too and turn for a few seconds whenever the data refreshes. Settings → General → "Menu bar icon" switches to monochrome or to always-on animation (about 2% CPU).
 - **ChatGPT plan limits:** if you use Codex CLI with your ChatGPT account, the 5-hour and weekly limits from the latest Codex session appear as "GPT 5h" / "GPT week" rows. The data comes from Codex's own log, so it only updates when you use Codex, and expired windows are hidden.
-- **You choose what sits at the top:** every limit source (Claude, ChatGPT, Copilot) has a "Show at the top of the popover" switch in Settings. Selected sources get rings at the top, the rest stay below as small rows, and the menu bar rings follow the first top source. Default: Claude.
+- **You choose what sits at the top:** every limit source (Claude, ChatGPT, Copilot) has a "Show at the top of the popover" switch in Settings. Selected sources get rings at the top, the others keep their limits on their own row in the source list below, and the menu bar rings follow the first top source. Default: Claude.
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
