@@ -181,6 +181,8 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                ModelRulesSection()
+
                 ForEach(ProviderID.allCases) { id in
                     ProviderSettingsSection(id: id)
                 }
