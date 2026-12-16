@@ -1,8 +1,8 @@
 import SwiftUI
 import AppKit
 
-// Tasarım ilkesi: iki halka, gerisi sessiz. Renk yok, ikon yok, çizgi yok —
-// hiyerarşi yalnızca boyut, ağırlık ve boşlukla kurulur.
+// Tasarım ilkesi: iki halka, gerisi sessiz. Renk yalnızca halkalarda (Ayarlar'dan kapatılabilir);
+// gerisinde ikon yok, çizgi yok — hiyerarşi boyut, ağırlık ve boşlukla kurulur.
 // Dış halka = 5 saatlik limit, iç halka = haftalık limit (Apple Watch etkinlik halkaları gibi).
 
 enum Pct {
@@ -136,7 +136,7 @@ struct MenuContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack {
                 Ring(fraction: plan?.fiveHour.fraction ?? 0)
-                Ring(fraction: plan?.week.fraction ?? 0).padding(Ring.lineWidth + 4)
+                Ring(fraction: plan?.week.fraction ?? 0, reversed: true).padding(Ring.lineWidth + 4)
             }
             .frame(width: 148, height: 148)
             .frame(maxWidth: .infinity)
@@ -402,19 +402,59 @@ struct WeekBars: View {
 
 /// Etkinlik halkası: soluk iz + saat 12'den başlayan yuvarlak uçlu yay.
 /// %100 aşılınca halka dolu kalır; aşım yüzdede görünür.
+/// Renkli modda yay, uygulama ikonundaki renk geçişini taşır; geçiş yavaşça döner ve yayın altında
+/// yumuşak bir hale vardır. "Hareketi azalt" açıksa renkler durur.
 struct Ring: View {
     static let lineWidth: CGFloat = 13
+    static let colorfulKey = "colorRings"
+    /// Camgöbeği → mavi → mor → pembe ve aynı yoldan geri: dönerken dikiş de, bulanık ara ton da olmaz.
+    static let palette: [Color] = {
+        let cyan = Color(red: 0.13, green: 0.86, blue: 0.95)
+        let blue = Color(red: 0.25, green: 0.50, blue: 1.00)
+        let violet = Color(red: 0.58, green: 0.36, blue: 0.98)
+        let pink = Color(red: 0.98, green: 0.30, blue: 0.62)
+        return [cyan, blue, violet, pink, violet, blue, cyan]
+    }()
+    /// Renk geçişinin bir tam turu, saniye.
+    static let period: Double = 9
+
     let fraction: Double
+    /// İç halka ters yöne döner.
+    var reversed = false
+
+    @AppStorage(Ring.colorfulKey) private var colorful = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var progress: Double { min(max(fraction, 0), 1) }
+    private var stroke: StrokeStyle { StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round) }
 
     var body: some View {
-        ZStack {
-            Circle().stroke(Color.primary.opacity(0.12), lineWidth: Self.lineWidth)
-            Circle()
-                .trim(from: 0, to: min(max(fraction, 0), 1))
-                .stroke(Color.primary, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+        Group {
+            if colorful {
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+                    let turn = timeline.date.timeIntervalSinceReferenceDate
+                        .truncatingRemainder(dividingBy: Self.period) / Self.period
+                    glowing(angle: .degrees(turn * 360 * (reversed ? -1 : 1)))
+                }
+            } else {
+                ZStack {
+                    Circle().stroke(Color.primary.opacity(0.12), lineWidth: Self.lineWidth)
+                    arc.stroke(Color.primary, style: stroke).rotationEffect(.degrees(-90))
+                }
+            }
         }
         .padding(Self.lineWidth / 2)
         .animation(.easeOut(duration: 0.6), value: fraction)
+    }
+
+    private var arc: some Shape { Circle().trim(from: 0, to: progress) }
+
+    private func glowing(angle: Angle) -> some View {
+        let gradient = AngularGradient(gradient: Gradient(colors: Self.palette), center: .center, angle: angle)
+        return ZStack {
+            Circle().stroke(Color.primary.opacity(0.10), lineWidth: Self.lineWidth)
+            arc.stroke(gradient, style: stroke).rotationEffect(.degrees(-90)).blur(radius: 7).opacity(0.6)
+            arc.stroke(gradient, style: stroke).rotationEffect(.degrees(-90))
+        }
     }
 }

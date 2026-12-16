@@ -29,6 +29,7 @@ for ARCH in arm64 x86_64; do
 done
 lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/AITokenBar"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 echo "▸ Ad-hoc imzalanıyor…"
 # Proje iCloud ile eşitlenen bir klasördeyse macOS pakete com.apple.FinderInfo ekler; imzalama bunu reddeder.

@@ -35,6 +35,7 @@ final class UsageStore: ObservableObject {
             PlanLimits.enabledKey: true,
             Notifier.enabledKey: true,
             ServiceStatus.enabledKey: true,
+            Ring.colorfulKey: true,
             Updater.autoKey: false,
             WindowStarter.enabledKey: false,
             WindowStarter.messageKey: WindowStarter.defaultMessage,
