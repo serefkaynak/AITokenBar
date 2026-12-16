@@ -129,17 +129,20 @@ struct MenuContentView: View {
     @EnvironmentObject var store: UsageStore
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @AppStorage("showDetails") private var showDetails = false
+    /// Açılır pencere ekranda mı? Halkalar yalnızca o zaman hareket eder.
+    @State private var visible = false
     @ObservedObject private var updater = Updater.shared
 
     var body: some View {
         let plan = store.plan
         VStack(alignment: .leading, spacing: 0) {
             ZStack {
-                Ring(fraction: plan?.fiveHour.fraction ?? 0)
-                Ring(fraction: plan?.week.fraction ?? 0, reversed: true).padding(Ring.lineWidth + 4)
+                Ring(fraction: plan?.fiveHour.fraction ?? 0, animated: visible)
+                Ring(fraction: plan?.week.fraction ?? 0, reversed: true, animated: visible).padding(Ring.lineWidth + 4)
             }
             .frame(width: 148, height: 148)
             .frame(maxWidth: .infinity)
+            .background(VisibilityReader(visible: $visible))
 
             VStack(spacing: 10) {
                 LimitRow(title: L("5 Saat", "5 Hours", es: "5 h", fr: "5 h", de: "5 Std.", zh: "5 小时"), window: plan?.fiveHour, length: Projection.fiveHours)
@@ -421,6 +424,8 @@ struct Ring: View {
     let fraction: Double
     /// İç halka ters yöne döner.
     var reversed = false
+    /// Pencere görünmüyorken false: renkler durur, işlemci harcanmaz.
+    var animated = true
 
     @AppStorage(Ring.colorfulKey) private var colorful = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -431,7 +436,7 @@ struct Ring: View {
     var body: some View {
         Group {
             if colorful {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { timeline in
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !animated)) { timeline in
                     let turn = timeline.date.timeIntervalSinceReferenceDate
                         .truncatingRemainder(dividingBy: Self.period) / Self.period
                     glowing(angle: .degrees(turn * 360 * (reversed ? -1 : 1)))
@@ -455,6 +460,49 @@ struct Ring: View {
             Circle().stroke(Color.primary.opacity(0.10), lineWidth: Self.lineWidth)
             arc.stroke(gradient, style: stroke).rotationEffect(.degrees(-90)).blur(radius: 7).opacity(0.6)
             arc.stroke(gradient, style: stroke).rotationEffect(.degrees(-90))
+        }
+    }
+}
+
+/// İçinde bulunduğu pencerenin ekranda görünüp görünmediğini bildirir.
+/// Menü çubuğu penceresi kapanınca içeriği yaşamaya devam ettiğinden, animasyonu durdurmak için gerekir.
+struct VisibilityReader: NSViewRepresentable {
+    @Binding var visible: Bool
+
+    func makeNSView(context: Context) -> TrackingView {
+        let view = TrackingView()
+        view.onChange = { now in
+            if visible != now { visible = now }
+        }
+        return view
+    }
+
+    func updateNSView(_ view: TrackingView, context: Context) {}
+
+    final class TrackingView: NSView {
+        var onChange: ((Bool) -> Void)?
+        private var observer: NSObjectProtocol?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            guard let window else { report(false); return }
+            observer = NotificationCenter.default.addObserver(
+                forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.report(self?.window?.occlusionState.contains(.visible) ?? false) }
+            }
+            report(window.occlusionState.contains(.visible))
+        }
+
+        private func report(_ value: Bool) {
+            // Görünüm güncellemesinin ortasında durum değiştirmemek için bir sonraki tura bırak.
+            DispatchQueue.main.async { [weak self] in self?.onChange?(value) }
+        }
+
+        deinit {
+            if let observer { NotificationCenter.default.removeObserver(observer) }
         }
     }
 }
