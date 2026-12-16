@@ -203,7 +203,7 @@ struct MenuContentView: View {
             VStack(spacing: 10) {
                 LimitRow(title: L("5 Saat", "5 Hours", es: "5 h", fr: "5 h", de: "5 Std.", zh: "5 小时"), window: plan?.fiveHour, length: Projection.fiveHours)
                 LimitRow(title: L("Hafta", "Week", es: "Semana", fr: "Semaine", de: "Woche", zh: "本周"), window: plan?.week, length: Projection.week)
-                ForEach(plan?.models ?? []) { model in
+                ForEach((plan?.models ?? []) + store.extraLimits) { model in
                     LimitRow(title: model.name, window: model.window, compact: true)
                 }
             }
@@ -425,7 +425,7 @@ struct SourceRow: View {
             HStack {
                 Text(id.displayName).foregroundStyle(.secondary)
                 Spacer()
-                Text(Fmt.tokens(store.tokens(id, since: since).total)).monospacedDigit()
+                Text(store.snapshots[id]?.extras.balance ?? Fmt.tokens(store.tokens(id, since: since).total)).monospacedDigit()
             }
             .font(.system(size: 12))
             if let err = store.snapshots[id]?.error {

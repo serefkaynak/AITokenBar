@@ -169,11 +169,15 @@ enum LogScan {
 
     /// Senkron enumerator (async bağlamda NSEnumerator iterasyonu kullanılamıyor).
     static func jsonlFiles(in root: URL, modifiedSince since: Date) -> [(URL, FileKey)] {
+        files(in: root, extensions: ["jsonl"], modifiedSince: since)
+    }
+
+    static func files(in root: URL, extensions: Set<String>, modifiedSince since: Date) -> [(URL, FileKey)] {
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]
         guard let en = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else { return [] }
         var out: [(URL, FileKey)] = []
         while let url = en.nextObject() as? URL {
-            guard url.pathExtension == "jsonl",
+            guard extensions.contains(url.pathExtension),
                   let v = try? url.resourceValues(forKeys: Set(keys)),
                   v.isRegularFile == true,
                   let mtime = v.contentModificationDate,

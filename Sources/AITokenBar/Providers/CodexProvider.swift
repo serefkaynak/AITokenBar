@@ -6,7 +6,15 @@ import Foundation
 actor CodexProvider: UsageProvider {
     nonisolated var id: ProviderID { .codex }
 
-    private var cache: [String: (key: LogScan.FileKey, records: [UsageRecord])] = [:]
+    private var cache: [String: (key: LogScan.FileKey, records: [UsageRecord], limits: RateLimits?)] = [:]
+    /// En son `token_count` olayındaki ChatGPT plan limitleri.
+    private var latestLimits: RateLimits?
+
+    struct RateLimits: Equatable {
+        struct Window: Equatable { var minutes: Int; var usedPercent: Double; var resetsAt: Date }
+        var at: Date
+        var windows: [Window]
+    }
 
     static func roots() -> [URL] {
         let fm = FileManager.default
@@ -26,24 +34,70 @@ actor CodexProvider: UsageProvider {
         var seenNames = Set<String>()   // arşivlenen oturum iki klasörde de görünmesin
         var alive = Set<String>()
         var out: [UsageRecord] = []
+        var newest: RateLimits?
 
         for root in roots {
             for (url, key) in LogScan.jsonlFiles(in: root, modifiedSince: since) {
                 guard seenNames.insert(url.lastPathComponent).inserted else { continue }
                 alive.insert(url.path)
                 let records: [UsageRecord]
+                let limits: RateLimits?
                 if let cached = cache[url.path], cached.key == key {
                     records = cached.records
+                    limits = cached.limits
                 } else {
                     let data = (try? Data(contentsOf: url, options: .mappedIfSafe)) ?? Data()
                     records = Self.parse(data)
-                    cache[url.path] = (key, records)
+                    limits = Self.parseLimits(data)
+                    cache[url.path] = (key, records, limits)
                 }
                 out.append(contentsOf: records.filter { $0.date >= since })
+                if let limits, limits.at > (newest?.at ?? .distantPast) { newest = limits }
             }
         }
         cache = cache.filter { alive.contains($0.key) }
+        latestLimits = newest
         return out
+    }
+
+    /// Hâlâ süren pencereler; süresi dolmuş olanın yüzdesi artık geçersiz olduğundan gösterilmez.
+    func extras(secret: String?) async throws -> ProviderExtras {
+        let now = Date()
+        let windows = (latestLimits?.windows ?? []).filter { $0.resetsAt > now }.map { w in
+            PlanUsage.ModelWindow(name: Self.title(minutes: w.minutes),
+                                  window: .init(fraction: w.usedPercent / 100, resetsAt: w.resetsAt))
+        }
+        return ProviderExtras(limits: windows)
+    }
+
+    static func title(minutes: Int) -> String {
+        switch minutes {
+        case 300: return L("GPT 5 sa", "GPT 5h", es: "GPT 5 h", fr: "GPT 5 h", de: "GPT 5 Std", zh: "GPT 5小时")
+        case 10080: return L("GPT hafta", "GPT week", es: "GPT sem.", fr: "GPT sem.", de: "GPT Woche", zh: "GPT 本周")
+        default: return "GPT \(minutes / 60)h"
+        }
+    }
+
+    /// Dosyadaki son `rate_limits` bloğu (primary = 5 saat, secondary = hafta).
+    static func parseLimits(_ data: Data) -> RateLimits? {
+        let marker = Data("\"rate_limits\"".utf8)
+        var latest: RateLimits?
+        for line in data.split(separator: 0x0A) {
+            guard line.range(of: marker) != nil,
+                  let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                  let payload = obj["payload"] as? [String: Any],
+                  let limits = payload["rate_limits"] as? [String: Any],
+                  let ts = obj["timestamp"] as? String, let at = Dates.parse(ts) else { continue }
+            let windows: [RateLimits.Window] = ["primary", "secondary"].compactMap { name in
+                guard let w = limits[name] as? [String: Any],
+                      let used = (w["used_percent"] as? NSNumber)?.doubleValue,
+                      let minutes = (w["window_minutes"] as? NSNumber)?.intValue,
+                      let reset = (w["resets_at"] as? NSNumber)?.doubleValue else { return nil }
+                return .init(minutes: minutes, usedPercent: used, resetsAt: Date(timeIntervalSince1970: reset))
+            }
+            if !windows.isEmpty { latest = RateLimits(at: at, windows: windows) }
+        }
+        return latest
     }
 
     /// Bir oturum dosyasının içeriğinden kullanım kayıtlarını çıkarır.
