@@ -18,6 +18,7 @@ struct SettingsView: View {
     @ObservedObject private var awake = KeepAwake.shared
     @State private var lidBusy = false
     @AppStorage(KeepAwake.displayKey) private var keepDisplayOn = false
+    @AppStorage(KeepAwake.modeKey) private var keepAwakeMode = KeepAwake.modeAlways
     @AppStorage(Budget.monthlyKey) private var monthlyBudget = 0.0
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
@@ -73,6 +74,22 @@ struct SettingsView: View {
                     Toggle(L("Mac'i uyanık tut", "Keep Mac awake", es: "Mantener el Mac activo", fr: "Garder le Mac éveillé", de: "Mac wach halten", zh: "保持 Mac 唤醒"), isOn: $keepAwake)
                         .onChange(of: keepAwake) { _, _ in KeepAwake.shared.apply() }
                     if keepAwake {
+                        Picker(L("Ne zaman", "When", es: "Cuándo", fr: "Quand", de: "Wann", zh: "何时"), selection: $keepAwakeMode) {
+                            Text(L("Her zaman", "Always", es: "Siempre", fr: "Toujours", de: "Immer", zh: "始终")).tag(KeepAwake.modeAlways)
+                            Text(L("Yalnızca AI çalışırken", "Only while AI is working", es: "Solo mientras la IA trabaja", fr: "Seulement quand l'IA travaille", de: "Nur während die KI arbeitet", zh: "仅在 AI 工作时")).tag(KeepAwake.modeWorking)
+                        }
+                        .onChange(of: keepAwakeMode) { _, _ in KeepAwake.shared.apply() }
+                        if keepAwakeMode == KeepAwake.modeWorking {
+                            Text(awake.aiWorking
+                                 ? L("Şu an: AI çalışıyor, Mac uyanık tutuluyor.", "Now: AI is working, keeping the Mac awake.", es: "Ahora: la IA trabaja, el Mac se mantiene activo.", fr: "Maintenant : l'IA travaille, le Mac est gardé éveillé.", de: "Jetzt: KI arbeitet, Mac wird wach gehalten.", zh: "当前：AI 正在工作，保持 Mac 唤醒。")
+                                 : L("Şu an: AI boşta, Mac normal şekilde uyuyabilir.", "Now: AI is idle, the Mac can sleep normally.", es: "Ahora: la IA está inactiva, el Mac puede entrar en reposo.", fr: "Maintenant : l'IA est inactive, le Mac peut se mettre en veille.", de: "Jetzt: KI ist inaktiv, der Mac kann normal schlafen.", zh: "当前：AI 空闲，Mac 可正常睡眠。"))
+                                .font(.caption)
+                            Text(L("Claude Code, Codex, Gemini, Qwen, Copilot ve Ollama süreçlerinin işlemci kullanımına bakar; iş bittikten 2 dakika sonra bırakır.",
+                                   "Watches the CPU use of Claude Code, Codex, Gemini, Qwen, Copilot and Ollama processes; lets go 2 minutes after work stops.", es: "Observa el uso de CPU de los procesos de Claude Code, Codex, Gemini, Qwen, Copilot y Ollama; se libera 2 minutos después de que termine el trabajo.", fr: "Surveille l'utilisation du processeur par Claude Code, Codex, Gemini, Qwen, Copilot et Ollama ; relâche 2 minutes après la fin du travail.", de: "Beobachtet die CPU-Nutzung der Prozesse von Claude Code, Codex, Gemini, Qwen, Copilot und Ollama; gibt 2 Minuten nach Arbeitsende frei.", zh: "监测 Claude Code、Codex、Gemini、Qwen、Copilot 和 Ollama 进程的 CPU 使用；工作停止 2 分钟后释放。"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         Toggle(L("Ekranı da açık tut", "Keep the display on too", es: "Mantener también la pantalla encendida", fr: "Garder aussi l'écran allumé", de: "Auch den Bildschirm anlassen", zh: "同时保持显示器开启"), isOn: $keepDisplayOn)
                             .onChange(of: keepDisplayOn) { _, _ in KeepAwake.shared.apply() }
                     }

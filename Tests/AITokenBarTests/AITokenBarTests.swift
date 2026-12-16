@@ -526,6 +526,41 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 }
 
 @Suite struct KeepAwakeTests {
+    @Test func workingModeHoldsOnlyWhileBusy() {
+        #expect(!KeepAwake.shouldHold(enabled: false, mode: "working", working: true))
+        #expect(KeepAwake.shouldHold(enabled: true, mode: "always", working: false))
+        #expect(!KeepAwake.shouldHold(enabled: true, mode: "working", working: false))
+        #expect(KeepAwake.shouldHold(enabled: true, mode: "working", working: true))
+    }
+
+    @Test func parsesProcessTimes() {
+        #expect(KeepAwake.cpuSeconds("0:00.79") == 0.79)
+        #expect(KeepAwake.cpuSeconds("21:50.81") == 21 * 60 + 50.81)
+        #expect(KeepAwake.cpuSeconds("1:02:03") == 3723)
+        #expect(KeepAwake.cpuSeconds("2-01:00:00") == 176_400.0)
+        #expect(KeepAwake.cpuSeconds("abc") == nil)
+    }
+
+    @Test func recognisesAIToolProcesses() {
+        #expect(KeepAwake.isAITool("claude"))
+        #expect(KeepAwake.isAITool("/Users/x/.local/bin/claude --continue"))
+        #expect(KeepAwake.isAITool("node /opt/homebrew/bin/gemini -p hi"))
+        #expect(KeepAwake.isAITool("/usr/local/bin/ollama runner --model x"))
+        #expect(!KeepAwake.isAITool("/Applications/Claude.app/Contents/MacOS/Claude"))
+        #expect(!KeepAwake.isAITool("grep claude"))
+        #expect(!KeepAwake.isAITool("/Applications/AITokenBar.app/Contents/MacOS/AITokenBar"))
+        let ps = "  6047  10:10.97 claude\n 39613   5:48.67 claude --resume\n   501   0:01.00 /bin/zsh -l\n"
+        #expect(KeepAwake.aiCPU(ps: ps) == [6047: 610.97, 39613: 348.67])
+    }
+
+    @Test func busyNeedsEnoughProcessorShare() {
+        // Boşta: 20 sn'de 0,05 sn; çalışırken: 0,5 sn.
+        #expect(!KeepAwake.anyBusy(previous: [1: 10], current: [1: 10.05], interval: 20))
+        #expect(KeepAwake.anyBusy(previous: [1: 10, 2: 5], current: [1: 10.05, 2: 5.5], interval: 20))
+        #expect(!KeepAwake.anyBusy(previous: [:], current: [3: 99], interval: 20))   // yeni süreç: önceki örnek yok
+        #expect(!KeepAwake.anyBusy(previous: [1: 10], current: [1: 11], interval: 0))
+    }
+
     @Test func picksTheRightAssertion() {
         #expect(KeepAwake.assertionType(enabled: false, display: false) == nil)
         #expect(KeepAwake.assertionType(enabled: false, display: true) == nil)
