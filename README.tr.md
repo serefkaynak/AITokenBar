@@ -10,6 +10,7 @@ Ya da [Homebrew](https://brew.sh) ile (ilk açılış uyarısını da kendisi ha
 
 ```sh
 brew tap serefkaynak/aitokenbar https://github.com/serefkaynak/AITokenBar
+brew trust --cask serefkaynak/aitokenbar/aitokenbar   # yeni Homebrew sürümleri üçüncü taraf tap için bunu ister
 brew install --cask aitokenbar
 ```
 
