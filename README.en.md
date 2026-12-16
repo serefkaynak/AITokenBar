@@ -6,6 +6,14 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 
 **[⬇ Download AITokenBar.dmg](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon and Intel, macOS 14+. Open the DMG and drag the app to Applications. The app is not notarized by Apple, so the first launch may need right-click → Open.
 
+<p align="center">
+  <img src="Support/screenshots/menubar-en.png" width="150" alt="Menu bar rings with two percentages"><br><br>
+  <img src="Support/screenshots/popover-en.png" width="280" alt="Popover: Claude limits, weekly usage and sources">
+  &nbsp;&nbsp;
+  <img src="Support/screenshots/popover-multi-en.png" width="280" alt="Popover: Claude and ChatGPT limits together at the top">
+</p>
+<p align="center"><sub>Left: the default view. Right: Claude and ChatGPT together at the top. The numbers are sample data; regenerate with <code>scripts/make-screenshots.sh</code>.</sub></p>
+
 **Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 **Interface languages:** Türkçe, English, Español, Français, Deutsch, 中文
