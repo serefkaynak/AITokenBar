@@ -634,3 +634,70 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(object(try Data(contentsOf: url))["effortLevel"] as? String == "high")
     }
 }
+
+@Suite struct LiveSwitchTests {
+    @Test func findsForegroundClaudeSessions() {
+        let ps = """
+        TTY      STAT COMM
+        ??       S    claude
+        ttys000  S+   claude
+        ttys001  S    -zsh
+        ttys001  S+   /Users/x/.local/bin/claude
+        ttys002  S+   vim
+        ttys003  S    claude
+        """
+        #expect(LiveSwitch.claudeTTYs(ps: ps) == ["/dev/ttys000", "/dev/ttys001"])
+    }
+
+    @Test func readyOnlyWithEmptyPromptAndNoRunningTurn() {
+        let rule = String(repeating: "─", count: 40)
+        let idle = "⏺ Done.\n\(rule)\n❯\u{00A0} \n\(rule)\n  ⏵⏵ auto mode on (shift+tab to cycle) \n"
+        let busy = "✶ Calculating… (43s)\n\(rule)\n❯\u{00A0} \n\(rule)\n  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt \n"
+        let typing = "⏺ Done.\n\(rule)\n❯\u{00A0}yarım kalmış bir cümle\n\(rule)\n  ⏵⏵ auto mode on \n"
+        let dialog = "Do you want to proceed?\n❯ 1. Yes\n  2. No\n"
+        let shell = "sk@mac ~ % \n"
+        #expect(LiveSwitch.isReady(tail: idle))
+        #expect(!LiveSwitch.isReady(tail: busy))
+        #expect(!LiveSwitch.isReady(tail: typing))
+        #expect(!LiveSwitch.isReady(tail: dialog))
+        #expect(!LiveSwitch.isReady(tail: shell))
+        #expect(!LiveSwitch.isReady(tail: ""))
+    }
+
+    @Test func onlyKnownModelsAndEffortsBecomeCommands() {
+        #expect(LiveSwitch.commands(for: ModelRule(threshold: 60, model: "opus", effort: "low")) == ["/model opus", "/effort low"])
+        #expect(LiveSwitch.commands(for: ModelRule(threshold: 60, model: "opus\"; rm -rf", effort: "low")) == nil)
+        #expect(LiveSwitch.commands(for: ModelRule(threshold: 60, model: "opus", effort: "max")) == nil)
+    }
+
+    @Test func parsesSessionList() {
+        let out = "/dev/ttys003\u{1F}satır 1\n❯ \n\u{1E}/dev/ttys004\u{1F}başka\n\u{1E}"
+        let parsed = LiveSwitch.parseList(out)
+        #expect(parsed.count == 2)
+        #expect(parsed["/dev/ttys003"] == "satır 1\n❯ \n")
+        #expect(LiveSwitch.parseList("").isEmpty)
+    }
+
+    @Test func sendScriptTargetsOneSession() {
+        let s = LiveSwitch.sendScript(tty: "/dev/ttys003", lines: ["/model opus", "/effort low"])
+        #expect(s.contains("if (tty of s) is \"/dev/ttys003\" then"))
+        #expect(s.contains("write text \"/model opus\"") && s.contains("write text \"/effort low\""))
+    }
+}
+
+/// Elle deneme: LIVE_SEND_TTY verilirse gerçek iTerm2'de o aygıta yazar (normal test koşusunda çalışmaz).
+@Test(.enabled(if: ProcessInfo.processInfo.environment["LIVE_SEND_TTY"] != nil))
+func liveSendToGivenTTY() throws {
+    let tty = ProcessInfo.processInfo.environment["LIVE_SEND_TTY"]!
+    func osa(_ script: String) throws -> String {
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript"); p.arguments = ["-e", script]
+        let pipe = Pipe(); p.standardOutput = pipe; try p.run()
+        let d = pipe.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+        return String(data: d, encoding: .utf8) ?? ""
+    }
+    let screens = LiveSwitch.parseList(try osa(LiveSwitch.listScript))
+    print("LIVE oturum sayısı=\(screens.count) hedef listede=\(screens[tty] != nil)")
+    for (t, tail) in screens.sorted(by: { $0.key < $1.key }) { print("LIVE \(t) hazır=\(LiveSwitch.isReady(tail: tail))") }
+    let lines = try #require(LiveSwitch.commands(for: ModelRule(threshold: 60, model: "opus", effort: "low")))
+    print("LIVE gönderim=\(try osa(LiveSwitch.sendScript(tty: tty, lines: lines)).trimmingCharacters(in: .whitespacesAndNewlines))")
+}

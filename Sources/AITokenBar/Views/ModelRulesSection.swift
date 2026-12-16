@@ -6,6 +6,7 @@ struct ModelRulesSection: View {
     @AppStorage(ModelRules.enabledKey) private var enabled = false
     @AppStorage(ModelRules.metricKey) private var metric = "five"
     @AppStorage(ModelRules.remindKey) private var remind = true
+    @AppStorage(LiveSwitch.key) private var live = false
     @State private var rules = ModelRules.load()
 
     private var sorted: [ModelRule] { rules.sorted { $0.threshold < $1.threshold } }
@@ -50,6 +51,15 @@ struct ModelRulesSection: View {
 
                 Toggle(L("Açık oturumlarda hatırlat", "Remind running sessions", es: "Avisar en las sesiones abiertas", fr: "Rappeler dans les sessions ouvertes", de: "In offenen Sitzungen erinnern", zh: "在已打开的会话中提醒"), isOn: $remind)
                     .onChange(of: remind) { _, _ in store.modelRulesChanged() }
+
+                Toggle(L("Açık iTerm2 oturumlarını otomatik geçir (deneysel)", "Switch running iTerm2 sessions automatically (experimental)", es: "Cambiar automáticamente las sesiones abiertas de iTerm2 (experimental)", fr: "Basculer automatiquement les sessions iTerm2 ouvertes (expérimental)", de: "Offene iTerm2-Sitzungen automatisch umschalten (experimentell)", zh: "自动切换已打开的 iTerm2 会话（实验性）"), isOn: $live)
+                if live {
+                    Text(L("Kural değişince, o an açık olan Claude Code oturumlarına iTerm2 üzerinden /model ve /effort yazılır. Yalnızca oturum boştayken ve giriş satırı boşken yazar; meşgulse ya da bir şey yazıyorsan 30 dakikaya kadar bekler, sonra vazgeçer. macOS ilk seferde iTerm2'yi denetleme izni sorar. Ekrandaki metne bakarak karar verdiği için yanılabilir; yalnızca iTerm2'de çalışır.",
+                           "When the rule changes, /model and /effort are typed into the Claude Code sessions open at that moment, through iTerm2. It only types while a session is idle and its input line is empty; if it is busy or you are typing it waits up to 30 minutes, then gives up. macOS asks for permission to control iTerm2 the first time. It decides by looking at the text on screen, so it can be wrong; it works in iTerm2 only.", es: "Cuando cambia la regla, se escribe /model y /effort en las sesiones de Claude Code abiertas en ese momento, a través de iTerm2. Solo escribe si la sesión está inactiva y la línea de entrada vacía; si está ocupada o estás escribiendo espera hasta 30 minutos y luego desiste. macOS pide permiso para controlar iTerm2 la primera vez. Decide mirando el texto en pantalla, así que puede equivocarse; solo funciona en iTerm2.", fr: "Quand la règle change, /model et /effort sont saisis dans les sessions Claude Code ouvertes à ce moment-là, via iTerm2. La saisie n'a lieu que si la session est inactive et la ligne de saisie vide ; si elle est occupée ou si vous tapez, l'app attend jusqu'à 30 minutes puis abandonne. macOS demande l'autorisation de contrôler iTerm2 la première fois. La décision repose sur le texte à l'écran et peut donc être erronée ; iTerm2 uniquement.", de: "Ändert sich die Regel, werden /model und /effort über iTerm2 in die gerade offenen Claude-Code-Sitzungen getippt. Nur wenn eine Sitzung untätig und die Eingabezeile leer ist; ist sie beschäftigt oder tippst du gerade, wird bis zu 30 Minuten gewartet und dann aufgegeben. macOS fragt beim ersten Mal nach der Erlaubnis, iTerm2 zu steuern. Die Entscheidung beruht auf dem Bildschirmtext und kann falsch sein; funktioniert nur in iTerm2.", zh: "规则变化时，会通过 iTerm2 向当时已打开的 Claude Code 会话输入 /model 和 /effort。仅在会话空闲且输入行为空时输入；若会话忙碌或你正在输入，则最多等待 30 分钟后放弃。macOS 首次会请求控制 iTerm2 的权限。它根据屏幕文字判断，可能出错；仅支持 iTerm2。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 if let percent = store.modelRulePercent, let now = ModelRules.pick(rules, percent: percent) {
                     Text(L("Şu an: %\(Int(percent.rounded())) → \(now.model) · \(now.effort)", "Now: \(Int(percent.rounded()))% → \(now.model) · \(now.effort)", es: "Ahora: \(Int(percent.rounded())) % → \(now.model) · \(now.effort)", fr: "Maintenant : \(Int(percent.rounded())) % → \(now.model) · \(now.effort)", de: "Jetzt: \(Int(percent.rounded())) % → \(now.model) · \(now.effort)", zh: "当前：\(Int(percent.rounded()))% → \(now.model) · \(now.effort)"))
