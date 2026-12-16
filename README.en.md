@@ -22,7 +22,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 **Interface languages:** Türkçe, English, Español, Français, Deutsch, 中文
 
 ## What it shows
-- **Menu bar:** two nested rings and two percentages. The outer ring is your Claude plan's 5-hour limit, the inner ring is the weekly limit — the same data as `/usage` in Claude Code.
+- **Menu bar:** two nested rings and two percentages. The inner ring is your Claude plan's 5-hour limit, the outer ring is the weekly limit — the same data as `/usage` in Claude Code.
 - **Popover:** the same rings, larger; percentage and time until reset for both limits; token bars for the last 7 days; today's token total (with cost when known).
 - **Colorful animated rings:** the popover rings carry the icon's gradient and rotate slowly. Turn this off in Settings → General for plain, static rings; with macOS "Reduce motion" on they do not rotate.
 - **Colorful menu bar icon:** the menu bar rings are colorful too and turn for a few seconds whenever the data refreshes. Settings → General → "Menu bar icon" switches to monochrome or to always-on animation (about 2% CPU).

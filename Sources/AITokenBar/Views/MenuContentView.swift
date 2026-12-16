@@ -87,6 +87,7 @@ enum RingImage {
 
     /// Halkalar + iki sayı, tek şablon görsel. Sayı önde; "%" küçük, soluk ve sol üstte.
     /// (Menü çubuğu etiketinde karışık yazı boyutu güvenilir olmadığından metin de burada çizilir.)
+    /// `outer`: ilk limit (5 saat), `inner`: ikinci (hafta) — yazı bu sırayla; halkalarda ise ilk limit içte çizilir.
     /// `single`: kaynağın tek limiti varsa ikinci sayı yazılmaz.
     static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template) -> NSImage {
         let ink: NSColor
@@ -102,14 +103,16 @@ enum RingImage {
         }
         let textSize = text.size()
         let size = NSSize(width: ringSize + gap + ceil(textSize.width), height: ringSize)
-        let rings = make(outer: outer ?? 0, inner: inner ?? 0, diameter: ringSize)
+        // Halkalarda iç = ilk limit (5 saat), dış = ikinci (hafta). Tek limit varsa dış halkada gösterilir.
+        let ringOuter = single ? outer : inner, ringInner = single ? nil : outer
+        let rings = make(outer: ringOuter ?? 0, inner: ringInner ?? 0, diameter: ringSize)
         let image = NSImage(size: size, flipped: false) { _ in
             if case .color(let phase, _) = style {
                 let lineWidth: CGFloat = 2.4, ringGap: CGFloat = 1.2
                 let center = NSPoint(x: ringSize / 2, y: ringSize / 2)
                 let outerRadius = (ringSize - lineWidth) / 2
-                colorRing(center: center, radius: outerRadius, lineWidth: lineWidth, fraction: outer ?? 0, phase: phase, ink: ink)
-                colorRing(center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: inner ?? 0, phase: 1 - phase, ink: ink)
+                colorRing(center: center, radius: outerRadius, lineWidth: lineWidth, fraction: ringOuter ?? 0, phase: phase, ink: ink)
+                colorRing(center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: ringInner ?? 0, phase: 1 - phase, ink: ink)
             } else {
                 rings.draw(in: NSRect(x: 0, y: 0, width: ringSize, height: ringSize))
             }
@@ -235,7 +238,7 @@ struct MenuContentView: View {
         return groups
     }
 
-    /// Üstteki bölüm: seçili her kaynak için halka çifti (dış: ilk limit, iç: ikinci) ve büyük satırlar.
+    /// Üstteki bölüm: seçili her kaynak için halka çifti (iç: ilk limit, dış: ikinci) ve büyük satırlar.
     @ViewBuilder
     private var top: some View {
         let groups = topGroups
@@ -247,9 +250,12 @@ struct MenuContentView: View {
             HStack(alignment: .top, spacing: gap) {
                 ForEach(groups) { group in
                     VStack(spacing: 6) {
+                        // İç halka ilk limit (5 saat), dış halka ikinci (hafta). Tek limit varsa dış halkada.
+                        let first = group.windows.first?.window.fraction ?? 0
+                        let second = group.windows.dropFirst().first?.window.fraction
                         ZStack {
-                            Ring(fraction: group.windows.first?.window.fraction ?? 0, animated: visible)
-                            Ring(fraction: group.windows.dropFirst().first?.window.fraction ?? 0, reversed: true, animated: visible)
+                            Ring(fraction: second ?? first, animated: visible)
+                            Ring(fraction: second == nil ? 0 : first, reversed: true, animated: visible)
                                 .padding(Ring.lineWidth + 4)
                         }
                         .frame(width: size, height: size)
