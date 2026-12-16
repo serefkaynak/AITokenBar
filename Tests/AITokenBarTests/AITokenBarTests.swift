@@ -524,3 +524,12 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(Budget.dayPeriod(d + 86400, calendar: cal) != Budget.dayPeriod(d, calendar: cal))
     }
 }
+
+@Suite struct KeepAwakeTests {
+    @Test func picksTheRightAssertion() {
+        #expect(KeepAwake.assertionType(enabled: false, display: false) == nil)
+        #expect(KeepAwake.assertionType(enabled: false, display: true) == nil)
+        #expect(KeepAwake.assertionType(enabled: true, display: false) == "PreventUserIdleSystemSleep")
+        #expect(KeepAwake.assertionType(enabled: true, display: true) == "PreventUserIdleDisplaySleep")
+    }
+}

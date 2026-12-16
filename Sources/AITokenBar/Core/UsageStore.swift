@@ -44,6 +44,8 @@ final class UsageStore: ObservableObject {
             UsageStore.balanceAlertKey: 2.0,
             Pricing.liveKey: true,
             Hotkey.key: Hotkey.Preset.off.rawValue,
+            KeepAwake.key: false,
+            KeepAwake.displayKey: false,
             ServiceStatus.enabledKey: true,
             Ring.colorfulKey: true,
             UsageStore.topKey(UsageStore.claudeGroup): true,

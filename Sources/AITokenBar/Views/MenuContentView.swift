@@ -368,6 +368,8 @@ struct MenuContentView: View {
         }
     }
 
+    @ObservedObject private var awake = KeepAwake.shared
+
     private var footer: some View {
         HStack(spacing: 16) {
             Button(store.isRefreshing ? L("Yenileniyor", "Refreshing", es: "Actualizando", fr: "Actualisation", de: "Lädt", zh: "正在刷新") : L("Yenile", "Refresh", es: "Actualizar", fr: "Actualiser", de: "Neu laden", zh: "刷新")) {
@@ -381,6 +383,11 @@ struct MenuContentView: View {
                     .foregroundStyle(.primary)
             }
             Spacer()
+            if awake.isActive {
+                Image(systemName: "cup.and.saucer.fill")
+                    .help(L("Mac uyanık tutuluyor", "Keeping the Mac awake", es: "Manteniendo el Mac activo", fr: "Le Mac est gardé éveillé", de: "Mac wird wach gehalten", zh: "正在保持 Mac 唤醒"))
+                    .accessibilityLabel(L("Mac uyanık tutuluyor", "Keeping the Mac awake", es: "Manteniendo el Mac activo", fr: "Le Mac est gardé éveillé", de: "Mac wird wach gehalten", zh: "正在保持 Mac 唤醒"))
+            }
             Button(L("Ayarlar", "Settings", es: "Ajustes", fr: "Réglages", de: "Einstellungen", zh: "设置")) { SettingsWindowController.shared.show(store: store) }
             Button(L("Çık", "Quit", es: "Salir", fr: "Quitter", de: "Beenden", zh: "退出")) { NSApp.terminate(nil) }
         }
