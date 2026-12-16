@@ -2,6 +2,8 @@
 
 macOS menü çubuğunda AI token kullanımını gösteren native SwiftUI uygulaması.
 
+**[⬇ AITokenBar.dmg indir](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon, macOS 14+. DMG'yi aç, uygulamayı Applications'a sürükle; ilk açılışta sağ tık → Aç gerekebilir (uygulama Apple onaylı değil).
+
 **Kaynaklar:** Claude Code (yerel loglar) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 ## Gereksinimler
@@ -24,6 +26,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - Tıklayınca: aynı iki halkanın büyüğü, 5 Saat ve Hafta için yüzde + sıfırlanmaya kalan süre, son 7 günün token çubukları ve bugünkü token toplamı.
 - **Ayarlar**: plan limitlerini aç/kapat, kaynakları aç/kapat, API anahtarlarını gir (Keychain'de saklanır), yenileme aralığı, girişte başlatma.
 - **Otomatik başlatma** (Ayarlar, varsayılan kapalı): 5 saatlik süre dolunca `claude -p` ile kısa bir mesaj gönderip yeni 5 saatlik pencereyi başlatır. Aynı yerde mesaj metni ve elle denemek için "Şimdi gönder" var. En fazla 15 dakikada bir dener; Mac uyurken çalışmaz.
+- **Güncelleme** (Ayarlar): uygulama açılışta ve 6 saatte bir GitHub'daki son sürüme bakar. Yeni sürüm varsa Ayarlar'da ve açılır pencerede "Güncelle" çıkar; tek tıkla indirir, kendini değiştirir ve yeniden açılır. "Güncellemeleri otomatik yükle" açıksa bunu sormadan yapar (varsayılan kapalı). Güncellemeden sonra macOS Keychain iznini yeniden sorabilir.
 
 ## Kaynak detayları
 | Kaynak | Veri | Kimlik |

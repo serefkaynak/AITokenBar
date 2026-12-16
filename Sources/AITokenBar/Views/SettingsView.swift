@@ -5,6 +5,8 @@ struct SettingsView: View {
     @EnvironmentObject var store: UsageStore
     @AppStorage("refreshMinutes") private var refreshMinutes = 5
     @AppStorage(PlanLimits.enabledKey) private var planEnabled = true
+    @AppStorage(Updater.autoKey) private var autoUpdate = false
+    @ObservedObject private var updater = Updater.shared
     @AppStorage(WindowStarter.enabledKey) private var autoStart = false
     @AppStorage(WindowStarter.messageKey) private var autoStartMessage = WindowStarter.defaultMessage
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -29,6 +31,22 @@ struct SettingsView: View {
                             launchAtLogin = SMAppService.mainApp.status == .enabled
                         }
                     }
+            }
+
+            Section("Güncelleme") {
+                Toggle("Güncellemeleri otomatik yükle", isOn: $autoUpdate)
+                    .onChange(of: autoUpdate) { _, on in if on { Task { await updater.check() } } }
+                HStack {
+                    if let v = updater.available {
+                        Button("Güncelle (\(v))") { Task { await updater.install() } }
+                            .disabled(updater.isWorking)
+                    } else {
+                        Button("Şimdi denetle") { Task { await updater.check(manual: true) } }
+                            .disabled(updater.isWorking)
+                    }
+                    Text(updater.status ?? "Sürüm \(updater.current)")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
             }
 
             Section("Claude plan limitleri") {

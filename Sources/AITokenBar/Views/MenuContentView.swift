@@ -108,6 +108,7 @@ enum RingImage {
 
 struct MenuContentView: View {
     @EnvironmentObject var store: UsageStore
+    @ObservedObject private var updater = Updater.shared
 
     var body: some View {
         let plan = store.plan
@@ -172,6 +173,11 @@ struct MenuContentView: View {
                 Task { await store.refresh() }
             }
             .disabled(store.isRefreshing)
+            if updater.available != nil {
+                Button("Güncelle") { Task { await updater.install() } }
+                    .disabled(updater.isWorking)
+                    .foregroundStyle(.primary)
+            }
             Spacer()
             Button("Ayarlar") { SettingsWindowController.shared.show(store: store) }
             Button("Çık") { NSApp.terminate(nil) }

@@ -25,6 +25,7 @@ final class UsageStore: ObservableObject {
         var d: [String: Any] = [
             "refreshMinutes": 5,
             PlanLimits.enabledKey: true,
+            Updater.autoKey: false,
             WindowStarter.enabledKey: false,
             WindowStarter.messageKey: WindowStarter.defaultMessage,
         ]
