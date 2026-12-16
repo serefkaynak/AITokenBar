@@ -16,13 +16,16 @@ import Testing
         for id in ["claude", "chatgpt"] { d.removeObject(forKey: UsageStore.topKey(id)) }
         d.removeObject(forKey: AppLanguage.key)
         d.removeObject(forKey: "showDetails")
+        d.removeObject(forKey: Budget.dailyKey)
         d.removeObject(forKey: "history.days"); d.removeObject(forKey: "history.cost")
         Pricing.install([:])
         _ = saved
     }
     for id in ProviderID.allCases { d.set(shownIDs.contains(id), forKey: "enabled.\(id.rawValue)") }
+    d.set(150.0, forKey: Budget.dailyKey)
 
-    for lang in ["tr", "en"] {
+    // GitHub görselleri İngilizce arayüzle üretilir (iki README de bunları kullanır).
+    for lang in ["en"] {
         d.set(lang, forKey: AppLanguage.key)
         let now = Date()
         let plan = PlanUsage(fiveHour: .init(fraction: 0.42, resetsAt: now + 2 * 3600 + 840),
@@ -82,7 +85,16 @@ import Testing
             .background(Color(red: 0.13, green: 0.13, blue: 0.14))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .environment(\.colorScheme, .dark)
+        d.set(0, forKey: "settings.tab")
         try snapshot(settings, to: "\(out)/settings-\(lang).png")
+        // Diğer sekmeler yalnızca gözle denetim için (README'de kullanılmaz).
+        if let extra = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRA"] {
+            for tab in [1, 2] {
+                d.set(tab, forKey: "settings.tab")
+                try snapshot(SettingsView().environmentObject(store), to: "\(extra)/settings-tab\(tab).png")
+            }
+        }
+        d.removeObject(forKey: "settings.tab")
 
         // Geçmiş penceresi.
         d.set(30, forKey: "history.days"); d.set(false, forKey: "history.cost")

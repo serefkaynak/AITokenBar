@@ -19,7 +19,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 
 **Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
-**Interface languages:** Türkçe, English, Español, Français, Deutsch, 中文
+**Interface languages:** English (default on first install), Türkçe, Español, Français, Deutsch, 中文
 
 ## What it shows
 - **Menu bar:** two nested rings and two percentages. The inner ring is your Claude plan's 5-hour limit, the outer ring is the weekly limit — the same data as `/usage` in Claude Code.
@@ -32,7 +32,8 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 - **History window** ("History" in the popover): a 7- or 30-day daily usage chart (tokens or estimated cost), a breakdown by source / model / project, and how your limits moved over the last 7 days: how often you passed 95% and your busiest hour.
 - **Estimated cost for every source:** when a source reports no cost, it is computed from the model price. Current prices are downloaded every few days from a public list (the LiteLLM price file on GitHub); this can be turned off in Settings. With a subscription this is the API equivalent, not your actual bill. If Qwen Code points at a local server, its cost counts as 0.
 - **Notifications for every limit:** besides Claude, ChatGPT and Copilot limits also notify at 80% / 95% and on reset; DeepSeek and OpenRouter balances warn when they fall below the amount you choose.
-- **Global keyboard shortcut** (Settings → General, off by default): opens and closes the popover from anywhere.
+- **Budget** (Settings → Notifications & budget): a daily and a monthly dollar limit. The popover shows how much is spent, you are notified at 80% and 100%, and the cost chart in History gets a daily budget line. It is compared with the estimated cost.
+- **Global keyboard shortcut** (Settings → General, off by default): opens and closes the same content in a panel under the menu bar item; click outside or press Esc to close.
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.

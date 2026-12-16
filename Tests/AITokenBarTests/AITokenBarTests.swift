@@ -490,3 +490,37 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(UsageRecord(date: t0, model: "yerel-model", tokens: tokens, costUSD: nil).estimatedCost == nil)
     }
 }
+
+@Suite struct BudgetTests {
+    @Test func notifiesEachThresholdOncePerPeriod() {
+        var state = Budget.State()
+        #expect(Budget.evaluate(spent: 5, budget: 10, period: "d1", state: &state) == nil)
+        #expect(Budget.evaluate(spent: 8, budget: 10, period: "d1", state: &state) == 80)
+        #expect(Budget.evaluate(spent: 9, budget: 10, period: "d1", state: &state) == nil)
+        #expect(Budget.evaluate(spent: 10, budget: 10, period: "d1", state: &state) == 100)
+        #expect(Budget.evaluate(spent: 30, budget: 10, period: "d1", state: &state) == nil)
+        // Yeni gün: yeniden bildirir.
+        #expect(Budget.evaluate(spent: 9, budget: 10, period: "d2", state: &state) == 80)
+    }
+
+    @Test func jumpPastBothThresholdsNotifiesOnce() {
+        var state = Budget.State()
+        #expect(Budget.evaluate(spent: 25, budget: 10, period: "d1", state: &state) == 100)
+        #expect(state.notified == [80, 100])
+        #expect(Budget.evaluate(spent: 26, budget: 10, period: "d1", state: &state) == nil)
+    }
+
+    @Test func disabledBudgetNeverNotifiesAndResets() {
+        var state = Budget.State(period: "d1", notified: [80])
+        #expect(Budget.evaluate(spent: 999, budget: 0, period: "d1", state: &state) == nil)
+        #expect(state == Budget.State())
+    }
+
+    @Test func periodsAreStablePerDayAndMonth() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+        let d = Date(timeIntervalSince1970: 1_797_400_000)   // 2026-12-16 UTC
+        #expect(Budget.dayPeriod(d, calendar: cal) == "d-2026-12-16")
+        #expect(Budget.monthPeriod(d, calendar: cal) == "m-2026-12")
+        #expect(Budget.dayPeriod(d + 86400, calendar: cal) != Budget.dayPeriod(d, calendar: cal))
+    }
+}

@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import SwiftUI
 
 /// Açılır pencereyi her yerden açıp kapatan genel klavye kısayolu.
 /// Carbon'un kısayol kaydı kullanılır; Erişilebilirlik izni gerektirmez.
@@ -54,14 +55,16 @@ final class Hotkey {
         }, 1, &spec, nil, nil)
     }
 
-    /// Menü çubuğu öğesine tıklamış gibi yapar: pencere kapalıysa açılır, açıksa kapanır.
-    static func togglePopover() {
-        for window in NSApp.windows where window.className.contains("NSStatusBarWindow") {
-            if let button = statusButton(in: window.contentView) {
-                button.performClick(nil)
-                return
-            }
-        }
+    /// Kısayol paneli şu an ekranda mı?
+    static var popoverIsOpen: Bool { QuickPanel.shared.isOpen }
+
+    /// Kısayolla açılan paneli açar ya da kapatır. macOS, SwiftUI'nin menü çubuğu penceresini programla
+    /// açtırmadığından, aynı içerik menü çubuğu öğesinin hemen altında ayrı bir panelde gösterilir.
+    static func togglePopover() { QuickPanel.shared.toggle() }
+
+    /// Menü çubuğu öğesinin ekrandaki çerçevesi (paneli altına hizalamak için).
+    static var statusItemFrame: NSRect? {
+        NSApp.windows.first { $0.className.contains("NSStatusBarWindow") && statusButton(in: $0.contentView) != nil }?.frame
     }
 
     private static func statusButton(in view: NSView?) -> NSStatusBarButton? {
@@ -69,5 +72,95 @@ final class Hotkey {
         if let button = view as? NSStatusBarButton { return button }
         for sub in view.subviews { if let found = statusButton(in: sub) { return found } }
         return nil
+    }
+}
+
+/// Kısayolla açılan panel: açılır pencereyle aynı içerik, menü çubuğu öğesinin altında.
+/// Dışına tıklanınca, Esc'e basılınca ya da kısayola yeniden basılınca kapanır.
+@MainActor
+final class QuickPanel {
+    static let shared = QuickPanel()
+    /// İçeriği çizecek veri; uygulama açılırken verilir.
+    weak var store: UsageStore?
+
+    private var panel: Panel?
+    private var monitors: [Any] = []
+
+    var isOpen: Bool { panel?.isVisible ?? false }
+
+    func toggle() { isOpen ? close() : open() }
+
+    private final class Panel: NSPanel {
+        var onCancel: (() -> Void)?
+        override var canBecomeKey: Bool { true }
+        override func cancelOperation(_ sender: Any?) { onCancel?() }
+    }
+
+    private func trace(_ m: String) { if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_OPEN"] != nil { FileHandle.standardError.write(Data("panel: \(m)\n".utf8)) } }
+
+    private func open() {
+        guard let store else { trace("veri yok"); return }
+        let host = NSHostingView(rootView: MenuContentView().environmentObject(store))
+        let size = host.fittingSize
+
+        let effect = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
+        effect.material = .popover
+        effect.state = .active
+        effect.wantsLayer = true
+        effect.layer?.cornerRadius = 14
+        effect.layer?.masksToBounds = true
+        host.frame = effect.bounds
+        host.autoresizingMask = [.width, .height]
+        effect.addSubview(host)
+
+        let p = Panel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = true
+        p.level = .popUpMenu
+        p.collectionBehavior = [.transient, .ignoresCycle, .fullScreenAuxiliary, .moveToActiveSpace]
+        p.isReleasedWhenClosed = false
+        p.contentView = effect
+        p.onCancel = { [weak self] in self?.close() }
+
+        // Menü çubuğu öğesinin altına, ekranın içinde kalacak şekilde.
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        var anchor = Hotkey.statusItemFrame
+        if let a = anchor, !(screen?.frame.intersects(a) ?? false) { anchor = nil }   // öğe başka ekrandaysa sağ üst köşe
+        let midX = anchor?.midX ?? (visible.maxX - size.width / 2 - 12)
+        let x = min(max(midX - size.width / 2, visible.minX + 8), visible.maxX - size.width - 8)
+        let top = anchor?.minY ?? visible.maxY
+        p.setFrameOrigin(NSPoint(x: x, y: max(top - size.height - 6, visible.minY + 8)))
+
+        panel = p
+        p.makeKeyAndOrderFront(nil)
+        trace("açıldı \(Int(size.width))x\(Int(size.height)) konum=\(Int(p.frame.minX)),\(Int(p.frame.minY))")
+
+        // Panelin dışına tıklanınca kapat (başka uygulamalardaki tıklamalar dahil).
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
+            DispatchQueue.main.async { self?.close() }
+        }) { monitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
+            if event.window !== self?.panel { DispatchQueue.main.async { self?.close() } }
+            return event
+        }) { monitors.append(m) }
+    }
+
+    /// Ölçüm için: paneldeki halkaların o anki dönüş açıları.
+    var debugAngles: [Double?] {
+        func rings(_ v: NSView?) -> [RingLayerView.RingNSView] {
+            guard let v else { return [] }
+            return (v as? RingLayerView.RingNSView).map { [$0] } ?? v.subviews.flatMap(rings)
+        }
+        return rings(panel?.contentView).map(\.debugAngle)
+    }
+
+    func close() {
+        trace("kapandı")
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors = []
+        panel?.orderOut(nil)
+        panel = nil
     }
 }

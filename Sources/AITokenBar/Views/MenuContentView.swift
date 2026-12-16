@@ -217,6 +217,8 @@ struct MenuContentView: View {
             .font(.system(size: 12))
             .padding(.top, 10)
 
+            ForEach(store.budgets) { BudgetRow(line: $0) }
+
             if showDetails { details }
 
             sources
@@ -253,13 +255,12 @@ struct MenuContentView: View {
                         // İç halka ilk limit (5 saat), dış halka ikinci (hafta). Tek limit varsa dış halkada.
                         let first = group.windows.first?.window.fraction ?? 0
                         let second = group.windows.dropFirst().first?.window.fraction
+                        let width = Ring.lineWidth * scale
                         ZStack {
-                            Ring(fraction: second ?? first, animated: visible)
-                            Ring(fraction: second == nil ? 0 : first, reversed: true, animated: visible)
-                                .padding(Ring.lineWidth + 4)
+                            Ring(fraction: second ?? first, width: width, animated: visible)
+                            Ring(fraction: second == nil ? 0 : first, width: width, reversed: true, animated: visible)
+                                .padding(width + 4 * scale)
                         }
-                        .frame(width: size, height: size)
-                        .scaleEffect(scale)
                         .frame(width: size * scale, height: size * scale)
                         if groups.count > 1 { groupName(group.name) }
                     }
@@ -395,6 +396,35 @@ struct MenuContentView: View {
             let day = cal.date(byAdding: .day, value: i, to: store.weekStart) ?? store.weekStart
             return byDay[cal.startOfDay(for: day)] ?? 0
         }
+    }
+}
+
+/// Bütçe satırı: "Günlük bütçe  ≈$3.20 / $10.00" ve ince bir doluluk çubuğu. Aşılınca turuncu.
+struct BudgetRow: View {
+    let line: UsageStore.BudgetLine
+
+    var body: some View {
+        let over = line.fraction >= 1
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(line.name).foregroundStyle(.secondary)
+                Spacer()
+                Text("≈\(Fmt.usd(line.spent)) / \(Fmt.usd(line.budget))")
+                    .foregroundStyle(over ? Color.orange : Color.secondary)
+                    .monospacedDigit()
+            }
+            .font(.system(size: 11))
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.10))
+                    Capsule().fill(over ? Color.orange : Color.primary.opacity(0.55))
+                        .frame(width: geo.size.width * min(max(line.fraction, 0), 1))
+                }
+            }
+            .frame(height: 3)
+        }
+        .padding(.top, 8)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -563,44 +593,31 @@ struct Ring: View {
     static let period: Double = 9
 
     let fraction: Double
+    /// Çizgi kalınlığı (yan yana küçük halkalarda incelir).
+    var width: CGFloat = Ring.lineWidth
     /// İç halka ters yöne döner.
     var reversed = false
-    /// Pencere görünmüyorken false: renkler durur, işlemci harcanmaz.
+    /// Pencere görünmüyorken false: renkler durur.
     var animated = true
 
     @AppStorage(Ring.colorfulKey) private var colorful = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var progress: Double { min(max(fraction, 0), 1) }
-    private var stroke: StrokeStyle { StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round) }
 
     var body: some View {
-        Group {
-            if colorful {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !animated)) { timeline in
-                    let turn = timeline.date.timeIntervalSinceReferenceDate
-                        .truncatingRemainder(dividingBy: Self.period) / Self.period
-                    glowing(angle: .degrees(turn * 360 * (reversed ? -1 : 1)))
-                }
-            } else {
-                ZStack {
-                    Circle().stroke(Color.primary.opacity(0.12), lineWidth: Self.lineWidth)
-                    arc.stroke(Color.primary, style: stroke).rotationEffect(.degrees(-90))
-                }
+        if colorful {
+            // Dönüş Core Animation'da: uygulama her karede yeniden çizmez.
+            RingLayerView(fraction: fraction, lineWidth: width, reversed: reversed, spinning: animated && !reduceMotion)
+        } else {
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.12), lineWidth: width)
+                Circle().trim(from: 0, to: progress)
+                    .stroke(Color.primary, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
             }
-        }
-        .padding(Self.lineWidth / 2)
-        .animation(.easeOut(duration: 0.6), value: fraction)
-    }
-
-    private var arc: some Shape { Circle().trim(from: 0, to: progress) }
-
-    private func glowing(angle: Angle) -> some View {
-        let gradient = AngularGradient(gradient: Gradient(colors: Self.palette), center: .center, angle: angle)
-        return ZStack {
-            Circle().stroke(Color.primary.opacity(0.10), lineWidth: Self.lineWidth)
-            arc.stroke(gradient, style: stroke).rotationEffect(.degrees(-90)).blur(radius: 7).opacity(0.6)
-            arc.stroke(gradient, style: stroke).rotationEffect(.degrees(-90))
+            .padding(width / 2)
+            .animation(.easeOut(duration: 0.6), value: fraction)
         }
     }
 }

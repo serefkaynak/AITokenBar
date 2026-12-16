@@ -38,7 +38,7 @@ final class UsageStore: ObservableObject {
     static func registerDefaults() {
         var d: [String: Any] = [
             "refreshMinutes": 5,
-            AppLanguage.key: AppLanguage.system.rawValue,
+            AppLanguage.key: AppLanguage.en.rawValue,   // ilk kurulumda İngilizce; Ayarlar'dan değiştirilir
             PlanLimits.enabledKey: true,
             Notifier.enabledKey: true,
             UsageStore.balanceAlertKey: 2.0,
@@ -53,6 +53,14 @@ final class UsageStore: ObservableObject {
             WindowStarter.messageKey: WindowStarter.defaultMessage,
         ]
         for id in ProviderID.allCases { d["enabled.\(id.rawValue)"] = (id == .claudeCode) }
+
+        // Varsayılan dil İngilizce olmadan önce kurulmuş ve dili hiç seçmemiş kullanıcılar sistem dilinde
+        // kullanıyordu; onların dili değişmesin diye bu seçim bir kez kalıcı yazılır.
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: AppLanguage.key) == nil,
+           let domain = Bundle.main.bundleIdentifier.flatMap({ defaults.persistentDomain(forName: $0) }), !domain.isEmpty {
+            defaults.set(AppLanguage.system.rawValue, forKey: AppLanguage.key)
+        }
         UserDefaults.standard.register(defaults: d)
     }
 
@@ -237,6 +245,7 @@ final class UsageStore: ObservableObject {
             issues = statusOutcome
         }
         notifyLimits()
+        notifyBudgets()
         recordLimits()
         scheduleAutoStart()
         MenuBarAnimator.shared.pulse()
@@ -306,6 +315,53 @@ final class UsageStore: ObservableObject {
 
     /// Eşik aşımı ve sıfırlanma olaylarını izler; durum her zaman güncellenir, bildirim yalnızca açıksa gider.
     static let balanceAlertKey = "notify.balanceBelow"
+
+    /// Açık olan bütçeler: ad, harcanan (tahmini), sınır.
+    struct BudgetLine: Identifiable {
+        let id: String
+        let name: String
+        let spent: Double
+        let budget: Double
+        var fraction: Double { budget > 0 ? spent / budget : 0 }
+    }
+
+    var budgets: [BudgetLine] {
+        let d = UserDefaults.standard
+        var out: [BudgetLine] = []
+        let daily = d.double(forKey: Budget.dailyKey), monthly = d.double(forKey: Budget.monthlyKey)
+        if daily > 0 {
+            out.append(BudgetLine(id: "daily", name: L("Günlük bütçe", "Daily budget", es: "Presupuesto diario", fr: "Budget quotidien", de: "Tagesbudget", zh: "每日预算"),
+                                  spent: cost(nil, since: todayStart) ?? 0, budget: daily))
+        }
+        if monthly > 0 {
+            out.append(BudgetLine(id: "monthly", name: L("Aylık bütçe", "Monthly budget", es: "Presupuesto mensual", fr: "Budget mensuel", de: "Monatsbudget", zh: "每月预算"),
+                                  spent: cost(nil, since: monthStart) ?? 0, budget: monthly))
+        }
+        return out
+    }
+
+    /// Bütçenin %80'i ve %100'ü geçilince, dönem başına birer kez bildirir.
+    private func notifyBudgets(now: Date = Date()) {
+        let defaults = UserDefaults.standard
+        let all: [(id: String, name: String, key: String, since: Date, period: String)] = [
+            ("daily", L("Günlük bütçe", "Daily budget", es: "Presupuesto diario", fr: "Budget quotidien", de: "Tagesbudget", zh: "每日预算"), Budget.dailyKey, todayStart, Budget.dayPeriod(now)),
+            ("monthly", L("Aylık bütçe", "Monthly budget", es: "Presupuesto mensual", fr: "Budget mensuel", de: "Monatsbudget", zh: "每月预算"), Budget.monthlyKey, monthStart, Budget.monthPeriod(now)),
+        ]
+        for b in all {
+            let limit = defaults.double(forKey: b.key)
+            let spent = cost(nil, since: b.since) ?? 0
+            let stateKey = "budget.state.\(b.id)"
+            var state = defaults.data(forKey: stateKey).flatMap { try? JSONDecoder().decode(Budget.State.self, from: $0) } ?? Budget.State()
+            let crossed = Budget.evaluate(spent: spent, budget: limit, period: b.period, state: &state)
+            defaults.set(try? JSONEncoder().encode(state), forKey: stateKey)
+            guard let crossed, Notifier.enabled else { continue }
+            Notifier.shared.post(
+                title: crossed >= 100
+                    ? L("\(b.name) aşıldı", "\(b.name) exceeded", es: "\(b.name) superado", fr: "\(b.name) dépassé", de: "\(b.name) überschritten", zh: "\(b.name)已超出")
+                    : L("\(b.name): %\(crossed) harcandı", "\(b.name): \(crossed)% spent", es: "\(b.name): \(crossed) % gastado", fr: "\(b.name) : \(crossed) % dépensés", de: "\(b.name): \(crossed) % ausgegeben", zh: "\(b.name)：已花费 \(crossed)%"),
+                body: "≈\(Fmt.usd(spent)) / \(Fmt.usd(limit))")
+        }
+    }
 
     /// Bütün limit grupları (Claude, ChatGPT, Copilot…) için eşik ve sıfırlanma bildirimleri; düşük bakiye uyarısı.
     private func notifyLimits() {
