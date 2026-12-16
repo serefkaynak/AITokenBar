@@ -27,7 +27,7 @@ A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [T
 - **Colorful menu bar icon:** the menu bar rings are colorful too and turn for a few seconds whenever the data refreshes. Settings → General → "Menu bar icon" switches to monochrome or to always-on animation (about 2% CPU).
 - **ChatGPT plan limits:** if you use Codex CLI with your ChatGPT account, the 5-hour and weekly limits from the latest Codex session appear as "GPT 5h" / "GPT week" rows. The data comes from Codex's own log, so it only updates when you use Codex, and expired windows are hidden.
 - **You choose what sits at the top:** every limit source (Claude, ChatGPT, Copilot) has a "Show at the top of the popover" switch in Settings. Selected sources get rings at the top, the others keep their limits on their own row in the source list below, and the menu bar rings follow the first top source. Default: Claude.
-- **One-click fix:** when a source cannot deliver data, an orange exclamation button appears next to the error. For command-line tools (Claude Code, Codex, Gemini CLI, Qwen Code) it opens the tool in Terminal; if the tool is missing it installs nothing and only shows the install command. For Cursor it opens the app, and for API-key sources the key page. The data is then retried automatically for a few minutes.
+- **One-click fix:** when a source cannot deliver data, an orange exclamation button appears next to the error. For command-line tools (Claude Code, Codex, Gemini CLI, Qwen Code) it opens the tool in Terminal; if the tool is missing it shows the install command and asks, installs only if you agree, then opens the tool. For Cursor it opens the app, and for API-key sources the key page. That source is then retried every half minute until it delivers data (15 minutes at most).
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
@@ -59,7 +59,7 @@ The scripts work with only the Command Line Tools installed; a plain `swift buil
 | Cursor | `GET cursor.com/api/dashboard/export-usage-events-csv?strategy=tokens` (unofficial) | Local Cursor session, or the `WorkosCursorSessionToken` cookie |
 | ChatGPT (plan limits) | `GET chatgpt.com/backend-api/wham/usage` (unofficial); 5-hour and weekly limits | Codex CLI's `~/.codex/auth.json` session |
 | GitHub Copilot | `GET api.github.com/copilot_internal/user` (unofficial); monthly premium request quota | The editor plugin's `~/.config/github-copilot` session |
-| Gemini CLI | `~/.gemini/tmp/<project>/chats/session-*.json` (or `.jsonl`); tokens only | None |
+| Gemini CLI | session logs under `~/.gemini/tmp/<project>/chats/` (subagents included); tokens only | None |
 | Qwen Code | `~/.qwen/projects/<project>/chats/*.jsonl`; tokens only | None |
 | DeepSeek | `GET api.deepseek.com/user/balance`; account balance only (DeepSeek has no token usage query) | API key |
 | Service status | `status.claude.com` and `status.openai.com` (`/api/v2/status.json`) | None |
@@ -69,7 +69,7 @@ API keys you enter are stored in the macOS Keychain. The Claude session token is
 ## Notes
 - **Chat app usage cannot be read.** chatgpt.com, gemini.google.com, chat.deepseek.com and chat.qwen.ai do not expose usage data; the app sees these services only through the local logs of their command-line tools (Codex CLI, Gemini CLI, Qwen Code) and their APIs. Antigravity usage cannot be read either.
 - **The live ChatGPT and Copilot limits have not been tried against a real account**; the response format follows documented fields. Both are off by default: these session files are not read unless you enable the source in Settings.
-- **The Gemini CLI parser has not been tried on real data** (the development machine had no Gemini CLI sessions); it follows the documented file format.
+- **The Gemini CLI reader follows the source code of Gemini CLI 0.74** (session log, patch and rewrite records, subagent files). It has not yet been tried on a file from a real Gemini session.
 - **Plan limits are queried at most every 3 minutes.** The endpoint can return 429 when polled often; the app then backs off from 5 minutes up to 1 hour, keeps the last good value on screen and says how old it is.
 - **Claude Code cost is an estimate** computed from the price table in `Core/Utilities.swift`.
 - If you use Claude Code with an API key, the same tokens appear under both "Claude Code" and "Anthropic API" and are counted twice in the total. Disable one of them.

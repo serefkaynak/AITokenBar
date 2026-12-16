@@ -198,11 +198,38 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(entries[0].record.tokens == TokenBreakdown(input: 6383, output: 529, cacheRead: 58371, cacheWrite: 0))
     }
 
-    @Test func readsLineDelimitedMessages() {
-        let lines = [#"{"type":"user","id":"u1","timestamp":"2025-11-30T10:28:00.000Z"}"#, message, message]
+    /// Gemini CLI 0.74'ün yazdığı günlük: oturum satırı, aynı mesajın tokensiz ve tokenlı iki kaydı,
+    /// yama, geri alma ve mesaj listesi kayıtları.
+    @Test func readsSessionLogWithRepeatsPatchesAndRewinds() {
+        let lines = [
+            #"{"sessionId":"s9","projectHash":"h","startTime":"2026-12-16T09:00:00.000Z","lastUpdated":"2026-12-16T09:00:00.000Z","kind":"main"}"#,
+            #"{"id":"u1","timestamp":"2026-12-16T09:00:01.000Z","type":"user","content":[{"text":"hi"}]}"#,
+            #"{"id":"g1","timestamp":"2026-12-16T09:00:02.000Z","type":"gemini","content":"","model":"gemini-3-pro"}"#,
+            #"{"id":"g1","timestamp":"2026-12-16T09:00:02.000Z","type":"gemini","content":"hello","model":"gemini-3-pro","tokens":{"input":1000,"output":50,"cached":400,"thoughts":10,"tool":20,"total":1080}}"#,
+            #"{"id":"g2","timestamp":"2026-12-16T09:01:00.000Z","type":"gemini","content":"x","model":"gemini-3-flash"}"#,
+            #"{"$patch":{"updates":[{"id":"g2","tokens":{"input":300,"output":30,"cached":0,"thoughts":0,"tool":0,"total":330}}]}}"#,
+            #"{"$rewindTo":"g2"}"#,
+            #"{"$set":{"lastUpdated":"2026-12-16T09:05:00.000Z"}}"#,
+            #"{"$set":{"messages":[{"id":"g3","timestamp":"2026-12-16T09:06:00.000Z","type":"gemini","content":"y","model":"gemini-3-pro","tokens":{"input":10,"output":5,"cached":0,"thoughts":0,"tool":0,"total":15}}]}}"#,
+            "{bozuk satır",
+        ]
         let entries = GeminiProvider.parse(Data(lines.joined(separator: "\n").utf8))
-        #expect(entries.count == 2)   // yinelenen satır aynı anahtarı taşır; ayıklama LogCache'te
-        #expect(entries[0].key == entries[1].key)
+        #expect(entries.map(\.key) == ["s9:g1", "s9:g2", "s9:g3"])
+        // g1: istem 1000 + araç 20, önbellek 400; çıktı 50 + düşünme 10.
+        #expect(entries[0].record.tokens == TokenBreakdown(input: 620, output: 60, cacheRead: 400, cacheWrite: 0))
+        // g2: tokenı yamayla geldi; geri alınsa da harcanmıştır.
+        #expect(entries[1].record.tokens.total == 330)
+        #expect(entries[1].record.model == "gemini-3-flash")
+        #expect(entries[2].record.tokens.total == 15)
+    }
+
+    @Test func messageWithoutTokensIsNotCounted() {
+        let lines = [
+            #"{"sessionId":"s1","projectHash":"h"}"#,
+            #"{"id":"g1","timestamp":"2026-12-16T09:00:02.000Z","type":"gemini","content":"..."}"#,
+            #"{"id":"e1","timestamp":"2026-12-16T09:00:03.000Z","type":"error","content":"quota","tokens":{"input":5,"output":5}}"#,
+        ]
+        #expect(GeminiProvider.parse(Data(lines.joined(separator: "\n").utf8)).isEmpty)
     }
 }
 
@@ -275,25 +302,71 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 @Suite struct SourceFixTests {
     @Test func everySourceHasAFix() {
         for id in ProviderID.allCases { #expect(!SourceFix.fix(for: id).label.isEmpty) }
-        #expect(SourceFix.fix(for: .gemini) == .terminal(tool: "Gemini CLI", command: "gemini", install: "npm install -g @google/gemini-cli"))
+        #expect(SourceFix.fix(for: .gemini) == .terminal(tool: "Gemini CLI", command: "gemini", package: "@google/gemini-cli", brew: "brew install gemini-cli"))
     }
 
-    @Test func terminalScriptStartsToolAndNeverInstalls() throws {
-        let script = SourceFix.script(tool: "Gemini CLI", command: "gemini", install: "npm install -g @google/gemini-cli")
-        #expect(script.hasPrefix("#!/bin/zsh -il\n"))
-        #expect(script.contains("exec gemini\n"))
-        // Kurulum komutu yalnızca yazdırılır (echo içinde), çalıştırılmaz.
-        let installLines = script.split(separator: "\n").filter { $0.contains("npm install") }
-        #expect(installLines.count == 1)
-        #expect(installLines.allSatisfy { $0.trimmingCharacters(in: .whitespaces).hasPrefix("echo '") })
-        // Sözdizimi geçerli mi?
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("aitokenbar-test-\(UUID().uuidString).command")
-        try script.write(to: file, atomically: true, encoding: .utf8)
-        defer { try? FileManager.default.removeItem(at: file) }
-        let check = Process()
-        check.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        check.arguments = ["-n", file.path]
-        try check.run(); check.waitUntilExit()
-        #expect(check.terminationStatus == 0)
+    /// Betiği sahte `npm` ve boş bir kabuk ayarıyla gerçekten çalıştırır; ne yazdığını ve neyi çağırdığını döndürür.
+    private func run(answer: String, toolInstalled: Bool, npmAvailable: Bool = true) throws -> (output: String, npmCalls: String) {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("aitokenbar-fix-\(UUID().uuidString)")
+        let bin = dir.appendingPathComponent("bin")
+        try fm.createDirectory(at: bin, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        func tool(_ name: String, _ body: String) throws {
+            let f = bin.appendingPathComponent(name)
+            try ("#!/bin/sh\n" + body + "\n").write(to: f, atomically: true, encoding: .utf8)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: f.path)
+        }
+        let log = dir.appendingPathComponent("npm.log").path
+        let fake = "echo FAKETOOL-STARTED"
+        if toolInstalled { try tool("faketool", fake) }
+        // Sahte npm: çağrıyı kaydeder ve aracı "kurar".
+        if npmAvailable {
+            try tool("npm", "echo \"$@\" >> '\(log)'\nprintf '#!/bin/sh\\n\(fake)\\n' > '\(bin.path)/faketool'\nchmod +x '\(bin.path)/faketool'")
+        }
+        let script = dir.appendingPathComponent("fix.command")
+        try SourceFix.script(tool: "Fake Tool", command: "faketool", package: "@fake/tool").write(to: script, atomically: true, encoding: .utf8)
+
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        p.arguments = [script.path]
+        p.environment = ["PATH": "\(bin.path):/usr/bin:/bin", "HOME": dir.path, "ZDOTDIR": dir.path]
+        let input = Pipe(), output = Pipe()
+        p.standardInput = input; p.standardOutput = output; p.standardError = output
+        try p.run()
+        input.fileHandleForWriting.write(Data((answer + "\n").utf8))
+        try input.fileHandleForWriting.close()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return (String(decoding: data, as: UTF8.self), (try? String(contentsOfFile: log, encoding: .utf8)) ?? "")
+    }
+
+    @Test func installedToolStartsDirectly() throws {
+        let r = try run(answer: "", toolInstalled: true)
+        #expect(r.output.contains("FAKETOOL-STARTED"))
+        #expect(r.npmCalls.isEmpty)
+    }
+
+    @Test func missingToolIsNotInstalledWithoutConsent() throws {
+        for answer in ["h", "n", ""] {
+            let r = try run(answer: answer, toolInstalled: false)
+            #expect(r.npmCalls.isEmpty)
+            #expect(!r.output.contains("FAKETOOL-STARTED"))
+            #expect(r.output.contains("npm install -g @fake/tool"))   // komut gösterilir
+        }
+    }
+
+    @Test func consentInstallsThenStartsTool() throws {
+        for answer in ["e", "y", "Evet"] {
+            let r = try run(answer: answer, toolInstalled: false)
+            #expect(r.npmCalls.trimmingCharacters(in: .whitespacesAndNewlines) == "install -g @fake/tool")
+            #expect(r.output.contains("FAKETOOL-STARTED"))
+        }
+    }
+
+    @Test func withoutNodeItExplainsInsteadOfInstalling() throws {
+        let r = try run(answer: "e", toolInstalled: false, npmAvailable: false)
+        #expect(r.output.contains("nodejs.org"))
+        #expect(!r.output.contains("FAKETOOL-STARTED"))
     }
 }
