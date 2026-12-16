@@ -60,7 +60,7 @@ enum WindowStarter {
             let data = (try? out.fileHandleForReading.readToEnd()) ?? nil
             let tail = String(data: data ?? Data(), encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines).suffix(160) ?? ""
-            throw Failure(message: status == 127 ? "claude komutu bulunamadı." : "claude hata verdi (\(status)). \(tail)")
+            throw Failure(message: status == 127 ? L("claude komutu bulunamadı.", "claude command not found.", es: "No se encontró el comando claude.", fr: "Commande claude introuvable.", de: "Befehl „claude“ nicht gefunden.", zh: "找不到 claude 命令。") : L("claude hata verdi (\(status)). \(tail)", "claude failed (\(status)). \(tail)", es: "claude ha fallado (\(status)). \(tail)", fr: "claude a échoué (\(status)). \(tail)", de: "claude ist fehlgeschlagen (\(status)). \(tail)", zh: "claude 执行失败 (\(status))。\(tail)"))
         }
     }
 }

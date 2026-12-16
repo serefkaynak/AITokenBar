@@ -4,6 +4,7 @@ import ServiceManagement
 struct SettingsView: View {
     @EnvironmentObject var store: UsageStore
     @AppStorage("refreshMinutes") private var refreshMinutes = 5
+    @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @AppStorage(PlanLimits.enabledKey) private var planEnabled = true
     @AppStorage(Updater.autoKey) private var autoUpdate = false
     @ObservedObject private var updater = Updater.shared
@@ -13,16 +14,23 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Genel") {
-                Picker("Yenileme aralığı", selection: $refreshMinutes) {
-                    Text("1 dakika").tag(1)
-                    Text("5 dakika").tag(5)
-                    Text("15 dakika").tag(15)
-                    Text("30 dakika").tag(30)
+            Section(L("Genel", "General", es: "General", fr: "Général", de: "Allgemein", zh: "通用")) {
+                Picker(L("Dil", "Language", es: "Idioma", fr: "Langue", de: "Sprache", zh: "语言"), selection: $language) {
+                    Text(L("Sistem", "System", es: "Sistema", fr: "Système", de: "System", zh: "跟随系统")).tag(AppLanguage.system.rawValue)
+                    ForEach(AppLanguage.allCases.filter { $0 != .system }) { lang in
+                        Text(lang.nativeName).tag(lang.rawValue)
+                    }
+                }
+
+                Picker(L("Yenileme aralığı", "Refresh interval", es: "Intervalo de actualización", fr: "Intervalle d'actualisation", de: "Aktualisierungsintervall", zh: "刷新间隔"), selection: $refreshMinutes) {
+                    Text(L("1 dakika", "1 minute", es: "1 minuto", fr: "1 minute", de: "1 Minute", zh: "1 分钟")).tag(1)
+                    Text(L("5 dakika", "5 minutes", es: "5 minutos", fr: "5 minutes", de: "5 Minuten", zh: "5 分钟")).tag(5)
+                    Text(L("15 dakika", "15 minutes", es: "15 minutos", fr: "15 minutes", de: "15 Minuten", zh: "15 分钟")).tag(15)
+                    Text(L("30 dakika", "30 minutes", es: "30 minutos", fr: "30 minutes", de: "30 Minuten", zh: "30 分钟")).tag(30)
                 }
                 .onChange(of: refreshMinutes) { _, _ in store.scheduleTimer() }
 
-                Toggle("Girişte otomatik başlat", isOn: $launchAtLogin)
+                Toggle(L("Girişte otomatik başlat", "Launch at login", es: "Abrir al iniciar sesión", fr: "Ouvrir à la connexion", de: "Bei der Anmeldung öffnen", zh: "登录时启动"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, on in
                         do {
                             if on { try SMAppService.mainApp.register() }
@@ -33,26 +41,27 @@ struct SettingsView: View {
                     }
             }
 
-            Section("Güncelleme") {
-                Toggle("Güncellemeleri otomatik yükle", isOn: $autoUpdate)
+            Section(L("Güncelleme", "Updates", es: "Actualizaciones", fr: "Mises à jour", de: "Updates", zh: "更新")) {
+                Toggle(L("Güncellemeleri otomatik yükle", "Install updates automatically", es: "Instalar actualizaciones automáticamente", fr: "Installer les mises à jour automatiquement", de: "Updates automatisch installieren", zh: "自动安装更新"), isOn: $autoUpdate)
                     .onChange(of: autoUpdate) { _, on in if on { Task { await updater.check() } } }
                 HStack {
                     if let v = updater.available {
-                        Button("Güncelle (\(v))") { Task { await updater.install() } }
+                        Button(L("Güncelle (\(v))", "Update (\(v))", es: "Actualizar (\(v))", fr: "Mettre à jour (\(v))", de: "Aktualisieren (\(v))", zh: "更新 (\(v))")) { Task { await updater.install() } }
                             .disabled(updater.isWorking)
                     } else {
-                        Button("Şimdi denetle") { Task { await updater.check(manual: true) } }
+                        Button(L("Şimdi denetle", "Check now", es: "Comprobar ahora", fr: "Vérifier maintenant", de: "Jetzt prüfen", zh: "立即检查")) { Task { await updater.check(manual: true) } }
                             .disabled(updater.isWorking)
                     }
-                    Text(updater.status ?? "Sürüm \(updater.current)")
+                    Text(updater.status ?? L("Sürüm \(updater.current)", "Version \(updater.current)", es: "Versión \(updater.current)", fr: "Version \(updater.current)", de: "Version \(updater.current)", zh: "版本 \(updater.current)"))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
             }
 
-            Section("Claude plan limitleri") {
-                Toggle("Etkin", isOn: $planEnabled)
+            Section(L("Claude plan limitleri", "Claude plan limits", es: "Límites del plan de Claude", fr: "Limites du forfait Claude", de: "Limits des Claude-Plans", zh: "Claude 套餐限额")) {
+                Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $planEnabled)
                     .onChange(of: planEnabled) { _, _ in Task { await store.refresh() } }
-                Text("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur (macOS izin ister) ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.")
+                Text(L("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur (macOS izin ister) ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
+                       "The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read (macOS asks for permission) and sent only to api.anthropic.com. Unofficial endpoint, may break.", es: "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero (macOS pide permiso) y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.", fr: "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue (macOS demande l'autorisation) et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen (macOS fragt nach Erlaubnis) und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话（macOS 会请求许可），并且只发送到 api.anthropic.com。非官方接口，可能失效。"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -61,13 +70,13 @@ struct SettingsView: View {
                 }
             }
 
-            Section("5 saatlik pencereyi otomatik başlat") {
-                Toggle("Süre dolunca yeni pencereyi başlat", isOn: $autoStart)
+            Section(L("5 saatlik pencereyi otomatik başlat", "Auto-start the 5-hour window", es: "Iniciar automáticamente la ventana de 5 horas", fr: "Démarrer automatiquement la fenêtre de 5 heures", de: "5-Stunden-Fenster automatisch starten", zh: "自动开始 5 小时窗口")) {
+                Toggle(L("Süre dolunca yeni pencereyi başlat", "Start a new window when the time runs out", es: "Iniciar una nueva ventana cuando se acabe el tiempo", fr: "Démarrer une nouvelle fenêtre à la fin du délai", de: "Neues Fenster starten, wenn die Zeit abgelaufen ist", zh: "时间用完后开始新窗口"), isOn: $autoStart)
                     .onChange(of: autoStart) { _, _ in store.scheduleAutoStart() }
                     .disabled(!planEnabled)
-                TextField("Gönderilecek mesaj", text: $autoStartMessage)
+                TextField(L("Gönderilecek mesaj", "Message to send", es: "Mensaje que se enviará", fr: "Message à envoyer", de: "Zu sendende Nachricht", zh: "要发送的消息"), text: $autoStartMessage)
                 HStack {
-                    Button(store.isStartingWindow ? "Gönderiliyor…" : "Şimdi gönder") {
+                    Button(store.isStartingWindow ? L("Gönderiliyor…", "Sending…", es: "Enviando…", fr: "Envoi…", de: "Wird gesendet…", zh: "正在发送…") : L("Şimdi gönder", "Send now", es: "Enviar ahora", fr: "Envoyer maintenant", de: "Jetzt senden", zh: "立即发送")) {
                         Task { await store.startWindow() }
                     }
                     .disabled(store.isStartingWindow)
@@ -75,7 +84,8 @@ struct SettingsView: View {
                         Text(status).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
-                Text("5 saatlik süre dolduğunda Claude Code'a (claude -p, Haiku modeli) bu kısa mesaj gönderilir; böylece yeni 5 saat hemen saymaya başlar. Her mesaj limitinden çok az bir pay harcar. Mac uyurken gönderilemez; uyanınca gönderilir. Plan limitleri açık olmalı.")
+                Text(L("5 saatlik süre dolduğunda Claude Code'a (claude -p, Haiku modeli) bu kısa mesaj gönderilir; böylece yeni 5 saat hemen saymaya başlar. Her mesaj limitinden çok az bir pay harcar. Mac uyurken gönderilemez; uyanınca gönderilir. Plan limitleri açık olmalı.",
+                       "When the 5-hour window ends, this short message is sent to Claude Code (claude -p, Haiku model) so the next 5 hours start counting right away. Each message uses a tiny share of your limit. It cannot be sent while the Mac is asleep; it is sent on wake. Plan limits must be enabled.", es: "Cuando termina la ventana de 5 horas, se envía este mensaje breve a Claude Code (claude -p, modelo Haiku) para que las siguientes 5 horas empiecen a contar enseguida. Cada mensaje consume una parte mínima de tu límite. No se puede enviar con el Mac en reposo; se envía al reactivarse. Los límites del plan deben estar activados.", fr: "À la fin de la fenêtre de 5 heures, ce court message est envoyé à Claude Code (claude -p, modèle Haiku) afin que les 5 heures suivantes commencent à compter aussitôt. Chaque message consomme une part infime de votre limite. Il ne peut pas être envoyé pendant la veille du Mac ; il l'est au réveil. Les limites du forfait doivent être activées.", de: "Wenn das 5-Stunden-Fenster endet, wird diese kurze Nachricht an Claude Code gesendet (claude -p, Haiku-Modell), damit die nächsten 5 Stunden sofort zu laufen beginnen. Jede Nachricht verbraucht einen winzigen Teil deines Limits. Im Ruhezustand des Mac kann nicht gesendet werden; das geschieht beim Aufwachen. Die Plan-Limits müssen aktiviert sein.", zh: "5 小时窗口结束时，会向 Claude Code（claude -p，Haiku 模型）发送这条简短消息，让下一个 5 小时立即开始计时。每条消息只占用极少的限额。Mac 睡眠时无法发送，唤醒后会发送。必须启用套餐限额。"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -86,7 +96,13 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .id(language)
         .frame(width: 460, height: 620)
+        .onChange(of: language) { _, _ in
+            SettingsWindowController.shared.retitle()
+            updater.languageChanged()
+            store.languageChanged()
+        }
     }
 }
 
@@ -104,20 +120,20 @@ struct ProviderSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Etkin", isOn: $enabled)
+            Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $enabled)
                 .onChange(of: enabled) { _, _ in Task { await store.refresh() } }
 
             if id.needsSecret {
                 SecureField(id.secretLabel, text: $secret)
                     .onChange(of: secret) { _, _ in saved = false }
                 HStack {
-                    Button("Kaydet") {
+                    Button(L("Kaydet", "Save", es: "Guardar", fr: "Enregistrer", de: "Sichern", zh: "保存")) {
                         Keychain.set(secret.trimmingCharacters(in: .whitespacesAndNewlines), for: id.rawValue)
                         saved = true
                         Task { await store.refresh() }
                     }
                     if saved {
-                        Text("Kaydedildi").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Kaydedildi", "Saved", es: "Guardado", fr: "Enregistré", de: "Gesichert", zh: "已保存")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }

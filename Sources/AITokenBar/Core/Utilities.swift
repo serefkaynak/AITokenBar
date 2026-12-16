@@ -59,7 +59,7 @@ enum HTTP {
         req.timeoutInterval = 30
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         let (data, resp) = try await URLSession.shared.data(for: req)
-        guard let http = resp as? HTTPURLResponse else { throw ProviderError.parse("HTTP yanıtı yok") }
+        guard let http = resp as? HTTPURLResponse else { throw ProviderError.parse(L("HTTP yanıtı yok", "no HTTP response", es: "sin respuesta HTTP", fr: "pas de réponse HTTP", de: "keine HTTP-Antwort", zh: "没有 HTTP 响应")) }
         guard (200..<300).contains(http.statusCode) else {
             throw ProviderError.http(http.statusCode, String(data: data.prefix(300), encoding: .utf8) ?? "")
         }

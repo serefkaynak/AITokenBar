@@ -24,7 +24,7 @@ enum PlanLimits {
 
     static func fetch() async throws -> PlanUsage {
         guard let token = accessToken() else {
-            throw ProviderError.notFound("Claude Code oturumu okunamadı. Keychain izni ver ya da Claude Code'da giriş yap.")
+            throw ProviderError.notFound(L("Claude Code oturumu okunamadı. Keychain izni ver ya da Claude Code'da giriş yap.", "Could not read the Claude Code session. Allow Keychain access or sign in to Claude Code.", es: "No se pudo leer la sesión de Claude Code. Permite el acceso al llavero o inicia sesión en Claude Code.", fr: "Impossible de lire la session Claude Code. Autorisez l'accès au trousseau ou connectez-vous à Claude Code.", de: "Claude-Code-Sitzung konnte nicht gelesen werden. Schlüsselbundzugriff erlauben oder bei Claude Code anmelden.", zh: "无法读取 Claude Code 会话。请允许访问钥匙串，或登录 Claude Code。"))
         }
         let data: Data
         do {
@@ -34,11 +34,11 @@ enum PlanLimits {
                 "Accept": "application/json",
             ])
         } catch ProviderError.http(401, _) {
-            throw ProviderError.notFound("Oturum süresi dolmuş. Claude Code'u bir kez çalıştır, sonra yenile.")
+            throw ProviderError.notFound(L("Oturum süresi dolmuş. Claude Code'u bir kez çalıştır, sonra yenile.", "The session has expired. Run Claude Code once, then refresh.", es: "La sesión ha caducado. Ejecuta Claude Code una vez y luego actualiza.", fr: "La session a expiré. Lancez Claude Code une fois, puis actualisez.", de: "Die Sitzung ist abgelaufen. Claude Code einmal starten, dann aktualisieren.", zh: "会话已过期。请运行一次 Claude Code，然后刷新。"))
         }
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               root["five_hour"] != nil || root["seven_day"] != nil else {
-            throw ProviderError.parse("limit verisi beklenen biçimde değil")
+            throw ProviderError.parse(L("limit verisi beklenen biçimde değil", "limit data is not in the expected format", es: "los datos de límite no tienen el formato esperado", fr: "les données de limite n'ont pas le format attendu", de: "Limitdaten haben nicht das erwartete Format", zh: "限额数据格式不符合预期"))
         }
         // Etkin pencere yokken alan null gelebilir: %0, bitiş saati yok.
         let idle = PlanUsage.Window(fraction: 0, resetsAt: nil)
