@@ -812,6 +812,15 @@ func liveSendToGivenTTY() throws {
         #expect(Projection.pace(resetsAt: now.addingTimeInterval(60), length: nil, now: now) == nil)
     }
 
+    @Test func popoverAndMenuBarAgreeOnRemainingTime() {
+        // Aynı "şimdi" ile ikisi de aynı dakikayı göstermeli: 3 sa 7 dk ↔ 3:07.
+        let now = Date(timeIntervalSince1970: 1_000_000), reset = now.addingTimeInterval(3 * 3600 + 7 * 60 + 40)
+        #expect(Pct.compactRemaining(until: reset, now: now) == "3:07")
+        #expect(Pct.remaining(until: reset, now: now) == Pct.span(minutes: 187))
+        #expect(Pct.remaining(until: reset, now: now.addingTimeInterval(11 * 60)) == Pct.span(minutes: 176))
+        #expect(Pct.remaining(until: now.addingTimeInterval(-5), now: now) == nil)
+    }
+
     @Test func compactRemainingTime() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         #expect(Pct.compact(minutes: 134) == "2:14")

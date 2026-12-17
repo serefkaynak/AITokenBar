@@ -34,9 +34,9 @@ enum Pct {
         return mins > 0 ? compact(minutes: mins) : nil
     }
 
-    static func remaining(until date: Date?) -> String? {
+    static func remaining(until date: Date?, now: Date = Date()) -> String? {
         guard let date else { return nil }
-        let mins = Int(date.timeIntervalSinceNow / 60)
+        let mins = Int(date.timeIntervalSince(now) / 60)
         return mins > 0 ? span(minutes: mins) : nil
     }
 
@@ -47,8 +47,8 @@ enum Pct {
     }
 
     /// "2 sa 14 dk sonra sıfırlanır"
-    static func resetText(until date: Date?) -> String? {
-        remaining(until: date).map { left in L("\(left) sonra sıfırlanır", "resets in \(left)", es: "se reinicia en \(left)", fr: "réinit. dans \(left)", de: "Reset in \(left)", zh: "\(left)后重置") }
+    static func resetText(until date: Date?, now: Date = Date()) -> String? {
+        remaining(until: date, now: now).map { left in L("\(left) sonra sıfırlanır", "resets in \(left)", es: "se reinicia en \(left)", fr: "réinit. dans \(left)", de: "Reset in \(left)", zh: "\(left)后重置") }
     }
 }
 
@@ -249,6 +249,10 @@ struct MenuContentView: View {
     @AppStorage(Ring.paceKey) private var showPace = false
     /// Açılır pencere ekranda mı? Halkalar yalnızca o zaman hareket eder.
     @State private var visible = false
+    /// Açılır pencerenin "şimdi"si: pencere her açıldığında ve açıkken yarım dakikada bir yenilenir ki
+    /// kalan süreler, tempo işareti ve tükenme tahmini menü çubuğuyla aynı anı göstersin.
+    @State private var now = Date()
+    private static let clock = Timer.publish(every: 30, tolerance: 5, on: .main, in: .common).autoconnect()
     @ObservedObject private var updater = Updater.shared
 
     var body: some View {
@@ -281,6 +285,8 @@ struct MenuContentView: View {
         .padding(24)
         .frame(width: 280)
         .id(language)
+        .onChange(of: visible) { _, shown in if shown { now = Date() } }
+        .onReceive(Self.clock) { _ in if visible { now = Date() } }
     }
 
     // MARK: Limitler
@@ -312,7 +318,7 @@ struct MenuContentView: View {
                         let second = group.windows.dropFirst().first?.window.fraction
                         let width = Ring.lineWidth * scale
                         // Tempo işareti (Ayarlar'dan açılır): pencerenin geçen kısmı. Yay işaretin ilerisindeyse hızlı tüketiliyor.
-                        let paces = showPace ? group.windows.prefix(2).map { Projection.pace(resetsAt: $0.window.resetsAt, length: $0.length) } : []
+                        let paces = showPace ? group.windows.prefix(2).map { Projection.pace(resetsAt: $0.window.resetsAt, length: $0.length, now: now) } : []
                         let firstPace = paces.first ?? nil, secondPace = paces.dropFirst().first ?? nil
                         ZStack {
                             Ring(fraction: second ?? first, width: width, pace: second == nil ? firstPace : secondPace, animated: visible)
@@ -338,11 +344,11 @@ struct MenuContentView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if named { groupName(group.name) }
                     if group.windows.isEmpty {
-                        LimitRow(title: PlanUsage.windowTitle(minutes: 300), window: nil)
-                        LimitRow(title: PlanUsage.windowTitle(minutes: 10080), window: nil)
+                        LimitRow(title: PlanUsage.windowTitle(minutes: 300), window: nil, now: now)
+                        LimitRow(title: PlanUsage.windowTitle(minutes: 10080), window: nil, now: now)
                     }
                     ForEach(Array(group.windows.enumerated()), id: \.element.id) { index, item in
-                        LimitRow(title: item.name, window: item.window, length: item.length, compact: index >= 2)
+                        LimitRow(title: item.name, window: item.window, length: item.length, compact: index >= 2, now: now)
                     }
                 }
                 .padding(.top, 24)
@@ -522,6 +528,8 @@ struct LimitRow: View {
     var length: TimeInterval? = nil
     /// Modele özel limitler için küçük satır.
     var compact = false
+    /// Sürelerin hesaplandığı an; değişince satır yeniden çizilir.
+    var now = Date()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -534,7 +542,7 @@ struct LimitRow: View {
                     .frame(width: 54, alignment: .leading)
                 value
                 Spacer()
-                if let reset = Pct.resetText(until: window?.resetsAt) {
+                if let reset = Pct.resetText(until: window?.resetsAt, now: now) {
                     Text(reset)
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
@@ -558,7 +566,7 @@ struct LimitRow: View {
     /// Şimdiki hızla limit sıfırlanmadan tükenecekse, tükeneceği an.
     private var pace: String? {
         guard let length, let window,
-              let full = Projection.exhaustion(fraction: window.fraction, resetsAt: window.resetsAt, length: length) else { return nil }
+              let full = Projection.exhaustion(fraction: window.fraction, resetsAt: window.resetsAt, length: length, now: now) else { return nil }
         let locale = AppLanguage.current.locale
         let t = Calendar.current.isDateInToday(full)
             ? full.formatted(.dateTime.hour().minute().locale(locale))
