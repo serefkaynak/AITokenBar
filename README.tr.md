@@ -27,7 +27,7 @@ brew install --cask aitokenbar
 <p align="center"><img src="Support/screenshots/history-en.png" width="460" alt="Geçmiş penceresi: günlük kullanım, kaynak, model ve proje dökümü"></p>
 <p align="center"><sub>Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte; altta Ayarlar. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
 
-**Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · OpenCode · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 ## Gereksinimler
 - macOS 14 (Sonoma) veya üstü
@@ -54,7 +54,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **ChatGPT plan limitleri**: Codex CLI'ı ChatGPT hesabınla kullanıyorsan ChatGPT limitlerin (5 saat, hafta ya da planına göre ay) kendi satırında görünür; "ChatGPT (plan limitleri)" kaynağı açıksa canlı sorulur, kapalıysa son Codex oturumunun kaydından okunur.
 - **Üstte gösterilecek kaynağı sen seçersin**: Ayarlar'da her limit kaynağının (Claude, ChatGPT, Copilot) altında "Açılır pencerede en üstte göster" anahtarı var. Seçili kaynaklar halkalarıyla en üstte durur, seçili olmayanların limiti aşağıdaki kaynak listesinde kendi satırında kalır; menü çubuğundaki halkalar üstteki ilk kaynağı gösterir. Varsayılan: Claude.
 - **Sorunu tek tıkla çöz**: bir kaynak veri veremiyorsa hatanın yanında turuncu ünlem düğmesi çıkar. Komut satırı araçlarında (Claude Code, Codex, Gemini CLI, Qwen Code) aracı Terminal'de açar; kurulu değilse kurulum komutunu gösterip sorar, yalnızca onay verirsen kurar ve ardından aracı açar. Cursor'da uygulamayı, API anahtarı isteyenlerde anahtar sayfasını açar. Ardından o kaynak veri verene kadar (en çok 15 dakika) yarım dakikada bir kendiliğinden yeniden denenir.
-- **Geçmiş penceresi** (açılır pencerede "Geçmiş"): 7 ya da 30 günlük günlük kullanım grafiği (token ya da tahmini maliyet), kaynak / model / proje dökümü ve limitlerin son 7 gündeki seyri: kaç kez %95'i geçtin, en yoğun saatin hangisi.
+- **Geçmiş penceresi** (açılır pencerede "Geçmiş"): 7, 30, 90 günlük ya da 1 yıllık günlük kullanım grafiği (token ya da tahmini maliyet), kaynak / model / proje dökümü ve limitlerin son 7 gündeki seyri: kaç kez %95'i geçtin, en yoğun saatin hangisi.
 - **Tahmini maliyet, bütün kaynaklarda**: kaynak maliyet bildirmiyorsa model fiyatından hesaplanır. Güncel fiyatlar herkese açık bir listeden (GitHub'daki LiteLLM fiyat dosyası) birkaç günde bir indirilir; Ayarlar'dan kapatılabilir. Abonelikle kullanımda bu gerçek fatura değil, API karşılığıdır. Qwen Code yerel bir sunucuya bağlıysa maliyet 0 sayılır.
 - **Bildirimler bütün limitler için**: Claude'un yanında ChatGPT ve Copilot limitleri de %80 / %95'te ve sıfırlanınca bildirir; DeepSeek ve OpenRouter bakiyesi seçtiğin tutarın altına inince uyarır.
 - **Bütçe** (Ayarlar → Bildirimler ve bütçe): günlük ve aylık dolar sınırı. Açılır pencerede ne kadarının harcandığı görünür, %80 ve %100'de bildirim gelir, Geçmiş'teki maliyet grafiğinde günlük bütçe çizgisi çıkar. Tahmini maliyetle kıyaslanır.
@@ -66,6 +66,10 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **Menü çubuğu içeriği** (Ayarlar → Genel): iki limit (varsayılan), yalnızca ilki, yalnızca ikincisi ya da yalnızca halkalar. Veri eskiyse (üç yenileme kaçmışsa, en az 15 dakika) sayılar soluk çizilir; Mac uykudan uyanınca uygulama hemen yeniler.
 - **Ek kullanım**: Claude hesabında ek kullanım açıksa yüzdesi limitlerin altında küçük bir satır olarak görünür.
 - **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
+- **30 günden uzun geçmiş:** Claude Code oturum dosyalarını varsayılan olarak 30 gün sonra siler; yalnızca o dosyaları okuyan bir uygulama daha fazlasını gösteremez. AI Token Bar günlük toplamları (gün, kaynak, model, proje adı ve token sayıları; mesaj içeriği yok) `~/Library/Application Support/AITokenBar/usage-history.json` dosyasında 400 gün saklar. 90 günlük ve 1 yıllık görünümler bu sürümü kurduğun günden itibaren dolar.
+- **Durum satırı köprüsü** (Ayarlar → Kaynaklar, varsayılan kapalı): Claude limitlerini almanın, Keychain'e ve oturum belirtecine dokunmayan ve ağ isteği yapmayan ikinci yolu. Claude Code her yanıttan sonra 5 saatlik ve haftalık yüzdeyi [durum satırı](https://code.claude.com/docs/en/statusline) komutuna verir; köprü kuruluyken o komut bu uygulamadır: sayıları kaydeder ve değiştikleri anda gösterir. Kendi durum satırın varsa aynen çalışmaya devam eder; limitler istenirse sonuna eklenir ("5 Saat %42 · Hafta %63"). "Köprüyü kaldır" `settings.json` girdini geri koyar.
+- **Yinelenmeyen Keychain uyarısı** (Ayarlar → Kaynaklar → "Oturumu Claude Code'un kendi aracıyla oku", varsayılan kapalı): Claude Code oturumunu her yenilediğinde Keychain kaydını yeniden yazar; bu, başka uygulamalara verdiğin "Her Zaman İzin Ver" iznini siler ve macOS penceresi birkaç saatte bir yeniden çıkar. Seçenek açıkken kayıt, Claude Code'un da kullandığı macOS `security` aracıyla okunur ve pencere çıkmaz.
+- **Plan karşılığı** (Ayarlar → Bildirimler ve bütçe → "Claude plan ücreti"): aylık ödediğin tutarı gir; açılır pencere bu ayki Claude Code kullanımının API fiyatıyla karşılığını ve plan ücretinin kaç katı olduğunu gösterir. "≈" ile başlayan tutarların üstünde durunca tahminin ne anlama geldiği yazar.
 - **Güncel model**: açılır pencerede her kaynağın adının yanında o kaynakta şu an kullandığın model yazar (son 24 saatin en yeni kaydı).
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.
 - **Bildirimler** (Ayarlar, varsayılan açık): 5 saatlik ya da haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca macOS bildirimi gelir. Ayarlar'da deneme bildirimi düğmesi var.
@@ -79,6 +83,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 | Kaynak | Veri | Kimlik |
 |---|---|---|
 | Claude plan limitleri | `GET api.anthropic.com/api/oauth/usage` (resmi değil) | Claude Code'un Keychain'deki oturumu; macOS ilk okumada izin ister |
+| Claude plan limitleri (durum satırı köprüsü) | Claude Code'un durum satırı komutuna verdiği JSON'daki `rate_limits` (belgeli); 5 saatlik ve haftalık limit | Yok |
 | Claude Code | `~/.claude/projects/**/*.jsonl` (+ `~/.config/claude/projects`, `CLAUDE_CONFIG_DIR`) | Yok |
 | Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); yalnızca token, maliyet yok | Yok |
 | ChatGPT (plan limitleri) | `GET chatgpt.com/backend-api/wham/usage` (resmi değil); 5 saatlik ve haftalık limit | Codex CLI'ın `~/.codex/auth.json` oturumu |
@@ -88,6 +93,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 | Model fiyatları | `raw.githubusercontent.com/BerriAI/litellm/…/model_prices_and_context_window.json`; yalnızca dosya indirilir | Yok |
 | Gemini CLI | `~/.gemini/tmp/<proje>/chats/` altındaki oturum günlükleri (alt ajanlar dahil); yalnızca token | Yok |
 | Qwen Code | `~/.qwen/projects/<proje>/chats/*.jsonl`; yalnızca token | Yok |
+| OpenCode | `~/.local/share/opencode/opencode.db` (`XDG_DATA_HOME`), salt okunur açılır; token ve OpenCode'un hesapladığı maliyet | Yok |
 | DeepSeek | `GET api.deepseek.com/user/balance`; yalnızca hesap bakiyesi (DeepSeek token kullanımını sorgulatmıyor) | API anahtarı |
 | Servis durumu | `status.claude.com` ve `status.openai.com` (`/api/v2/status.json`) | Yok |
 | Anthropic | `GET /v1/organizations/usage_report/messages` | Admin key (`sk-ant-admin…`) |
@@ -98,6 +104,11 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **Sohbet uygulamalarının kullanımı okunamaz.** chatgpt.com, gemini.google.com, chat.deepseek.com ve chat.qwen.ai kullanım verisini dışarıya açmıyor; uygulama bu servisleri yalnızca komut satırı araçlarının (Codex CLI, Gemini CLI, Qwen Code) yerel kayıtlarından ve API'lerinden görebilir. Antigravity kullanımı da okunamıyor.
 - **Copilot canlı limiti geçerli bir oturumla denenmedi**; yanıt biçimi belgelenen alanlara göre yazıldı. ChatGPT ve Copilot varsayılan kapalıdır: Ayarlar'dan açılmadıkça bu oturum dosyaları okunmaz.
 - **Gemini CLI okuyucusu, Gemini CLI 0.74'ün kaynak koduna göre yazıldı** (oturum günlüğü, yama ve yeniden yazma kayıtları, alt ajan dosyaları). Gerçek bir Gemini oturumunun dosyasıyla henüz denenmedi.
+- **Durum satırı köprüsü yalnızca Claude Code kullanılırken güncellenir.** claude.ai, masaüstü uygulaması ya da başka bir bilgisayardaki kullanım, Claude Code'a yazdığın bir sonraki mesajla görünür. Modele özel haftalık limitler, ek kullanım ve 5 saatlik pencereyi otomatik başlatma köprüden gelmez; bunlar için limit kaynağını yeniden "Oturumla sorgula" yap. Köprü `~/.claude/settings.json` içindeki `statusLine` girdisini değiştirir (ilk değişiklikten önce yedek alınır); uygulamayı silmeden önce Ayarlar'dan köprüyü kaldır, yoksa Claude Code artık var olmayan bir komutu çağırmaya devam eder. Belgelenen biçimde örnek girdiyle denendi; canlı bir Claude Code oturumunda henüz denenmedi.
+- **"Oturumu Claude Code'un kendi aracıyla oku" macOS izin penceresini atlar**, çünkü `security` aracının o kaydı okuma izni zaten vardır. Kararı sen ver diye varsayılan kapalıdır; belirteç eskisi gibi kullanılır (yalnızca `api.anthropic.com`'a gönderilir, hiçbir yere yazılmaz).
+- **Anthropic'in koşulları, üçüncü taraf araçların Claude abonelik oturumlarıyla yapabileceklerini kısıtlıyor.** Varsayılan limit kaynağı Claude Code'un oturum belirtecini Mac'inde okur ve yalnızca kendi kullanım sayılarını Anthropic'e sormak için kullanır. Hiçbir aracın o belirtece dokunmasını istemiyorsan durum satırı köprüsünü kullan.
+- **Uzun oturumlar artımlı okunur:** bir Claude Code kaydı büyüdüğünde yalnızca eklenen satırlar işlenir (100 MB'lık bir kaydı tek satır eklendikten sonra yeniden okumak yaklaşık bir saniyeden bir milisaniyeye indi).
+- **OpenCode okuyucusu OpenCode 1.18'in veritabanıyla denendi.** JSON dosyası tutan eski sürümler okunmaz.
 - **Plan limiti en fazla 3 dakikada bir sorulur.** Uç nokta sık sorulunca 429 (hız sınırı) döndürebiliyor; o durumda bekleme 5 dakikadan başlayıp 1 saate kadar katlanır, son başarılı değer ekranda kalır ve kaç dakika önceye ait olduğu yazılır. "Yenile" düğmesi 3 dakikayı beklemez ama hız sınırı beklemesini aşamaz.
 - **Maliyet tahminidir** — indirilen fiyat listesinden, o yoksa `Core/Pricing.swift` içindeki yerleşik tablodan hesaplanır.
 - Anthropic Admin API sadece organizasyon hesaplarında var; Anthropic tarafı maliyet değil token gösterir.

@@ -7,7 +7,20 @@ actor ClaudeCodeProvider: UsageProvider {
 
     private typealias FileKey = LogScan.FileKey
     private struct Entry { let dedupKey: String?; let record: UsageRecord }
-    private var cache: [String: (key: FileKey, entries: [Entry])] = [:]
+    /// Dosya başına: okunan kayıtlar ve okumanın kaldığı yer (dosya büyüyünce yalnızca eklenen kısım okunur).
+    private struct Cached {
+        var key: FileKey
+        var entries: [Entry]
+        var tail: JSONLTail.State
+        var project: String?
+    }
+    private var cache: [String: Cached] = [:]
+    /// Son `fetch` çağrısında dosyalardan gerçekten okunan bayt sayısı.
+    private(set) var lastBytesRead = 0
+    /// Testler ve ölçümler için: verilirse yalnızca bu klasörler okunur.
+    private let fixedRoots: [URL]?
+
+    init(roots: [URL]? = nil) { fixedRoots = roots }
 
     private struct Line: Decodable {
         let timestamp: String?
@@ -45,7 +58,7 @@ actor ClaudeCodeProvider: UsageProvider {
     }
 
     func fetch(since: Date, secret: String?) async throws -> [UsageRecord] {
-        let roots = Self.roots()
+        let roots = fixedRoots ?? Self.roots()
         guard !roots.isEmpty else {
             throw ProviderError.notFound(L("~/.claude/projects bulunamadı. Claude Code kurulu mu?", "~/.claude/projects not found. Is Claude Code installed?", es: "No se encontró ~/.claude/projects. ¿Está instalado Claude Code?", fr: "~/.claude/projects introuvable. Claude Code est-il installé ?", de: "~/.claude/projects nicht gefunden. Ist Claude Code installiert?", zh: "找不到 ~/.claude/projects。是否已安装 Claude Code？"))
         }
@@ -53,16 +66,24 @@ actor ClaudeCodeProvider: UsageProvider {
         var seen = Set<String>()
         var alive = Set<String>()
         var out: [UsageRecord] = []
+        var bytes = 0
 
         for root in roots {
             for (url, key) in LogScan.jsonlFiles(in: root, modifiedSince: since) {
                 alive.insert(url.path)
                 let entries: [Entry]
-                if let cached = cache[url.path], cached.key == key {
-                    entries = cached.entries
+                let old = cache[url.path]
+                if let old, old.key == key {
+                    entries = old.entries
+                } else if let read = JSONLTail.read(url, after: old?.tail) {
+                    // Dosya yalnızca büyüdüyse eklenen satırlar eskilerin sonuna eklenir.
+                    var project = read.incremental ? old?.project : nil
+                    let fresh = Self.parse(read.chunk, project: &project)
+                    entries = read.incremental ? (old?.entries ?? []) + fresh : fresh
+                    cache[url.path] = Cached(key: key, entries: entries, tail: read.state, project: project)
+                    bytes += read.chunk.count
                 } else {
-                    entries = Self.parse(url)
-                    cache[url.path] = (key, entries)
+                    entries = old?.entries ?? []   // şu an okunamadı: eldeki kalsın
                 }
                 for e in entries where e.record.date >= since {
                     if let k = e.dedupKey, !seen.insert(k).inserted { continue }
@@ -71,15 +92,17 @@ actor ClaudeCodeProvider: UsageProvider {
             }
         }
         cache = cache.filter { alive.contains($0.key) }
+        lastBytesRead = bytes
+        // İlk açılış gibi büyük okumalar geride çok boş bellek bırakır; sisteme geri ver.
+        if bytes > 8 << 20 { Memory.releaseUnused() }
         return out
     }
 
-    private static func parse(_ url: URL) -> [Entry] {
-        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return [] }
+    /// Satırları çözer. `project`: dosyada en son görülen çalışma klasörü; artımlı okumada kaldığı yerden sürer.
+    private static func parse(_ data: Data, project: inout String?) -> [Entry] {
         let decoder = JSONDecoder()
         let marker = Data("\"usage\"".utf8)
         var out: [Entry] = []
-        var project: String?
 
         for line in data.split(separator: 0x0A) {
             guard line.range(of: marker) != nil,

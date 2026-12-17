@@ -30,6 +30,7 @@ final class UsageStore: ObservableObject {
         .copilot: CopilotProvider(),
         .gemini: GeminiProvider(),
         .qwen: QwenProvider(),
+        .opencode: OpenCodeProvider(),
         .deepseek: DeepSeekProvider(),
         .openrouter: OpenRouterProvider(),
         .ollama: OllamaProvider(),
@@ -40,6 +41,10 @@ final class UsageStore: ObservableObject {
             "refreshMinutes": 5,
             AppLanguage.key: AppLanguage.en.rawValue,   // ilk kurulumda İngilizce; Ayarlar'dan değiştirilir
             PlanLimits.enabledKey: true,
+            PlanLimits.securityToolKey: false,
+            StatusBridge.sourceKey: StatusBridge.sourceQuery,
+            StatusBridge.showInLineKey: true,
+            UsageStore.planPriceKey: 0.0,
             Notifier.enabledKey: true,
             UsageStore.balanceAlertKey: 2.0,
             Pricing.liveKey: true,
@@ -78,6 +83,10 @@ final class UsageStore: ObservableObject {
         Self.registerDefaults()
         Pricing.loadCached()
         limitSamples = LimitHistory.load()
+        archive = UsageArchive.load()
+        // Köprü kuruluysa ve uygulama taşındıysa komutun yolunu güncelle (kurulu değilse hiçbir şey yazılmaz).
+        if StatusBridge.stableLocation, StatusBridge.installed { try? StatusBridge.install() }
+        watchBridge()
         scheduleTimer()
         Task { await refresh() }
         // Mac uykudan uyanınca veriler bayattır: ağ gelsin diye kısa bir bekleyişten sonra hemen yenile.
@@ -101,6 +110,8 @@ final class UsageStore: ObservableObject {
     /// Menü çubuğunda gösterilen limitlerin verisi bayat mı? (Sayılar soluk çizilir.)
     var menuBarStale: Bool {
         guard let group = menuBarGroup else { return false }
+        // Köprüde veri Claude Code kullanıldıkça gelir; kullanılmadığında eski olması bayat olduğunu göstermez.
+        if group.id == Self.claudeGroup, StatusBridge.isSelected { return false }
         let updated = group.id == Self.claudeGroup ? planUpdated
             : Self.providers(forGroup: group.id).compactMap { snapshots[$0]?.lastUpdated }.max()
         return Self.isStale(updated: updated, refreshMinutes: UserDefaults.standard.integer(forKey: "refreshMinutes"))
@@ -114,10 +125,11 @@ final class UsageStore: ObservableObject {
 
     #if DEBUG
     /// Görünüm testleri için hazır veriyle kurulur: zamanlayıcı yok, ağ yok.
-    init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot], limitSamples: [LimitSample] = []) {
+    init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot], limitSamples: [LimitSample] = [], archive: [DayTotal] = []) {
         Self.registerDefaults()
         isPreview = true
         self.limitSamples = limitSamples
+        self.archive = archive
         plan = previewPlan
         self.snapshots = snapshots
     }
@@ -201,7 +213,8 @@ final class UsageStore: ObservableObject {
 
         let planOn = defaults.bool(forKey: PlanLimits.enabledKey)
         let windowEnded = plan?.fiveHour.resetsAt.map { $0 <= now } ?? false
-        let askPlan = planOn && throttle.shouldFetch(now: now, force: force || windowEnded || plan == nil)
+        let bridge = planOn && StatusBridge.isSelected
+        let askPlan = planOn && !bridge && throttle.shouldFetch(now: now, force: force || windowEnded || plan == nil)
         async let planResult = fetchPlan(askPlan)
 
         let statusOn = defaults.bool(forKey: ServiceStatus.enabledKey)
@@ -256,6 +269,8 @@ final class UsageStore: ObservableObject {
 
         if !planOn {
             plan = nil; planError = nil; planUpdated = nil
+        } else if bridge {
+            applyBridge()
         } else if let planOutcome {
             switch planOutcome {
             case .success(let p):
@@ -282,8 +297,113 @@ final class UsageStore: ObservableObject {
         notifyBudgets()
         applyModelRules()
         recordLimits()
+        recordUsage()
         scheduleAutoStart()
         MenuBarAnimator.shared.pulse()
+    }
+
+    // MARK: Durum satırı köprüsü
+
+    /// Köprünün yazdığı kaydı okur ve limitleri ondan kurar. Ağ ve Keychain kullanılmaz.
+    private func applyBridge(now: Date = Date()) {
+        let installed = StatusBridge.installed
+        let missing = installed ? nil : L("Durum satırı köprüsü kurulu değil: Ayarlar → Kaynaklar → \"Köprüyü kur\".", "The status line bridge is not installed: Settings → Sources → \"Install bridge\".", es: "El puente de la línea de estado no está instalado: Ajustes → Fuentes → \"Instalar puente\".", fr: "Le pont de la ligne d'état n'est pas installé : Réglages → Sources → « Installer le pont ».", de: "Die Statuszeilen-Brücke ist nicht installiert: Einstellungen → Quellen → „Brücke installieren“.", zh: "状态栏桥接尚未安装：设置 → 来源 → “安装桥接”。")
+        guard let snapshot = StatusBridge.readSnapshot() else {
+            plan = nil; planUpdated = nil
+            planError = missing ?? L("Köprü kurulu. Claude Code'da bir mesaj gönderdiğinde limitler burada görünür.", "The bridge is installed. Your limits show up here once you send a message in Claude Code.", es: "El puente está instalado. Los límites aparecerán aquí cuando envíes un mensaje en Claude Code.", fr: "Le pont est installé. Vos limites apparaîtront ici dès que vous enverrez un message dans Claude Code.", de: "Die Brücke ist installiert. Die Limits erscheinen hier, sobald du in Claude Code eine Nachricht sendest.", zh: "桥接已安装。在 Claude Code 中发送一条消息后，限额会显示在这里。")
+            return
+        }
+        plan = StatusBridge.planUsage(snapshot, now: now)
+        planUpdated = Date(timeIntervalSince1970: snapshot.updated)
+        planError = missing
+    }
+
+    private var bridgeWatch: DispatchSourceFileSystemObject?
+    private var bridgeDebounce: DispatchWorkItem?
+
+    /// Uygulamanın veri klasörünü izler: köprü yeni limit yazınca (Claude Code'un her yanıtından sonra)
+    /// yenileme aralığını beklemeden ekrana yansır.
+    private func watchBridge() {
+        let fd = open(AppFiles.directory.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
+        source.setEventHandler { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.bridgeDebounce?.cancel()
+                let work = DispatchWorkItem { [weak self] in Task { @MainActor in self?.bridgeChanged() } }
+                self.bridgeDebounce = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+            }
+        }
+        source.setCancelHandler { close(fd) }
+        source.resume()
+        bridgeWatch = source
+    }
+
+    private func bridgeChanged() {
+        guard StatusBridge.isSelected, UserDefaults.standard.bool(forKey: PlanLimits.enabledKey), !isRefreshing else { return }
+        let before = plan
+        applyBridge()
+        guard plan != before else { return }
+        notifyLimits()
+        applyModelRules()
+        recordLimits()
+        scheduleAutoStart()
+    }
+
+    // MARK: Günlük toplamların arşivi
+
+    /// Günlük kullanım toplamları (kaynak dosyalar silinse de kalır); geçmiş penceresinin 30 günden eski kısmı buradan gelir.
+    private(set) var archive: [DayTotal] = []
+    private var archiveSaved = Date.distantPast
+
+    /// Yüklü kayıtların günlük toplamlarını arşive işler. Diske en çok 10 dakikada bir, ya da yeni bir gün eklenince yazılır.
+    private func recordUsage(now: Date = Date()) {
+        guard !isPreview else { return }
+        let fresh = UsageArchive.totals(entries(since: .distantPast))
+        let updated = UsageArchive.merged(archive, fresh: fresh, today: now)
+        guard updated != archive else { return }
+        let newDay = Set(updated.map(\.day)) != Set(archive.map(\.day))
+        archive = updated
+        if newDay || now.timeIntervalSince(archiveSaved) > 600 {
+            UsageArchive.save(updated)
+            archiveSaved = now
+        }
+    }
+
+    /// Geçmiş penceresi için kayıtlar: son 30 gün canlı kayıtlardan, daha eskisi arşivden.
+    func historyEntries(since: Date) -> [(id: ProviderID, record: UsageRecord)] {
+        let live = historyStart
+        var out = entries(since: max(since, live))
+        if since < live {
+            let enabled = Set(enabledIDs)
+            out += UsageArchive.records(archive, from: since, before: live).filter { enabled.contains($0.id) }
+        }
+        return out
+    }
+
+    // MARK: Abonelik karşılığı
+
+    /// Ayarlar → "Claude abonelik ücreti (aylık $)"; 0 = kapalı.
+    static let planPriceKey = "plan.price.claude"
+
+    /// Bu ayki Claude Code kullanımının API fiyatıyla karşılığı ve abonelik ücretinin kaç katı olduğu.
+    struct PlanValue: Equatable {
+        let spent: Double
+        let price: Double
+        var multiple: Double { price > 0 ? spent / price : 0 }
+        /// "≈$2140.00 · 21×"; 10 kattan azsa bir ondalık ("3.4×").
+        var text: String {
+            let m = multiple
+            return "≈\(Fmt.usd(spent)) · \(m >= 10 ? String(format: "%.0f", m) : String(format: "%.1f", m))×"
+        }
+    }
+
+    var planValue: PlanValue? {
+        let price = UserDefaults.standard.double(forKey: Self.planPriceKey)
+        guard price > 0, let spent = cost(.claudeCode, since: monthStart), spent > 0 else { return nil }
+        return PlanValue(spent: spent, price: price)
     }
 
     // MARK: 5 saatlik pencerenin bitişi ve otomatik başlatma
@@ -305,6 +425,9 @@ final class UsageStore: ObservableObject {
             autoStartTimer = t
             return
         }
+        // Köprüde pencere yalnızca Claude Code'un bildirdiği veriden bilinir; gönderilen mesajın yeni pencereyi
+        // başlattığı görülemez. Yinelenen mesaj atmamak için otomatik başlatma yalnızca sorgu modunda çalışır.
+        guard !StatusBridge.isSelected else { return }
         guard UserDefaults.standard.bool(forKey: WindowStarter.enabledKey) else { return }
         // Etkin pencere yok (ya da bitiş saati geçti ve taze veri alınamıyor).
         let last = UserDefaults.standard.double(forKey: WindowStarter.lastSentKey)

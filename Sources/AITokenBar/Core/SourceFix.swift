@@ -24,6 +24,8 @@ enum SourceFix: Equatable {
             return .terminal(tool: "Gemini CLI", command: "gemini", package: "@google/gemini-cli", brew: "brew install gemini-cli")
         case .qwen:
             return .terminal(tool: "Qwen Code", command: "qwen", package: "@qwen-code/qwen-code")
+        case .opencode:
+            return .terminal(tool: "OpenCode", command: "opencode", package: "opencode-ai")
         case .cursor:
             return .app(name: "Cursor", fallback: "https://cursor.com")
         case .copilot:

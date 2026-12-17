@@ -1,7 +1,7 @@
 import Foundation
 
 enum ProviderID: String, CaseIterable, Identifiable, Codable {
-    case claudeCode, anthropic, openai, cursor, codex, chatgpt, copilot, gemini, qwen, deepseek, openrouter, ollama
+    case claudeCode, anthropic, openai, cursor, codex, chatgpt, copilot, gemini, qwen, opencode, deepseek, openrouter, ollama
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .copilot: return "GitHub Copilot"
         case .gemini: return "Gemini CLI"
         case .qwen: return "Qwen Code"
+        case .opencode: return "OpenCode"
         case .deepseek: return "DeepSeek"
         case .openrouter: return "OpenRouter"
         case .ollama: return L("Ollama (yerel modeller)", "Ollama (local models)", es: "Ollama (modelos locales)", fr: "Ollama (modèles locaux)", de: "Ollama (lokale Modelle)", zh: "Ollama（本地模型）")
@@ -33,6 +34,7 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .copilot: return "airplane"
         case .gemini: return "sparkle"
         case .qwen: return "q.circle"
+        case .opencode: return "curlybraces"
         case .deepseek: return "d.circle"
         case .openrouter: return "arrow.triangle.branch"
         case .ollama: return "desktopcomputer"
@@ -46,7 +48,7 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
 
     var secretLabel: String {
         switch self {
-        case .claudeCode, .codex, .chatgpt, .copilot, .gemini, .qwen, .ollama: return ""
+        case .claudeCode, .codex, .chatgpt, .copilot, .gemini, .qwen, .opencode, .ollama: return ""
         case .openrouter: return L("API anahtarı (sk-or-…)", "API key (sk-or-…)", es: "Clave de API (sk-or-…)", fr: "Clé API (sk-or-…)", de: "API-Schlüssel (sk-or-…)", zh: "API 密钥 (sk-or-…)")
         case .deepseek: return L("API anahtarı (sk-…)", "API key (sk-…)", es: "Clave de API (sk-…)", fr: "Clé API (sk-…)", de: "API-Schlüssel (sk-…)", zh: "API 密钥 (sk-…)")
         case .anthropic: return L("Admin API anahtarı (sk-ant-admin…)", "Admin API key (sk-ant-admin…)", es: "Clave de API de administrador (sk-ant-admin…)", fr: "Clé API d'administration (sk-ant-admin…)", de: "Admin-API-Schlüssel (sk-ant-admin…)", zh: "管理员 API 密钥 (sk-ant-admin…)")
@@ -85,6 +87,9 @@ enum ProviderID: String, CaseIterable, Identifiable, Codable {
         case .qwen:
             return L("~/.qwen/projects altındaki Qwen Code sohbet kayıtlarını okur. Anahtar gerekmez. Yalnızca Qwen Code kullanımını görür; chat.qwen.ai kullanımı okunamaz.",
                      "Reads the Qwen Code chat logs under ~/.qwen/projects. No key needed. It only sees Qwen Code usage; chat.qwen.ai usage cannot be read.", es: "Lee los registros de chat de Qwen Code en ~/.qwen/projects. No necesita clave. Solo ve el uso de Qwen Code; el uso de chat.qwen.ai no se puede leer.", fr: "Lit les journaux de discussion de Qwen Code dans ~/.qwen/projects. Aucune clé requise. Seule l'utilisation de Qwen Code est visible ; celle de chat.qwen.ai ne peut pas être lue.", de: "Liest die Chatprotokolle von Qwen Code unter ~/.qwen/projects. Kein Schlüssel nötig. Erfasst nur die Nutzung von Qwen Code; chat.qwen.ai kann nicht gelesen werden.", zh: "读取 ~/.qwen/projects 下的 Qwen Code 聊天记录。无需密钥。只能看到 Qwen Code 的用量，无法读取 chat.qwen.ai 的用量。")
+        case .opencode:
+            return L("OpenCode'un yerel veritabanını (~/.local/share/opencode/opencode.db) salt okunur açar: her yanıtın token sayısı ve OpenCode'un hesapladığı maliyet. Anahtar gerekmez; mesaj içeriği okunmaz.",
+                     "Opens OpenCode's local database (~/.local/share/opencode/opencode.db) read-only: token counts per reply and the cost OpenCode calculated. No key needed; message content is not read.", es: "Abre la base de datos local de OpenCode (~/.local/share/opencode/opencode.db) en modo de solo lectura: tokens por respuesta y el coste calculado por OpenCode. No necesita clave; no se lee el contenido de los mensajes.", fr: "Ouvre la base de données locale d'OpenCode (~/.local/share/opencode/opencode.db) en lecture seule : tokens par réponse et coût calculé par OpenCode. Aucune clé requise ; le contenu des messages n'est pas lu.", de: "Öffnet die lokale OpenCode-Datenbank (~/.local/share/opencode/opencode.db) nur lesend: Tokens pro Antwort und die von OpenCode berechneten Kosten. Kein Schlüssel nötig; Nachrichteninhalte werden nicht gelesen.", zh: "以只读方式打开 OpenCode 的本地数据库 (~/.local/share/opencode/opencode.db)：每次回复的 Token 数和 OpenCode 计算的费用。无需密钥；不读取消息内容。")
         case .deepseek:
             return L("platform.deepseek.com → API keys. DeepSeek token kullanımını sorgulatmıyor; yalnızca hesap bakiyesi gösterilir.",
                      "platform.deepseek.com → API keys. DeepSeek offers no token usage query; only the account balance is shown.", es: "platform.deepseek.com → API keys. DeepSeek no permite consultar el uso de tokens; solo se muestra el saldo de la cuenta.", fr: "platform.deepseek.com → API keys. DeepSeek ne permet pas d'interroger l'utilisation des tokens ; seul le solde du compte est affiché.", de: "platform.deepseek.com → API keys. DeepSeek bietet keine Abfrage des Token-Verbrauchs; angezeigt wird nur das Kontoguthaben.", zh: "platform.deepseek.com → API keys。DeepSeek 不提供 Token 用量查询，仅显示账户余额。")

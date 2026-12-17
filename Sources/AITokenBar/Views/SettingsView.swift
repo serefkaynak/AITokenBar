@@ -31,6 +31,12 @@ struct SettingsView: View {
     @AppStorage(WindowStarter.enabledKey) private var autoStart = false
     @AppStorage(WindowStarter.messageKey) private var autoStartMessage = WindowStarter.defaultMessage
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @AppStorage(StatusBridge.sourceKey) private var planSource = StatusBridge.sourceQuery
+    @AppStorage(PlanLimits.securityToolKey) private var viaSecurityTool = false
+    @AppStorage(StatusBridge.showInLineKey) private var showInLine = true
+    @AppStorage(UsageStore.planPriceKey) private var planPrice = 0.0
+    @State private var bridgeInstalled = StatusBridge.installed
+    @State private var bridgeError: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -205,6 +211,78 @@ struct SettingsView: View {
                     if let err = store.planError {
                         Text(err).font(.caption).foregroundStyle(.secondary)
                     }
+
+                    Picker(L("Limit kaynağı", "Limit source", es: "Fuente de los límites", fr: "Source des limites", de: "Quelle der Limits", zh: "限额来源"), selection: $planSource) {
+                        Text(L("Oturumla sorgu (tam ayrıntı)", "Query with the session (full detail)", es: "Consulta con la sesión (detalle completo)", fr: "Requête avec la session (détail complet)", de: "Abfrage mit der Sitzung (volle Details)", zh: "用会话查询（完整明细）")).tag(StatusBridge.sourceQuery)
+                        Text(L("Durum satırı köprüsü (oturuma dokunmaz)", "Status line bridge (does not touch the session)", es: "Puente de la línea de estado (no toca la sesión)", fr: "Pont de la ligne d'état (ne touche pas à la session)", de: "Statuszeilen-Brücke (rührt die Sitzung nicht an)", zh: "状态栏桥接（不接触会话）")).tag(StatusBridge.sourceStatusLine)
+                    }
+                    .onChange(of: planSource) { _, _ in
+                        store.scheduleAutoStart()
+                        Task { await store.refresh(force: true) }
+                    }
+                    .disabled(!planEnabled)
+                    if planSource == StatusBridge.sourceStatusLine {
+                        Text(L("Limitler, Claude Code'un durum satırına verdiği resmî veriden okunur: Keychain'e ve oturum belirtecine dokunulmaz, ağ isteği yapılmaz. Limitler yalnızca Claude Code'da mesaj gönderdikçe güncellenir; model bazlı haftalık limitler, ek kullanım ve otomatik pencere başlatma bu kaynakta yoktur. Köprüyü aşağıdan kur.",
+                               "Limits are read from the official data Claude Code hands to its status line: the Keychain and the session token are not touched and no network request is made. They update only as you send messages in Claude Code; per-model weekly limits, extra usage and auto-starting the window are not available from this source. Install the bridge below.",
+                               es: "Los límites se leen de los datos oficiales que Claude Code entrega a su línea de estado: no se toca el llavero ni el token de sesión y no se hace ninguna petición de red. Solo se actualizan cuando envías mensajes en Claude Code; los límites semanales por modelo, el uso adicional y el inicio automático de la ventana no están disponibles con esta fuente. Instala el puente más abajo.",
+                               fr: "Les limites sont lues dans les données officielles que Claude Code fournit à sa ligne d'état : ni le trousseau ni le jeton de session ne sont touchés et aucune requête réseau n'est faite. Elles ne se mettent à jour que lorsque vous envoyez des messages dans Claude Code ; les limites hebdomadaires par modèle, l'usage supplémentaire et le démarrage automatique de la fenêtre ne sont pas disponibles avec cette source. Installez le pont ci-dessous.",
+                               de: "Die Limits werden aus den offiziellen Daten gelesen, die Claude Code an seine Statuszeile übergibt: Schlüsselbund und Sitzungstoken werden nicht angerührt, es gibt keine Netzwerkanfrage. Sie aktualisieren sich nur, wenn du in Claude Code Nachrichten sendest; Wochenlimits pro Modell, Zusatznutzung und der automatische Fensterstart stehen mit dieser Quelle nicht zur Verfügung. Installiere die Brücke unten.",
+                               zh: "限额读取自 Claude Code 交给其状态栏的官方数据：不接触钥匙串和会话令牌，也不发出网络请求。只有在 Claude Code 中发送消息时才会更新；此来源不提供按模型的每周限额、额外用量和自动开启窗口。请在下方安装桥接。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Toggle(L("Oturumu Claude Code'un kendi aracıyla oku", "Read the session with Claude Code's own tool", es: "Leer la sesión con la herramienta de Claude Code", fr: "Lire la session avec l'outil de Claude Code", de: "Sitzung mit dem Werkzeug von Claude Code lesen", zh: "用 Claude Code 自己的工具读取会话"), isOn: $viaSecurityTool)
+                            .onChange(of: viaSecurityTool) { _, _ in Task { await store.refresh(force: true) } }
+                            .disabled(!planEnabled)
+                        Text(L("Claude Code oturumunu her yenilediğinde Keychain kaydını yeniden yazar ve macOS, bu uygulamaya verdiğin \"Her Zaman İzin Ver\" iznini siler; izin penceresi birkaç saatte bir yeniden çıkar. Bu seçenek açıkken kayıt, Claude Code'un da kullandığı macOS `security` aracıyla okunur ve pencere çıkmaz. Belirteç yine yalnızca api.anthropic.com'a gönderilir, hiçbir yere yazılmaz.",
+                               "Each time Claude Code renews its session it rewrites the Keychain item, and macOS drops the \"Always Allow\" you gave this app, so the permission dialog returns every few hours. With this on, the item is read through the macOS `security` tool that Claude Code itself uses, and no dialog appears. The token is still sent only to api.anthropic.com and is never stored.",
+                               es: "Cada vez que Claude Code renueva su sesión reescribe el elemento del llavero y macOS elimina el \"Permitir siempre\" que diste a esta app, así que el aviso de permiso vuelve cada pocas horas. Con esta opción, el elemento se lee mediante la herramienta `security` de macOS, la misma que usa Claude Code, y no aparece ningún aviso. El token se sigue enviando solo a api.anthropic.com y nunca se guarda.",
+                               fr: "À chaque renouvellement de session, Claude Code réécrit l'élément du trousseau et macOS supprime le « Toujours autoriser » accordé à cette app ; la fenêtre d'autorisation revient donc toutes les quelques heures. Avec cette option, l'élément est lu via l'outil `security` de macOS, celui qu'utilise Claude Code, et aucune fenêtre n'apparaît. Le jeton n'est toujours envoyé qu'à api.anthropic.com et n'est jamais stocké.",
+                               de: "Jedes Mal, wenn Claude Code seine Sitzung erneuert, schreibt es den Schlüsselbund-Eintrag neu, und macOS verwirft das „Immer erlauben“, das du dieser App gegeben hast; der Dialog erscheint alle paar Stunden wieder. Ist diese Option an, wird der Eintrag über das macOS-Werkzeug `security` gelesen, das auch Claude Code benutzt, und es erscheint kein Dialog. Das Token wird weiterhin nur an api.anthropic.com gesendet und nie gespeichert.",
+                               zh: "Claude Code 每次续期会话都会重写钥匙串条目，macOS 会随之清除你授予本应用的“始终允许”，于是授权窗口每隔几小时又会出现。开启后，将通过 Claude Code 自己也在使用的 macOS `security` 工具读取该条目，不再弹出窗口。令牌仍然只发送到 api.anthropic.com，且不会被保存。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Section(L("Claude Code durum satırı köprüsü", "Claude Code status line bridge", es: "Puente de la línea de estado de Claude Code", fr: "Pont de la ligne d'état de Claude Code", de: "Statuszeilen-Brücke für Claude Code", zh: "Claude Code 状态栏桥接")) {
+                    HStack {
+                        Button(bridgeInstalled
+                               ? L("Köprüyü kaldır", "Remove bridge", es: "Quitar puente", fr: "Retirer le pont", de: "Brücke entfernen", zh: "移除桥接")
+                               : L("Köprüyü kur", "Install bridge", es: "Instalar puente", fr: "Installer le pont", de: "Brücke installieren", zh: "安装桥接")) {
+                            guard !store.isPreview else { return }
+                            guard bridgeInstalled || StatusBridge.stableLocation else {
+                                bridgeError = L("Önce uygulamayı Uygulamalar klasörüne taşı; köprü uygulamanın yolunu kullanır.", "Move the app to the Applications folder first; the bridge uses the app's path.",
+                                                es: "Mueve primero la app a la carpeta Aplicaciones; el puente usa la ruta de la app.", fr: "Déplacez d'abord l'app dans le dossier Applications ; le pont utilise le chemin de l'app.",
+                                                de: "Verschiebe die App zuerst in den Ordner „Programme“; die Brücke verwendet den Pfad der App.", zh: "请先将应用移到“应用程序”文件夹；桥接使用应用的路径。")
+                                return
+                            }
+                            do {
+                                if bridgeInstalled { try StatusBridge.uninstall() } else { try StatusBridge.install() }
+                                bridgeError = nil
+                            } catch {
+                                bridgeError = error.localizedDescription
+                            }
+                            bridgeInstalled = StatusBridge.installed
+                            Task { await store.refresh(force: true) }
+                        }
+                        Text(bridgeError ?? (bridgeInstalled
+                                             ? L("Kurulu", "Installed", es: "Instalado", fr: "Installé", de: "Installiert", zh: "已安装")
+                                             : L("Kurulu değil", "Not installed", es: "No instalado", fr: "Non installé", de: "Nicht installiert", zh: "未安装")))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    Toggle(L("Limitleri Claude Code'un durum satırında göster", "Show the limits in Claude Code's status line", es: "Mostrar los límites en la línea de estado de Claude Code", fr: "Afficher les limites dans la ligne d'état de Claude Code", de: "Limits in der Statuszeile von Claude Code anzeigen", zh: "在 Claude Code 状态栏中显示限额"), isOn: $showInLine)
+                    Text(L("Köprü, ~/.claude/settings.json dosyasındaki statusLine komutunu bu uygulamaya yönlendirir. Mevcut durum satırın varsa saklanır ve aynen çalışmaya devam eder; ilk değişiklikten önce dosyanın yedeği alınır (settings.json.aitokenbar-backup). \"Kaldır\" eski haline döndürür. Uygulamayı silmeden önce köprüyü kaldır.",
+                           "The bridge points the statusLine command in ~/.claude/settings.json at this app. If you already have a status line it is kept and keeps running as before; a backup of the file is made before the first change (settings.json.aitokenbar-backup). \"Remove\" restores it. Remove the bridge before deleting the app.",
+                           es: "El puente dirige el comando statusLine de ~/.claude/settings.json a esta app. Si ya tienes una línea de estado, se conserva y sigue funcionando igual; antes del primer cambio se hace una copia del archivo (settings.json.aitokenbar-backup). \"Quitar\" lo restaura. Quita el puente antes de eliminar la app.",
+                           fr: "Le pont dirige la commande statusLine de ~/.claude/settings.json vers cette app. Si vous avez déjà une ligne d'état, elle est conservée et continue de fonctionner ; une copie du fichier est faite avant la première modification (settings.json.aitokenbar-backup). « Retirer » la rétablit. Retirez le pont avant de supprimer l'app.",
+                           de: "Die Brücke leitet den statusLine-Befehl in ~/.claude/settings.json an diese App. Eine vorhandene Statuszeile bleibt erhalten und läuft weiter wie bisher; vor der ersten Änderung wird die Datei gesichert (settings.json.aitokenbar-backup). „Entfernen“ stellt sie wieder her. Entferne die Brücke, bevor du die App löschst.",
+                           zh: "桥接会把 ~/.claude/settings.json 中的 statusLine 命令指向本应用。如果你已有状态栏，它会被保留并照常运行；首次修改前会备份该文件 (settings.json.aitokenbar-backup)。“移除”可恢复原状。删除应用前请先移除桥接。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Section(L("5 saatlik pencereyi otomatik başlat", "Auto-start the 5-hour window", es: "Iniciar automáticamente la ventana de 5 horas", fr: "Démarrer automatiquement la fenêtre de 5 heures", de: "5-Stunden-Fenster automatisch starten", zh: "自动开始 5 小时窗口")) {
@@ -267,6 +345,16 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    TextField(L("Claude plan ücreti ($/ay)", "Claude plan price ($/month)", es: "Precio del plan Claude ($/mes)", fr: "Prix du forfait Claude ($/mois)", de: "Preis des Claude-Plans ($/Monat)", zh: "Claude 套餐价格（$/月）"), value: $planPrice, format: .number.precision(.fractionLength(0...2)))
+                    Text(L("0 = kapalı. Ücret girilirse açılır pencerede bu ayki Claude Code kullanımının API fiyatıyla karşılığı ve aylık ücretinin kaç katı olduğu gösterilir. Bu bir fatura değil, karşılaştırmadır.",
+                           "0 = off. With a price set, the popover shows what this month's Claude Code usage would cost at API prices and how many times your monthly price that is. It is a comparison, not a bill.",
+                           es: "0 = desactivado. Si indicas el precio, la ventana muestra cuánto costaría a precios de API el uso de Claude Code de este mes y cuántas veces supera tu cuota mensual. Es una comparación, no una factura.",
+                           fr: "0 = désactivé. Si vous indiquez le prix, la fenêtre affiche ce que coûterait l'usage de Claude Code de ce mois aux tarifs de l'API et combien de fois cela représente votre mensualité. C'est une comparaison, pas une facture.",
+                           de: "0 = aus. Mit einem Preis zeigt das Fenster, was die Claude-Code-Nutzung dieses Monats zu API-Preisen kosten würde und dem Wievielfachen deines Monatspreises das entspricht. Das ist ein Vergleich, keine Rechnung.",
+                           zh: "0 = 关闭。填写价格后，弹出窗口会显示本月 Claude Code 用量按 API 价格计算的金额，以及它是月费的多少倍。这只是比较，不是账单。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .formStyle(.grouped)
@@ -276,6 +364,7 @@ struct SettingsView: View {
         .frame(width: 480, height: 640)
         .onChange(of: dailyBudget) { _, _ in store.layoutChanged() }
         .onChange(of: monthlyBudget) { _, _ in store.layoutChanged() }
+        .onChange(of: planPrice) { _, _ in store.layoutChanged() }
         .onChange(of: language) { _, _ in
             SettingsWindowController.shared.retitle()
             updater.languageChanged()

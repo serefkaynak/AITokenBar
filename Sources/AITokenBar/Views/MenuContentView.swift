@@ -274,8 +274,21 @@ struct MenuContentView: View {
             .buttonStyle(.plain)
             .font(.system(size: 12))
             .padding(.top, 10)
+            .help(Self.costNote)
 
             ForEach(store.budgets) { BudgetRow(line: $0) }
+            if let value = store.planValue {
+                HStack {
+                    Text(L("Plan karşılığı (bu ay)", "Plan value (this month)", es: "Valor del plan (este mes)", fr: "Valeur du forfait (ce mois-ci)", de: "Planwert (dieser Monat)", zh: "套餐价值（本月）"))
+                    Spacer()
+                    Text(value.text).monospacedDigit()
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .padding(.top, 8)
+                .accessibilityElement(children: .combine)
+                .help(L("Bu ayki Claude Code kullanımının API liste fiyatıyla karşılığı ve aylık abonelik ücretinin kaç katı olduğu. Fatura değildir.", "What this month's Claude Code usage would cost at API list prices, and how many times your monthly subscription price that is. Not a bill.", es: "Lo que costaría a precios de lista de la API el uso de Claude Code de este mes y cuántas veces supera tu cuota mensual. No es una factura.", fr: "Ce que coûterait l'usage de Claude Code de ce mois aux tarifs publics de l'API, et combien de fois cela représente votre mensualité. Ce n'est pas une facture.", de: "Was die Claude-Code-Nutzung dieses Monats zu API-Listenpreisen kosten würde und dem Wievielfachen deines Monatspreises das entspricht. Keine Rechnung.", zh: "本月 Claude Code 用量按 API 标价计算的金额，以及它是月订阅费的多少倍。这不是账单。"))
+            }
 
             if showDetails { details }
 
@@ -363,6 +376,11 @@ struct MenuContentView: View {
             .lineLimit(1)
     }
 
+    /// "≈" ile gösterilen tutarların ne olduğu (imleç üstünde durunca).
+    static var costNote: String {
+        L("≈ ile gösterilen tutar, kullanımın API liste fiyatıyla tahmini karşılığıdır; abonelikte ödediğin tutar değildir.", "Amounts marked ≈ estimate what the usage would cost at API list prices; with a subscription this is not what you pay.", es: "Los importes con ≈ estiman lo que costaría el uso a precios de lista de la API; con una suscripción no es lo que pagas.", fr: "Les montants marqués ≈ estiment ce que coûterait l'usage aux tarifs publics de l'API ; avec un abonnement, ce n'est pas ce que vous payez.", de: "Mit ≈ markierte Beträge schätzen, was die Nutzung zu API-Listenpreisen kosten würde; mit einem Abo zahlst du das nicht.", zh: "带 ≈ 的金额是按 API 标价估算的用量费用；使用订阅时，这并不是你实际支付的金额。")
+    }
+
     /// "12.3M token · ≈$4.12" — maliyet yalnızca biliniyorsa (Claude Code'da tahmini).
     private func amount(_ tokens: Int, _ cost: Double?) -> String {
         let text = "\(Fmt.tokens(tokens)) \(L("token", "tokens", es: "tokens", fr: "tokens", de: "Tokens", zh: "Token"))"
@@ -378,6 +396,11 @@ struct MenuContentView: View {
             if store.plan != nil, let updated = store.planUpdated, let age = Pct.age(since: updated) {
                 lines.append(L("Gösterilen limit verisi \(age) önceye ait.", "The limits shown are from \(age) ago.", es: "Los límites mostrados son de hace \(age).", fr: "Les limites affichées datent d'il y a \(age).", de: "Die angezeigten Limits sind \(age) alt.", zh: "显示的限额数据来自 \(age)前。"))
             }
+        }
+        // Köprüde veri yalnızca Claude Code kullanıldıkça gelir: bir saatten eskiyse yaşını söyle.
+        if store.planError == nil, StatusBridge.isSelected, store.plan != nil, let updated = store.planUpdated,
+           now.timeIntervalSince(updated) > 3600, let age = Pct.age(since: updated) {
+            lines.append(L("Limitler \(age) önce güncellendi; Claude Code'da mesaj gönderilince yenilenir.", "Limits were updated \(age) ago; they refresh when you send a message in Claude Code.", es: "Los límites se actualizaron hace \(age); se renuevan cuando envías un mensaje en Claude Code.", fr: "Limites mises à jour il y a \(age) ; elles se rafraîchissent quand vous envoyez un message dans Claude Code.", de: "Die Limits wurden vor \(age) aktualisiert; sie erneuern sich, wenn du in Claude Code eine Nachricht sendest.", zh: "限额更新于 \(age) 前；在 Claude Code 中发送消息后会刷新。"))
         }
         lines += store.issues.map { issue in
             L("\(issue.service) servisinde sorun bildirildi: \(issue.detail)", "\(issue.service) reports an incident: \(issue.detail)", es: "\(issue.service) informa de una incidencia: \(issue.detail)", fr: "\(issue.service) signale un incident : \(issue.detail)", de: "\(issue.service) meldet eine Störung: \(issue.detail)", zh: "\(issue.service) 报告了故障：\(issue.detail)")
