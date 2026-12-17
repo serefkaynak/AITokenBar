@@ -17,7 +17,8 @@ brew install --cask aitokenbar
 [Web sitesi](https://serefkaynak.github.io/AITokenBar/) · [Sürümler](https://github.com/serefkaynak/AITokenBar/releases)
 
 <p align="center">
-  <img src="Support/screenshots/menubar-en.png" width="150" alt="Menü çubuğundaki halkalar ve iki yüzde"><br><br>
+  <img src="Support/screenshots/menubar-en.png" width="150" alt="Menü çubuğundaki halkalar ve iki yüzde"><br>
+  <img src="Support/screenshots/menubar-states-en.png" width="460" alt="İkonun durumları: normal, %80 uyarısı, %95, limit doldu, sıfırlanma parıltısı, hata rozeti, süren iş"><br><br>
   <img src="Support/screenshots/popover-en.png" width="280" alt="Açılır pencere: Claude limitleri, haftalık kullanım ve kaynaklar">
   &nbsp;&nbsp;
   <img src="Support/screenshots/popover-multi-en.png" width="280" alt="Açılır pencere: Claude ve ChatGPT limitleri birlikte üstte">
@@ -25,7 +26,7 @@ brew install --cask aitokenbar
   <img src="Support/screenshots/settings-en.png" width="460" alt="Ayarlar penceresi">
 </p>
 <p align="center"><img src="Support/screenshots/history-en.png" width="460" alt="Geçmiş penceresi: günlük kullanım, kaynak, model ve proje dökümü"></p>
-<p align="center"><sub>Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte; altta Ayarlar. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
+<p align="center"><sub>Üstte menü çubuğu ikonu ve durumları (normal, %80 uyarısı, %95, limit doldu, sıfırlanma, hata rozeti, süren iş). Solda varsayılan görünüm, sağda Claude ve ChatGPT birlikte üstte; altta Ayarlar. Görsellerdeki sayılar örnek veridir; <code>scripts/make-screenshots.sh</code> ile yeniden üretilir.</sub></p>
 
 **Kaynaklar:** Claude Code · ChatGPT (Codex CLI + canlı plan limitleri) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · OpenCode · DeepSeek (bakiye) · Anthropic Admin API · OpenAI Admin API · Cursor
 
@@ -50,7 +51,8 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - Menü çubuğunda iç içe iki halka ve iki yüzde görünür: iç halka Claude planının 5 saatlik limiti, dış halka haftalık limiti (`%5saat · %hafta`) — Claude Code'daki `/usage` ile aynı veri.
 - Tıklayınca: aynı iki halkanın büyüğü, 5 Saat ve Hafta için yüzde + sıfırlanmaya kalan süre, son 7 günün token çubukları ve bugünkü token toplamı (maliyet biliniyorsa yanında).
 - **Renkli, hareketli halkalar**: açılır penceredeki halkalar ikonun renk geçişini taşır ve yavaşça döner. Ayarlar → Genel'den kapatılınca tek renk ve hareketsiz olur; macOS'ta "Hareketi azalt" açıksa zaten döndürülmez.
-- **Renkli menü çubuğu ikonu**: menü çubuğundaki halkalar da renkli; veri her yenilendiğinde birkaç saniye döner. Ayarlar → Genel → "Menü çubuğu ikonu" ile tek renge ya da sürekli harekete (yaklaşık %2 işlemci) çevrilebilir.
+- **Renkli menü çubuğu ikonu**: menü çubuğundaki halkalar da renkli. Ayarlar → Genel → "Menü çubuğu ikonu" ile tek renge ya da sürekli dönen renklere (yaklaşık %3 işlemci) çevrilebilir.
+- **İkon yalnızca bir şey olduğunda hareket eder** (Ayarlar → Genel → "Menü çubuğu animasyonları"; her birinin önizleme düğmesi var): yüzde değişince yay yeni değere kayar; %80, %95 ve %100'de halka nabız atar ve turuncu ya da kırmızı kalır; limit sıfırlanınca yay geri sarılır ve kısa bir parıltı çıkar (her pencere için bir kez, sıfırlanma saati gerçekten geçtiyse); elle yenileme, pencere başlatma ve güncelleme kurulumu sırasında dönen bir ışık görünür (en çok 5 saniye); çalışırken art arda iki kez okunamayan kaynak ikonu bir kez sarsar. Dikkat isteyen bir durum sürdükçe köşede küçük bir rozet durur: kırmızı = çalışan bir kaynak bozuldu, turuncu = servis kesintisi, mavi = yeni sürüm. Değişen bir şey yoksa ikon kıpırdamaz. Varsayılan kapalı: AI aracı çalışırken soluk alma, durunca onay işareti, model kuralları modeli değiştirince dönüş. Her animasyon kısadır (iki saniyenin altında, birkaç kare); ekran uyurken, düşük güç modunda ve macOS'ta "Hareketi azalt" açıkken hiçbiri oynamaz — renk ve rozet yine doğru durumu gösterir.
 - **ChatGPT plan limitleri**: Codex CLI'ı ChatGPT hesabınla kullanıyorsan ChatGPT limitlerin (5 saat, hafta ya da planına göre ay) kendi satırında görünür; "ChatGPT (plan limitleri)" kaynağı açıksa canlı sorulur, kapalıysa son Codex oturumunun kaydından okunur.
 - **Üstte gösterilecek kaynağı sen seçersin**: Ayarlar'da her limit kaynağının (Claude, ChatGPT, Copilot) altında "Açılır pencerede en üstte göster" anahtarı var. Seçili kaynaklar halkalarıyla en üstte durur, seçili olmayanların limiti aşağıdaki kaynak listesinde kendi satırında kalır; menü çubuğundaki halkalar üstteki ilk kaynağı gösterir. Varsayılan: Claude.
 - **Sorunu tek tıkla çöz**: bir kaynak veri veremiyorsa hatanın yanında turuncu ünlem düğmesi çıkar. Komut satırı araçlarında (Claude Code, Codex, Gemini CLI, Qwen Code) aracı Terminal'de açar; kurulu değilse kurulum komutunu gösterip sorar, yalnızca onay verirsen kurar ve ardından aracı açar. Cursor'da uygulamayı, API anahtarı isteyenlerde anahtar sayfasını açar. Ardından o kaynak veri verene kadar (en çok 15 dakika) yarım dakikada bir kendiliğinden yeniden denenir.

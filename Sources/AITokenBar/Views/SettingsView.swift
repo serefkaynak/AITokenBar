@@ -142,11 +142,11 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Picker(L("Menü çubuğu ikonu", "Menu bar icon", es: "Icono de la barra de menús", fr: "Icône de la barre des menus", de: "Menüleistensymbol", zh: "菜单栏图标"), selection: $menuBarMotion) {
                         Text(L("Tek renk", "Monochrome", es: "Monocromo", fr: "Monochrome", de: "Einfarbig", zh: "单色")).tag(MenuBarAnimator.Mode.off.rawValue)
-                        Text(L("Renkli, yenilenince hareketli", "Colorful, animates on refresh", es: "En color, animado al actualizar", fr: "En couleur, animé à l'actualisation", de: "Farbig, bei Aktualisierung animiert", zh: "彩色，刷新时有动画")).tag(MenuBarAnimator.Mode.refresh.rawValue)
-                        Text(L("Renkli, sürekli hareketli", "Colorful, always animated", es: "En color, siempre animado", fr: "En couleur, toujours animé", de: "Farbig, immer animiert", zh: "彩色，持续动画")).tag(MenuBarAnimator.Mode.always.rawValue)
+                        Text(L("Renkli, olaylarda hareketli", "Colorful, animates on events", es: "En color, animado en eventos", fr: "En couleur, animé lors d'événements", de: "Farbig, bei Ereignissen animiert", zh: "彩色，有事件时播放动画")).tag(MenuBarAnimator.Mode.refresh.rawValue)
+                        Text(L("Renkli, sürekli dönen", "Colorful, always turning", es: "En color, siempre girando", fr: "En couleur, toujours en rotation", de: "Farbig, dreht sich ständig", zh: "彩色，持续转动")).tag(MenuBarAnimator.Mode.always.rawValue)
                     }
-                    Text(L("Sürekli hareket yaklaşık %2 işlemci kullanır; \"yenilenince\" seçeneğinde ikon yalnızca veri yenilendiğinde birkaç saniye döner.",
-                           "Always-on animation uses about 2% CPU; with \"on refresh\" the icon only turns for a few seconds when the data refreshes.", es: "La animación continua usa alrededor de un 2 % de CPU; con \"al actualizar\" el icono solo gira unos segundos cuando se actualizan los datos.", fr: "L'animation continue utilise environ 2 % du processeur ; avec « à l'actualisation », l'icône ne tourne que quelques secondes quand les données sont actualisées.", de: "Die Daueranimation braucht etwa 2 % CPU; bei „bei Aktualisierung“ dreht sich das Symbol nur einige Sekunden, wenn die Daten aktualisiert werden.", zh: "持续动画约占用 2% 的处理器；选择“刷新时”则图标只在数据刷新时转动几秒。"))
+                    Text(L("\"Olaylarda\" seçeneğinde ikon yalnızca bir şey olduğunda kısa bir animasyon oynatır (aşağıdaki \"Menü çubuğu animasyonları\" bölümünden seçilir). \"Sürekli dönen\" renkleri hiç durmadan çevirir ve yaklaşık %3 işlemci kullanır.",
+                           "With \"on events\" the icon only plays a short animation when something happens (choose which under \"Menu bar animations\" below). \"Always turning\" keeps rotating the colors and uses about 3% CPU.", es: "Con \"en eventos\", el icono solo reproduce una animación breve cuando ocurre algo (elige cuáles en \"Animaciones de la barra de menús\", más abajo). \"Siempre girando\" rota los colores sin parar y usa alrededor de un 3 % de CPU.", fr: "Avec « lors d'événements », l'icône ne joue une courte animation que lorsqu'il se passe quelque chose (à choisir dans « Animations de la barre des menus » ci-dessous). « Toujours en rotation » fait tourner les couleurs en continu et utilise environ 3 % du processeur.", de: "Bei „bei Ereignissen“ spielt das Symbol nur dann eine kurze Animation, wenn etwas passiert (Auswahl unten unter „Animationen in der Menüleiste“). „Dreht sich ständig“ lässt die Farben dauerhaft rotieren und braucht etwa 3 % CPU.", zh: "选择“有事件时”，图标只在发生事情时播放短动画（可在下方“菜单栏动画”中选择）。“持续转动”会一直旋转颜色，约占用 3% 的处理器。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -167,6 +167,8 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                IconAnimationSection()
 
                 Section(L("Güncelleme", "Updates", es: "Actualizaciones", fr: "Mises à jour", de: "Updates", zh: "更新")) {
                     Toggle(L("Güncellemeleri otomatik yükle", "Install updates automatically", es: "Instalar actualizaciones automáticamente", fr: "Installer les mises à jour automatiquement", de: "Updates automatisch installieren", zh: "自动安装更新"), isOn: $autoUpdate)

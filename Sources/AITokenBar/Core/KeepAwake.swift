@@ -24,6 +24,10 @@ final class KeepAwake: ObservableObject {
     }()
     /// Örnekleme aralığı ve son etkinlikten sonra uyanık kalınan süre (saniye).
     nonisolated static let sampleInterval: TimeInterval = 20
+    /// Menü çubuğu animasyonları ("AI çalışıyor", "AI bitirdi") açıkken daha sık örneklenir.
+    nonisolated static let fastInterval: TimeInterval = 10
+    /// "AI bitirdi" işareti için çalışmanın en az bu kadar meşgul örnek sürmüş olması gerekir (kısa kıpırtılar sayılmaz).
+    nonisolated static let minBusySamples = 3
     nonisolated static let grace: TimeInterval = 120
     /// Bir sürecin "çalışıyor" sayılması için gereken işlemci payı. Boştaki oturum ~%0,25,
     /// yanıt üreten ya da araç bekleyen (dönen gösterge) oturum ~%2,5 kullanır.
@@ -42,6 +46,8 @@ final class KeepAwake: ObservableObject {
     private var assertion: IOPMAssertionID = 0
     private var holdsDisplay = false
     private var monitor: Timer?
+    private var monitorInterval: TimeInterval = 0
+    private var activity = ActivityTracker()
     private var lastSample: (at: Date, cpu: [Int: Double])?
     private var lastBusy: Date?
 
@@ -103,25 +109,32 @@ final class KeepAwake: ObservableObject {
         }
     }
 
-    private func startMonitor() {
-        guard monitor == nil else { return }
+    private func startMonitor(every interval: TimeInterval) {
+        if monitor != nil, monitorInterval == interval { return }
+        let fresh = monitor == nil
+        monitor?.invalidate()
+        monitorInterval = interval
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.sample() }
+        }
+        t.tolerance = interval / 4
+        RunLoop.main.add(t, forMode: .common)
+        monitor = t
+        guard fresh else { return }
         lastSample = nil
         sample()
         // İlk karar için kısa aralıklı ikinci örnek; sonrası düzenli.
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.sample() }
-        let t = Timer(timeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.sample() }
-        }
-        t.tolerance = 5
-        RunLoop.main.add(t, forMode: .common)
-        monitor = t
     }
 
     private func stopMonitor() {
         monitor?.invalidate()
         monitor = nil
+        monitorInterval = 0
         lastSample = nil
         lastBusy = nil
+        activity = ActivityTracker()
+        MenuBarAnimator.shared.setWorking(false)
         if aiWorking { aiWorking = false }
     }
 
@@ -132,8 +145,13 @@ final class KeepAwake: ObservableObject {
             guard monitor != nil else { return }
             let now = Date()
             let cpu = Self.aiCPU(ps: out)
-            if let last = lastSample, Self.anyBusy(previous: last.cpu, current: cpu, interval: now.timeIntervalSince(last.at)) {
-                lastBusy = now
+            if let last = lastSample {
+                let busy = Self.anyBusy(previous: last.cpu, current: cpu, interval: now.timeIntervalSince(last.at))
+                if busy { lastBusy = now }
+                // Menü çubuğu simgesi: çalışırken soluk alır, durunca onay işareti gösterir (ikisi de isteğe bağlı).
+                let event = activity.feed(busy: busy)
+                MenuBarAnimator.shared.setWorking(activity.active)
+                if case .finished(let samples) = event, samples >= Self.minBusySamples { MenuBarAnimator.shared.workFinished() }
             }
             lastSample = (now, cpu)
             let working = lastBusy.map { now.timeIntervalSince($0) < Self.grace } ?? false
@@ -205,7 +223,12 @@ final class KeepAwake: ObservableObject {
         let display = d.bool(forKey: Self.displayKey)
         let enabled = d.bool(forKey: Self.key)
         let mode = d.string(forKey: Self.modeKey) ?? Self.modeAlways
-        if enabled, mode == Self.modeWorking { startMonitor() } else { stopMonitor() }
+        // AI araçları iki nedenle izlenir: "yalnızca AI çalışırken uyanık tut" ve menü çubuğu animasyonları.
+        let animated = d.bool(forKey: MenuBarAnimator.workingKey) || d.bool(forKey: MenuBarAnimator.doneKey)
+        if animated { startMonitor(every: Self.fastInterval) }
+        else if enabled, mode == Self.modeWorking { startMonitor(every: Self.sampleInterval) }
+        else { stopMonitor() }
+        if !d.bool(forKey: MenuBarAnimator.workingKey) { MenuBarAnimator.shared.setWorking(false) }
         let wanted = Self.assertionType(enabled: Self.shouldHold(enabled: enabled, mode: mode, working: aiWorking), display: display)
         if isActive, wanted != nil, display == holdsDisplay { return }
         release()
