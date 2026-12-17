@@ -23,6 +23,17 @@ enum Pct {
         return L("\(m) dk", "\(m)m", es: "\(m) min", fr: "\(m) min", de: "\(m) Min.", zh: "\(m)分钟")
     }
 
+    /// Menü çubuğu için kısa süre: bir günden azsa "2:14" (saat:dakika), fazlaysa "2 gün 18 sa".
+    static func compact(minutes mins: Int) -> String {
+        mins >= 1440 ? span(minutes: mins) : "\(mins / 60):" + String(format: "%02d", mins % 60)
+    }
+
+    static func compactRemaining(until date: Date?, now: Date = Date()) -> String? {
+        guard let date else { return nil }
+        let mins = Int(date.timeIntervalSince(now) / 60)
+        return mins > 0 ? compact(minutes: mins) : nil
+    }
+
     static func remaining(until date: Date?) -> String? {
         guard let date else { return nil }
         let mins = Int(date.timeIntervalSinceNow / 60)
@@ -46,9 +57,16 @@ struct MenuBarLabel: View {
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @AppStorage(MenuBarAnimator.modeKey) private var motion = MenuBarAnimator.Mode.refresh.rawValue
     @ObservedObject private var animator = MenuBarAnimator.shared
+    /// Ayarlar → "Menü çubuğunda sıfırlanmaya kalan süre" (varsayılan kapalı).
+    @AppStorage(MenuBarLabel.showResetKey) private var showReset = false
+    /// Kalan süre açıkken etiketi dakikada bir yeniden çizdirir.
+    @State private var minute = 0
+    static let showResetKey = "menubar.showReset"
+    private static let clock = Timer.publish(every: 60, tolerance: 10, on: .main, in: .common).autoconnect()
 
     var body: some View {
         let _ = language  // dil değişince etiketi yeniden çiz
+        let _ = minute
         // Üstte gösterilen ilk kaynağın ilk iki limiti (varsayılan: Claude'un 5 saat ve hafta limiti).
         let group = store.menuBarGroup
         let shown = Array((group?.windows ?? []).prefix(2))
@@ -57,8 +75,10 @@ struct MenuBarLabel: View {
         let style: RingImage.Style = motion != MenuBarAnimator.Mode.off.rawValue
             ? .color(phase: animator.phase, dark: MenuBarAnimator.menuBarIsDark)
             : .template
-        Image(nsImage: RingImage.label(outer: five, inner: week, single: shown.count == 1, style: style))
+        let left = showReset ? Pct.compactRemaining(until: shown.first?.window.resetsAt) : nil
+        Image(nsImage: RingImage.label(outer: five, inner: week, single: shown.count == 1, style: style, note: left))
             .help(group.map { "\($0.name): \(tip)" } ?? "AI Token Bar")
+            .onReceive(Self.clock) { _ in if showReset { minute &+= 1 } }
     }
 }
 
@@ -89,7 +109,8 @@ enum RingImage {
     /// (Menü çubuğu etiketinde karışık yazı boyutu güvenilir olmadığından metin de burada çizilir.)
     /// `outer`: ilk limit (5 saat), `inner`: ikinci (hafta) — yazı bu sırayla; halkalarda ise ilk limit içte çizilir.
     /// `single`: kaynağın tek limiti varsa ikinci sayı yazılmaz.
-    static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template) -> NSImage {
+    /// `note`: sayılardan sonra küçük ve soluk yazılır (ilk limitin sıfırlanmasına kalan süre).
+    static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template, note: String? = nil) -> NSImage {
         let ink: NSColor
         switch style {
         case .template: ink = .black
@@ -102,6 +123,13 @@ enum RingImage {
         for (i, f) in shown.enumerated() {
             if i > 0 { text.append(NSAttributedString(string: "  ", attributes: [.font: NSFont.systemFont(ofSize: 13)])) }
             text.append(value(f, ink: ink))
+        }
+        if let note {
+            text.append(NSAttributedString(string: "  " + note, attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular),
+                .foregroundColor: ink.withAlphaComponent(0.6),
+                .baselineOffset: 1,
+            ]))
         }
         let textSize = text.size()
         let size = NSSize(width: ringSize + gap + ceil(textSize.width), height: ringSize)
@@ -195,6 +223,8 @@ struct MenuContentView: View {
     @EnvironmentObject var store: UsageStore
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @AppStorage("showDetails") private var showDetails = false
+    /// Ayarlar → "Halkalarda tempo işareti" (varsayılan kapalı).
+    @AppStorage(Ring.paceKey) private var showPace = false
     /// Açılır pencere ekranda mı? Halkalar yalnızca o zaman hareket eder.
     @State private var visible = false
     @ObservedObject private var updater = Updater.shared
@@ -259,9 +289,12 @@ struct MenuContentView: View {
                         let first = group.windows.first?.window.fraction ?? 0
                         let second = group.windows.dropFirst().first?.window.fraction
                         let width = Ring.lineWidth * scale
+                        // Tempo işareti (Ayarlar'dan açılır): pencerenin geçen kısmı. Yay işaretin ilerisindeyse hızlı tüketiliyor.
+                        let paces = showPace ? group.windows.prefix(2).map { Projection.pace(resetsAt: $0.window.resetsAt, length: $0.length) } : []
+                        let firstPace = paces.first ?? nil, secondPace = paces.dropFirst().first ?? nil
                         ZStack {
-                            Ring(fraction: second ?? first, width: width, animated: visible)
-                            Ring(fraction: second == nil ? 0 : first, width: width, reversed: true, animated: visible)
+                            Ring(fraction: second ?? first, width: width, pace: second == nil ? firstPace : secondPace, animated: visible)
+                            Ring(fraction: second == nil ? 0 : first, width: width, pace: second == nil ? nil : firstPace, reversed: true, animated: visible)
                                 .padding(width + 4 * scale)
                         }
                         .frame(width: size * scale, height: size * scale)
@@ -600,6 +633,7 @@ struct WeekBars: View {
 struct Ring: View {
     static let lineWidth: CGFloat = 13
     static let colorfulKey = "colorRings"
+    static let paceKey = "ring.pace"
     /// Camgöbeği → mavi → mor → pembe ve aynı yoldan geri: dönerken dikiş de, bulanık ara ton da olmaz.
     static let stops: [(r: Double, g: Double, b: Double)] = {
         let cyan = (r: 0.13, g: 0.86, b: 0.95), blue = (r: 0.25, g: 0.50, b: 1.00)
@@ -622,6 +656,8 @@ struct Ring: View {
     let fraction: Double
     /// Çizgi kalınlığı (yan yana küçük halkalarda incelir).
     var width: CGFloat = Ring.lineWidth
+    /// Tempo işaretinin yeri (0…1, pencerenin geçen kısmı); nil ise çizilmez.
+    var pace: Double? = nil
     /// İç halka ters yöne döner.
     var reversed = false
     /// Pencere görünmüyorken false: renkler durur.
@@ -633,6 +669,26 @@ struct Ring: View {
     private var progress: Double { min(max(fraction, 0), 1) }
 
     var body: some View {
+        arc.overlay {
+            if let pace {
+                GeometryReader { geo in
+                    // Yayın tam üstünde, halkayı enine kesen ince çentik: saat 12'den saat yönünde.
+                    let radius = min(geo.size.width, geo.size.height) / 2 - width / 2
+                    let angle = 2 * Double.pi * min(max(pace, 0), 1) - Double.pi / 2
+                    Capsule()
+                        .fill(Color.primary)
+                        .frame(width: max(2, width * 0.2), height: width + 3)
+                        .shadow(color: .black.opacity(0.6), radius: 1)
+                        .rotationEffect(.radians(angle + Double.pi / 2))
+                        .position(x: geo.size.width / 2 + cos(angle) * radius, y: geo.size.height / 2 + sin(angle) * radius)
+                }
+                .allowsHitTesting(false)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var arc: some View {
         if colorful {
             // Dönüş Core Animation'da: uygulama her karede yeniden çizmez.
             RingLayerView(fraction: fraction, lineWidth: width, reversed: reversed, spinning: animated && !reduceMotion)

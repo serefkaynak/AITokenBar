@@ -753,6 +753,26 @@ func liveSendToGivenTTY() throws {
         #expect(UsageStore.currentModel(in: [rec(60, "<synthetic>"), rec(60, ""), rec(60, "gpt-6", 0)], now: now) == nil)
         #expect(UsageStore.currentModel(in: [], now: now) == nil)
     }
+    @Test func paceIsElapsedShareOfWindow() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        #expect(Projection.pace(resetsAt: now.addingTimeInterval(3 * 3600), length: 5 * 3600, now: now) == 0.4)
+        #expect(Projection.pace(resetsAt: now.addingTimeInterval(5 * 3600), length: 5 * 3600, now: now) == 0)
+        #expect(Projection.pace(resetsAt: now.addingTimeInterval(-60), length: 5 * 3600, now: now) == nil)
+        #expect(Projection.pace(resetsAt: now.addingTimeInterval(6 * 3600), length: 5 * 3600, now: now) == nil)
+        #expect(Projection.pace(resetsAt: nil, length: 5 * 3600, now: now) == nil)
+        #expect(Projection.pace(resetsAt: now.addingTimeInterval(60), length: nil, now: now) == nil)
+    }
+
+    @Test func compactRemainingTime() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        #expect(Pct.compact(minutes: 134) == "2:14")
+        #expect(Pct.compact(minutes: 5) == "0:05")
+        #expect(Pct.compact(minutes: 1439) == "23:59")
+        #expect(Pct.compactRemaining(until: now.addingTimeInterval(4 * 3600 + 30), now: now) == "4:00")
+        #expect(Pct.compactRemaining(until: now.addingTimeInterval(-10), now: now) == nil)
+        #expect(Pct.compactRemaining(until: nil, now: now) == nil)
+    }
+
     @Test func prettyModelNames() {
         #expect(UsageStore.prettyModel("claude-opus-5-5") == "Claude Opus 5.5")
         #expect(UsageStore.prettyModel("claude-fable-5-2") == "Claude Fable 5.2")

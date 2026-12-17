@@ -16,6 +16,7 @@ import Testing
         for id in ["claude", "chatgpt"] { d.removeObject(forKey: UsageStore.topKey(id)) }
         d.removeObject(forKey: AppLanguage.key)
         d.removeObject(forKey: "showDetails")
+        d.removeObject(forKey: Ring.paceKey); d.removeObject(forKey: MenuBarLabel.showResetKey)
         d.removeObject(forKey: Budget.dailyKey)
         d.removeObject(forKey: "history.days"); d.removeObject(forKey: "history.cost")
         Pricing.install([:])
@@ -23,6 +24,9 @@ import Testing
     }
     for id in ProviderID.allCases { d.set(shownIDs.contains(id), forKey: "enabled.\(id.rawValue)") }
     d.set(150.0, forKey: Budget.dailyKey)
+    // İsteğe bağlı görünümleri denemek için: SCREENSHOT_EXTRAS=1 (tempo işareti ve menü çubuğunda kalan süre açık).
+    let extras = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRAS"] != nil
+    d.set(extras, forKey: Ring.paceKey); d.set(extras, forKey: MenuBarLabel.showResetKey)
 
     // GitHub görselleri İngilizce arayüzle üretilir (iki README de bunları kullanır).
     for lang in ["en"] {
@@ -107,9 +111,9 @@ import Testing
         try snapshot(history, to: "\(out)/history-\(lang).png")
 
         // Menü çubuğu etiketi: koyu bir menü çubuğu şeridi üzerinde.
-        let label = RingImage.label(outer: 0.42, inner: 0.63, style: .color(phase: 0.15, dark: true))
+        let label = RingImage.label(outer: 0.42, inner: 0.63, style: .color(phase: 0.15, dark: true), note: extras ? Pct.compact(minutes: 134) : nil)
         let strip = HStack { Spacer(); Image(nsImage: label); Spacer() }
-            .frame(width: 150, height: 26)
+            .frame(width: extras ? 180 : 150, height: 26)
             .background(Color(red: 0.16, green: 0.17, blue: 0.20))
             .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         try snapshot(strip, to: "\(out)/menubar-\(lang).png")

@@ -53,6 +53,8 @@ final class UsageStore: ObservableObject {
             KeepAwake.modeKey: KeepAwake.modeAlways,
             ServiceStatus.enabledKey: true,
             Ring.colorfulKey: true,
+            Ring.paceKey: false,
+            MenuBarLabel.showResetKey: false,
             UsageStore.topKey(UsageStore.claudeGroup): true,
             MenuBarAnimator.modeKey: MenuBarAnimator.Mode.refresh.rawValue,
             Updater.autoKey: false,

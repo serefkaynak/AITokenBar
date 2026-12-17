@@ -22,6 +22,8 @@ struct SettingsView: View {
     @AppStorage(Budget.monthlyKey) private var monthlyBudget = 0.0
     @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
+    @AppStorage(Ring.paceKey) private var showPace = false
+    @AppStorage(MenuBarLabel.showResetKey) private var showReset = false
     @AppStorage(MenuBarAnimator.modeKey) private var menuBarMotion = MenuBarAnimator.Mode.refresh.rawValue
     @AppStorage(Updater.autoKey) private var autoUpdate = false
     @ObservedObject private var updater = Updater.shared
@@ -113,6 +115,18 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     Toggle(L("Renkli, hareketli halkalar", "Colorful animated rings", es: "Anillos animados en color", fr: "Anneaux animés en couleur", de: "Farbige, animierte Ringe", zh: "彩色动态圆环"), isOn: $colorful)
+                    Toggle(L("Halkalarda tempo işareti", "Pace marker on the rings", es: "Marca de ritmo en los anillos", fr: "Repère de rythme sur les anneaux", de: "Tempomarke auf den Ringen", zh: "圆环上的进度标记"), isOn: $showPace)
+                    Text(L("Her halkada, sürenin ne kadarının geçtiğini gösteren küçük bir çentik çıkar. Renkli yay çentiğin ilerisindeyse limit sıfırlanmadan dolacak hızda kullanıyorsun demektir.",
+                           "Each ring gets a small notch showing how much of the window has passed. If the colored arc is ahead of the notch, you are using the limit faster than it resets.", es: "Cada anillo muestra una pequeña marca con la parte del periodo ya transcurrida. Si el arco de color va por delante de la marca, consumes el límite más rápido de lo que se reinicia.", fr: "Chaque anneau affiche un petit repère indiquant la part de la période écoulée. Si l'arc coloré dépasse le repère, vous consommez la limite plus vite qu'elle ne se réinitialise.", de: "Jeder Ring erhält eine kleine Marke, die zeigt, wie viel des Zeitfensters vergangen ist. Liegt der farbige Bogen vor der Marke, verbrauchst du das Limit schneller, als es zurückgesetzt wird.", zh: "每个圆环上会出现一个小标记，表示时间窗口已过去多少。彩色弧线超过标记，说明用量消耗得比重置更快。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Toggle(L("Menü çubuğunda sıfırlanmaya kalan süre", "Time until reset in the menu bar", es: "Tiempo hasta el reinicio en la barra de menús", fr: "Temps avant réinitialisation dans la barre des menus", de: "Zeit bis zum Reset in der Menüleiste", zh: "在菜单栏显示距重置的时间"), isOn: $showReset)
+                    Text(L("Yüzdelerin yanına ilk limitin (5 saat) sıfırlanmasına kalan süre yazılır: \"2:14\" = 2 saat 14 dakika.",
+                           "Adds the time left until the first limit (5 hours) resets next to the percentages: \"2:14\" = 2 hours 14 minutes.", es: "Añade junto a los porcentajes el tiempo que falta para que se reinicie el primer límite (5 horas): \"2:14\" = 2 horas 14 minutos.", fr: "Ajoute à côté des pourcentages le temps restant avant la réinitialisation de la première limite (5 heures) : \"2:14\" = 2 heures 14 minutes.", de: "Zeigt neben den Prozentwerten die Zeit bis zum Reset des ersten Limits (5 Stunden): \"2:14\" = 2 Stunden 14 Minuten.", zh: "在百分比旁显示第一个限额（5 小时）距重置的时间：\"2:14\" = 2 小时 14 分钟。"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Picker(L("Menü çubuğu ikonu", "Menu bar icon", es: "Icono de la barra de menús", fr: "Icône de la barre des menus", de: "Menüleistensymbol", zh: "菜单栏图标"), selection: $menuBarMotion) {
                         Text(L("Tek renk", "Monochrome", es: "Monocromo", fr: "Monochrome", de: "Einfarbig", zh: "单色")).tag(MenuBarAnimator.Mode.off.rawValue)
                         Text(L("Renkli, yenilenince hareketli", "Colorful, animates on refresh", es: "En color, animado al actualizar", fr: "En couleur, animé à l'actualisation", de: "Farbig, bei Aktualisierung animiert", zh: "彩色，刷新时有动画")).tag(MenuBarAnimator.Mode.refresh.rawValue)
