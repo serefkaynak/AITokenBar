@@ -85,4 +85,13 @@ enum Projection {
         let full = start.addingTimeInterval(elapsed / fraction)
         return full < resetsAt ? full : nil
     }
+
+    /// Pencerenin ne kadarı geçti (0…1): "tempo" işaretinin halkadaki yeri. Kullanım bunun
+    /// ilerisindeyse limit sıfırlanmadan dolacak demektir. Sıfırlanma anı ya da uzunluk bilinmiyorsa nil.
+    static func pace(resetsAt: Date?, length: TimeInterval?, now: Date = Date()) -> Double? {
+        guard let resetsAt, let length, length > 0, now < resetsAt else { return nil }
+        let elapsed = length - resetsAt.timeIntervalSince(now)
+        guard elapsed >= 0 else { return nil }
+        return min(elapsed / length, 1)
+    }
 }
