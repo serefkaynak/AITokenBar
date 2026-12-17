@@ -62,6 +62,22 @@ struct MenuBarLabel: View {
     /// Kalan süre açıkken etiketi dakikada bir yeniden çizdirir.
     @State private var minute = 0
     static let showResetKey = "menubar.showReset"
+    static let contentKey = "menubar.content"
+    /// Menü çubuğunda halkaların yanında hangi sayılar yazsın? (Ayarlar → Genel)
+    enum Content: String, CaseIterable {
+        case both, first, second, rings
+
+        /// Yazılacak sayılar. Kaynağın tek limiti varsa "ikinci" seçimi de onu gösterir.
+        func numbers(first: Double?, second: Double?, single: Bool) -> [Double?] {
+            switch self {
+            case .both: return single ? [first] : [first, second]
+            case .first: return [first]
+            case .second: return [single ? first : second]
+            case .rings: return []
+            }
+        }
+    }
+    @AppStorage(MenuBarLabel.contentKey) private var content = Content.both.rawValue
     private static let clock = Timer.publish(every: 60, tolerance: 10, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -76,9 +92,12 @@ struct MenuBarLabel: View {
             ? .color(phase: animator.phase, dark: MenuBarAnimator.menuBarIsDark)
             : .template
         let left = showReset ? Pct.compactRemaining(until: shown.first?.window.resetsAt) : nil
-        Image(nsImage: RingImage.label(outer: five, inner: week, single: shown.count == 1, style: style, note: left))
+        let numbers = (Content(rawValue: content) ?? .both).numbers(first: five, second: week, single: shown.count == 1)
+        Image(nsImage: RingImage.label(outer: five, inner: week, single: shown.count == 1, style: style, note: left,
+                                       numbers: numbers, dim: store.menuBarStale))
             .help(group.map { "\($0.name): \(tip)" } ?? "AI Token Bar")
-            .onReceive(Self.clock) { _ in if showReset { minute &+= 1 } }
+            // Dakikada bir: kalan süre ilerlesin, bayatlayan veri soluklaşsın.
+            .onReceive(Self.clock) { _ in minute &+= 1 }
     }
 }
 
@@ -110,7 +129,9 @@ enum RingImage {
     /// `outer`: ilk limit (5 saat), `inner`: ikinci (hafta) — yazı bu sırayla; halkalarda ise ilk limit içte çizilir.
     /// `single`: kaynağın tek limiti varsa ikinci sayı yazılmaz.
     /// `note`: sayılardan sonra küçük ve soluk yazılır (ilk limitin sıfırlanmasına kalan süre).
-    static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template, note: String? = nil) -> NSImage {
+    /// `numbers`: yazılacak sayılar (nil ise ikisi de; boşsa yalnızca halkalar). `dim`: veri bayat, yazı soluk çizilir.
+    static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template, note: String? = nil,
+                      numbers: [Double?]? = nil, dim: Bool = false) -> NSImage {
         let ink: NSColor
         switch style {
         case .template: ink = .black
@@ -119,20 +140,21 @@ enum RingImage {
         let ringSize: CGFloat = 18, gap: CGFloat = 5
         let text = NSMutableAttributedString()
         // Tür açıkça yazılı: eski Swift derleyicileri (CI) bu ifadeyi kendisi çözemiyor.
-        let shown: [Double?] = single ? [outer] : [outer, inner]
+        let shown: [Double?] = numbers ?? (single ? [outer] : [outer, inner])
+        let textInk = dim ? ink.withAlphaComponent(0.45) : ink
         for (i, f) in shown.enumerated() {
             if i > 0 { text.append(NSAttributedString(string: "  ", attributes: [.font: NSFont.systemFont(ofSize: 13)])) }
-            text.append(value(f, ink: ink))
+            text.append(value(f, ink: textInk))
         }
         if let note {
-            text.append(NSAttributedString(string: "  " + note, attributes: [
+            text.append(NSAttributedString(string: (shown.isEmpty ? "" : "  ") + note, attributes: [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular),
                 .foregroundColor: ink.withAlphaComponent(0.6),
                 .baselineOffset: 1,
             ]))
         }
         let textSize = text.size()
-        let size = NSSize(width: ringSize + gap + ceil(textSize.width), height: ringSize)
+        let size = NSSize(width: text.length == 0 ? ringSize : ringSize + gap + ceil(textSize.width), height: ringSize)
         // Halkalarda iç = ilk limit (5 saat), dış = ikinci (hafta). Tek limit varsa dış halkada gösterilir.
         let ringOuter = single ? outer : inner, ringInner = single ? nil : outer
         let rings = make(outer: ringOuter ?? 0, inner: ringInner ?? 0, diameter: ringSize)

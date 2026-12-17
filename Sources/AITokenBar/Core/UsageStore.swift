@@ -55,6 +55,7 @@ final class UsageStore: ObservableObject {
             Ring.colorfulKey: true,
             Ring.paceKey: false,
             MenuBarLabel.showResetKey: false,
+            MenuBarLabel.contentKey: MenuBarLabel.Content.both.rawValue,
             UsageStore.topKey(UsageStore.claudeGroup): true,
             MenuBarAnimator.modeKey: MenuBarAnimator.Mode.refresh.rawValue,
             Updater.autoKey: false,
@@ -79,6 +80,30 @@ final class UsageStore: ObservableObject {
         limitSamples = LimitHistory.load()
         scheduleTimer()
         Task { await refresh() }
+        // Mac uykudan uyanınca veriler bayattır: ağ gelsin diye kısa bir bekleyişten sonra hemen yenile.
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 8_000_000_000)
+                await self?.refresh()
+            }
+        }
+    }
+
+    private var wakeObserver: NSObjectProtocol?
+
+    /// Veri "bayat" mı? Yenileme aralığının üç katından (en az 15 dakika) eskiyse evet; hiç gelmediyse hayır
+    /// (o durumda zaten "—" görünür).
+    nonisolated static func isStale(updated: Date?, refreshMinutes: Int, now: Date = Date()) -> Bool {
+        guard let updated else { return false }
+        return now.timeIntervalSince(updated) > Double(max(15, refreshMinutes * 3)) * 60
+    }
+
+    /// Menü çubuğunda gösterilen limitlerin verisi bayat mı? (Sayılar soluk çizilir.)
+    var menuBarStale: Bool {
+        guard let group = menuBarGroup else { return false }
+        let updated = group.id == Self.claudeGroup ? planUpdated
+            : Self.providers(forGroup: group.id).compactMap { snapshots[$0]?.lastUpdated }.max()
+        return Self.isStale(updated: updated, refreshMinutes: UserDefaults.standard.integer(forKey: "refreshMinutes"))
     }
 
     /// Limit yüzdelerinin 30 günlük geçmişi.

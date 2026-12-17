@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 @testable import AITokenBar
 
@@ -753,6 +754,54 @@ func liveSendToGivenTTY() throws {
         #expect(UsageStore.currentModel(in: [rec(60, "<synthetic>"), rec(60, ""), rec(60, "gpt-6", 0)], now: now) == nil)
         #expect(UsageStore.currentModel(in: [], now: now) == nil)
     }
+    @Test func staleAfterThreeMissedRefreshes() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        #expect(!UsageStore.isStale(updated: nil, refreshMinutes: 5, now: now))
+        #expect(!UsageStore.isStale(updated: now.addingTimeInterval(-14 * 60), refreshMinutes: 5, now: now))
+        #expect(UsageStore.isStale(updated: now.addingTimeInterval(-16 * 60), refreshMinutes: 5, now: now))
+        #expect(!UsageStore.isStale(updated: now.addingTimeInterval(-40 * 60), refreshMinutes: 15, now: now))
+        #expect(UsageStore.isStale(updated: now.addingTimeInterval(-46 * 60), refreshMinutes: 15, now: now))
+    }
+
+    @Test func menuBarContentChoices() {
+        typealias C = MenuBarLabel.Content
+        #expect(C.both.numbers(first: 0.1, second: 0.2, single: false) == [0.1, 0.2])
+        #expect(C.both.numbers(first: 0.1, second: nil, single: true) == [0.1])
+        #expect(C.first.numbers(first: 0.1, second: 0.2, single: false) == [0.1])
+        #expect(C.second.numbers(first: 0.1, second: 0.2, single: false) == [0.2])
+        #expect(C.second.numbers(first: 0.1, second: nil, single: true) == [0.1])
+        #expect(C.rings.numbers(first: 0.1, second: 0.2, single: false).isEmpty)
+    }
+
+    @Test func extraUsageRowOnlyWhenEnabled() throws {
+        let on = try PlanLimits.parse(Data(#"{"five_hour":{"utilization":10,"resets_at":null},"seven_day":{"utilization":20,"resets_at":null},"extra_usage":{"is_enabled":true,"utilization":37.5,"monthly_limit":5000,"used_credits":1875}}"#.utf8))
+        #expect(on.models.count == 1)
+        #expect(on.models.first?.window.fraction == 0.375)
+        let off = try PlanLimits.parse(Data(#"{"five_hour":{"utilization":10,"resets_at":null},"extra_usage":{"is_enabled":false,"utilization":null}}"#.utf8))
+        #expect(off.models.isEmpty)
+        let missing = try PlanLimits.parse(Data(#"{"five_hour":{"utilization":10,"resets_at":null},"extra_usage":{"is_enabled":true,"utilization":null}}"#.utf8))
+        #expect(missing.models.isEmpty)
+    }
+
+    @Test func sessionProblemsAreToldApart() {
+        #expect(PlanLimits.token(in: Data(#"{"claudeAiOauth":{"accessToken":"abc"}}"#.utf8)) == "abc")
+        #expect(PlanLimits.token(in: Data(#"{"mcpOAuth":{"x":1}}"#.utf8)) == nil)
+        #expect(PlanLimits.token(in: Data(#"{"claudeAiOauth":{"accessToken":""}}"#.utf8)) == nil)
+        #expect(PlanLimits.token(in: Data("{\"claudeAiOauth\":{\"acc".utf8)) == nil)
+        #expect(PlanLimits.problem(keychainStatus: errSecItemNotFound, foundRecord: false) == .missing)
+        #expect(PlanLimits.problem(keychainStatus: errSecAuthFailed, foundRecord: false) == .denied)
+        #expect(PlanLimits.problem(keychainStatus: errSecUserCanceled, foundRecord: false) == .denied)
+        #expect(PlanLimits.problem(keychainStatus: errSecSuccess, foundRecord: true) == .noLogin)
+    }
+
+    @Test func keychainServiceWithSuffixIsFound() {
+        let old = Date(timeIntervalSince1970: 1000), new = Date(timeIntervalSince1970: 2000)
+        #expect(PlanLimits.pickService(from: [("Other", new), ("Claude Code-credentials", old), ("Claude Code-credentials-ab12", new)]) == "Claude Code-credentials")
+        #expect(PlanLimits.pickService(from: [("Claude Code-credentials-old", old), ("Claude Code-credentials-new", new)]) == "Claude Code-credentials-new")
+        #expect(PlanLimits.pickService(from: [("Claude Code", new), ("Chrome Safe Storage", new)]) == nil)
+        #expect(PlanLimits.pickService(from: []) == nil)
+    }
+
     @Test func paceIsElapsedShareOfWindow() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         #expect(Projection.pace(resetsAt: now.addingTimeInterval(3 * 3600), length: 5 * 3600, now: now) == 0.4)

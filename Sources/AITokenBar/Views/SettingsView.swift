@@ -24,6 +24,7 @@ struct SettingsView: View {
     @AppStorage(Ring.colorfulKey) private var colorful = true
     @AppStorage(Ring.paceKey) private var showPace = false
     @AppStorage(MenuBarLabel.showResetKey) private var showReset = false
+    @AppStorage(MenuBarLabel.contentKey) private var menuBarContent = MenuBarLabel.Content.both.rawValue
     @AppStorage(MenuBarAnimator.modeKey) private var menuBarMotion = MenuBarAnimator.Mode.refresh.rawValue
     @AppStorage(Updater.autoKey) private var autoUpdate = false
     @ObservedObject private var updater = Updater.shared
@@ -121,6 +122,12 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    Picker(L("Menü çubuğunda göster", "Show in the menu bar", es: "Mostrar en la barra de menús", fr: "Afficher dans la barre des menus", de: "In der Menüleiste anzeigen", zh: "在菜单栏显示"), selection: $menuBarContent) {
+                        Text(L("İki limit", "Both limits", es: "Ambos límites", fr: "Les deux limites", de: "Beide Limits", zh: "两个限额")).tag(MenuBarLabel.Content.both.rawValue)
+                        Text(L("Yalnızca ilk limit (5 saat)", "First limit only (5 hours)", es: "Solo el primer límite (5 h)", fr: "Première limite seulement (5 h)", de: "Nur erstes Limit (5 Std.)", zh: "仅第一个限额（5 小时）")).tag(MenuBarLabel.Content.first.rawValue)
+                        Text(L("Yalnızca ikinci limit (hafta)", "Second limit only (week)", es: "Solo el segundo límite (semana)", fr: "Deuxième limite seulement (semaine)", de: "Nur zweites Limit (Woche)", zh: "仅第二个限额（本周）")).tag(MenuBarLabel.Content.second.rawValue)
+                        Text(L("Yalnızca halkalar", "Rings only", es: "Solo los anillos", fr: "Anneaux seulement", de: "Nur Ringe", zh: "仅圆环")).tag(MenuBarLabel.Content.rings.rawValue)
+                    }
                     Toggle(L("Menü çubuğunda sıfırlanmaya kalan süre", "Time until reset in the menu bar", es: "Tiempo hasta el reinicio en la barra de menús", fr: "Temps avant réinitialisation dans la barre des menus", de: "Zeit bis zum Reset in der Menüleiste", zh: "在菜单栏显示距重置的时间"), isOn: $showReset)
                     Text(L("Yüzdelerin yanına ilk limitin (5 saat) sıfırlanmasına kalan süre yazılır: \"2:14\" = 2 saat 14 dakika.",
                            "Adds the time left until the first limit (5 hours) resets next to the percentages: \"2:14\" = 2 hours 14 minutes.", es: "Añade junto a los porcentajes el tiempo que falta para que se reinicie el primer límite (5 horas): \"2:14\" = 2 horas 14 minutos.", fr: "Ajoute à côté des pourcentages le temps restant avant la réinitialisation de la première limite (5 heures) : \"2:14\" = 2 heures 14 minutes.", de: "Zeigt neben den Prozentwerten die Zeit bis zum Reset des ersten Limits (5 Stunden): \"2:14\" = 2 Stunden 14 Minuten.", zh: "在百分比旁显示第一个限额（5 小时）距重置的时间：\"2:14\" = 2 小时 14 分钟。"))

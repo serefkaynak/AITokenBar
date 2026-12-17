@@ -50,6 +50,8 @@ brew install --cask aitokenbar
 - **Global keyboard shortcut** (Settings → General, off by default): opens and closes the same content in a panel under the menu bar item; click outside or press Esc to close.
 - **Pace projection:** if you would run out before the limit resets at the current pace, a line shows when. Otherwise nothing is shown.
 - **Pace marker and reset time in the menu bar** (Settings → General, both off by default): a small notch on each ring shows how much of the window has passed, so an arc ahead of the notch means you are using the limit faster than it resets; the menu bar can also show the time left until the 5-hour limit resets ("2:14").
+- **Menu bar content** (Settings → General): both limits (default), only the first, only the second, or just the rings. When the data is old (three missed refreshes, at least 15 minutes) the numbers are drawn dimmed, and the app refreshes right after the Mac wakes from sleep.
+- **Extra usage:** if extra usage is enabled on your Claude account, its percentage appears as a small row under the limits.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **Current model:** next to each source's name the popover shows the model you are using there right now (the newest record of the last 24 hours).
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.

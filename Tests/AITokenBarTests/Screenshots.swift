@@ -117,6 +117,17 @@ import Testing
             .background(Color(red: 0.16, green: 0.17, blue: 0.20))
             .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         try snapshot(strip, to: "\(out)/menubar-\(lang).png")
+        if extras {
+            // Menü çubuğu seçenekleri: yalnızca hafta, yalnızca halkalar, bayat veri (soluk).
+            let variants: [(String, [Double?]?, Bool)] = [("second", [0.63], false), ("rings", [], false), ("stale", nil, true)]
+            for (name, numbers, dim) in variants {
+                let image = RingImage.label(outer: 0.42, inner: 0.63, style: .color(phase: 0.15, dark: true), numbers: numbers, dim: dim)
+                let view = HStack { Spacer(); Image(nsImage: image); Spacer() }
+                    .frame(width: 150, height: 26)
+                    .background(Color(red: 0.16, green: 0.17, blue: 0.20))
+                try snapshot(view, to: "\(out)/menubar-\(name)-\(lang).png")
+            }
+        }
     }
 }
 
