@@ -22,4 +22,20 @@ ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
 hdiutil create -volname "$VOLNAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 
+# Developer ID ile imzalıysa DMG de imzalanır; "AITokenBar" adlı notarytool profili kayıtlıysa
+# (xcrun notarytool store-credentials AITokenBar …) Apple onayı alınıp DMG'ye işlenir.
+IDENTITY="$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=\(Developer ID Application: .*\)$/\1/p' | head -1)"
+PROFILE="${NOTARY_PROFILE:-AITokenBar}"
+if [[ -n "$IDENTITY" ]]; then
+  codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+  if xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1; then
+    echo "▸ Apple onayına gönderiliyor (birkaç dakika sürebilir)…"
+    xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait
+    xcrun stapler staple "$DMG"
+    echo "✓ Apple onaylı"
+  else
+    echo "! notarytool profili \"$PROFILE\" yok: DMG imzalı ama Apple onaysız."
+  fi
+fi
+
 echo "✓ Hazır: $DMG"

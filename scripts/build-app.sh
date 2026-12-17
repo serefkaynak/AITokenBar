@@ -31,10 +31,19 @@ lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/AITokenBar"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
-echo "▸ Ad-hoc imzalanıyor…"
 # Proje iCloud ile eşitlenen bir klasördeyse macOS pakete com.apple.FinderInfo ekler; imzalama bunu reddeder.
 xattr -cr "$APP"
-codesign --force --deep --sign - "$APP"
+# Anahtar Zinciri'nde "Developer ID Application" kimliği varsa onunla (hardened runtime, zaman damgası)
+# imzalanır; yoksa (ör. CI) ad-hoc. Elle seçmek için: SIGN_IDENTITY="…" ya da SIGN_IDENTITY=- (ad-hoc).
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)}"
+if [[ -n "$IDENTITY" && "$IDENTITY" != "-" ]]; then
+  echo "▸ Developer ID ile imzalanıyor…"
+  codesign --force --options runtime --timestamp \
+    --entitlements Support/AITokenBar.entitlements --sign "$IDENTITY" "$APP"
+else
+  echo "▸ Ad-hoc imzalanıyor…"
+  codesign --force --deep --sign - "$APP"
+fi
 
 echo "✓ Hazır: $APP"
 echo "  Çalıştır:  open $APP"
