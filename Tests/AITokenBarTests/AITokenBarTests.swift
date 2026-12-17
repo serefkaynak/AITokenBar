@@ -753,6 +753,27 @@ func liveSendToGivenTTY() throws {
         #expect(UsageStore.currentModel(in: [rec(60, "<synthetic>"), rec(60, ""), rec(60, "gpt-6", 0)], now: now) == nil)
         #expect(UsageStore.currentModel(in: [], now: now) == nil)
     }
+    @Test func prettyModelNames() {
+        #expect(UsageStore.prettyModel("claude-opus-5-5") == "Claude Opus 5.5")
+        #expect(UsageStore.prettyModel("claude-fable-5-2") == "Claude Fable 5.2")
+        #expect(UsageStore.prettyModel("claude-3-5-sonnet") == "Claude 3.5 Sonnet")
+        #expect(UsageStore.prettyModel("gpt-5-codex") == "GPT 5 Codex")
+        #expect(UsageStore.prettyModel("qwen3-coder") == "qwen3-coder")
+        #expect(UsageStore.prettyModel("llama3") == "llama3")
+    }
+
+    @Test func topLabelCombinesSourceAndModel() {
+        #expect(UsageStore.topLabel(name: "Claude", model: "claude-opus-5-5") == "Claude Opus 5.5")
+        #expect(UsageStore.topLabel(name: "Claude", model: nil) == "Claude")
+        #expect(UsageStore.topLabel(name: "ChatGPT", model: "gpt-5-codex") == "ChatGPT · GPT 5 Codex")
+        #expect(UsageStore.topLabel(name: "Gemini CLI", model: "gemini-3-pro") == "Gemini CLI · gemini-3-pro")
+        #expect(UsageStore.topLabel(name: "ChatGPT", model: "gpt-5-codex", compact: true) == "GPT 5 Codex")
+        #expect(UsageStore.topLabel(name: "ChatGPT", model: nil, compact: true) == "ChatGPT")
+        #expect(UsageStore.providers(forGroup: "claude") == [.claudeCode])
+        #expect(UsageStore.providers(forGroup: "chatgpt") == [.chatgpt, .codex])
+        #expect(UsageStore.providers(forGroup: "nope").isEmpty)
+    }
+
 
     @Test func sameMomentPrefersTheHeavierModelAndDropsDateSuffix() {
         let records = [rec(0, "gpt-6-mini", 10), rec(0, "claude-sonnet-5-5-20261101", 500)]
