@@ -57,6 +57,10 @@ struct MenuBarLabel: View {
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
     @AppStorage(MenuBarAnimator.modeKey) private var motion = MenuBarAnimator.Mode.refresh.rawValue
     @ObservedObject private var animator = MenuBarAnimator.shared
+    @ObservedObject private var updater = Updater.shared
+    /// Ayarlar → Menü çubuğu animasyonları: dolan halkayı renklendir, köşe rozeti.
+    @AppStorage(MenuBarAnimator.colorsKey) private var levelColors = true
+    @AppStorage(MenuBarAnimator.badgeKey) private var showBadge = true
     /// Ayarlar → "Menü çubuğunda sıfırlanmaya kalan süre" (varsayılan kapalı).
     @AppStorage(MenuBarLabel.showResetKey) private var showReset = false
     /// Kalan süre açıkken etiketi dakikada bir yeniden çizdirir.
@@ -80,21 +84,37 @@ struct MenuBarLabel: View {
     @AppStorage(MenuBarLabel.contentKey) private var content = Content.both.rawValue
     private static let clock = Timer.publish(every: 60, tolerance: 10, on: .main, in: .common).autoconnect()
 
+    /// Köşe rozeti: kırmızı = bir kaynak hata veriyor, turuncu = servis kesintisi, mavi = yeni sürüm var.
+    static func badge(error: Bool, incident: Bool, update: Bool) -> IconTint? {
+        error ? .red : incident ? .amber : update ? .blue : nil
+    }
+
     var body: some View {
         let _ = language  // dil değişince etiketi yeniden çiz
         let _ = minute
+        let _ = animator.tick
         // Üstte gösterilen ilk kaynağın ilk iki limiti (varsayılan: Claude'un 5 saat ve hafta limiti).
         let group = store.menuBarGroup
         let shown = Array((group?.windows ?? []).prefix(2))
         let five = shown.first?.window.fraction, week = shown.dropFirst().first?.window.fraction
+        let single = shown.count == 1
         let tip = shown.map { "\($0.name) \(Pct.text($0.window.fraction))" }.joined(separator: " · ")
-        let style: RingImage.Style = motion != MenuBarAnimator.Mode.off.rawValue
-            ? .color(phase: animator.phase, dark: MenuBarAnimator.menuBarIsDark)
-            : .template
+        let colored = motion != MenuBarAnimator.Mode.off.rawValue
+        let dark = colored && MenuBarAnimator.menuBarIsDark
         let left = showReset ? Pct.compactRemaining(until: shown.first?.window.resetsAt) : nil
-        let numbers = (Content(rawValue: content) ?? .both).numbers(first: five, second: week, single: shown.count == 1)
-        Image(nsImage: RingImage.label(outer: five, inner: week, single: shown.count == 1, style: style, note: left,
-                                       numbers: numbers, dim: store.menuBarStale))
+        let mode = Content(rawValue: content) ?? .both
+        let stale = store.menuBarStale
+        let badge = showBadge ? Self.badge(error: store.iconError, incident: !store.issues.isEmpty, update: updater.available != nil) : nil
+        // Duran hal: değerler, doluluk rengi ve rozet. Animasyon bunun üstüne eklenir.
+        let rest = IconFrame(first: five, second: week,
+                             look: IconLook.rest(first: five, second: week, colors: colored && levelColors, badge: badge))
+        let render: (IconFrame) -> NSImage = { f in
+            RingImage.label(outer: f.first, inner: f.second, single: single,
+                            style: colored ? .color(phase: f.phase, dark: dark) : .template, note: left,
+                            numbers: mode.numbers(first: f.first, second: f.second, single: single), dim: stale, look: f.look)
+        }
+        let _ = animator.attach(rest: rest, render: render)
+        Image(nsImage: render(animator.current()))
             .help(group.map { "\($0.name): \(tip)" } ?? "AI Token Bar")
             // Dakikada bir: kalan süre ilerlesin, bayatlayan veri soluklaşsın.
             .onReceive(Self.clock) { _ in minute &+= 1 }
@@ -130,8 +150,11 @@ enum RingImage {
     /// `single`: kaynağın tek limiti varsa ikinci sayı yazılmaz.
     /// `note`: sayılardan sonra küçük ve soluk yazılır (ilk limitin sıfırlanmasına kalan süre).
     /// `numbers`: yazılacak sayılar (nil ise ikisi de; boşsa yalnızca halkalar). `dim`: veri bayat, yazı soluk çizilir.
+    /// `look`: uyarı rengi, nabız, rozet gibi görsel katman (animasyon ve duran hal).
+    /// Görsel her zaman 22 punto yüksekliğindedir (menü çubuğunun tamamı) ve solda 2 punto pay bırakır:
+    /// sarsıntı, parıltı ve kalınlaşan halka kırpılmaz, animasyon sırasında genişlik de değişmez.
     static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template, note: String? = nil,
-                      numbers: [Double?]? = nil, dim: Bool = false) -> NSImage {
+                      numbers: [Double?]? = nil, dim: Bool = false, look: IconLook = IconLook()) -> NSImage {
         let ink: NSColor
         switch style {
         case .template: ink = .black
@@ -154,38 +177,85 @@ enum RingImage {
             ]))
         }
         let textSize = text.size()
-        let size = NSSize(width: text.length == 0 ? ringSize : ringSize + gap + ceil(textSize.width), height: ringSize)
+        let width: CGFloat = inset + ringSize + (text.length == 0 ? inset : gap + ceil(textSize.width))
+        let size = NSSize(width: width, height: barHeight)
         // Halkalarda iç = ilk limit (5 saat), dış = ikinci (hafta). Tek limit varsa dış halkada gösterilir.
         let ringOuter = single ? outer : inner, ringInner = single ? nil : outer
-        let rings = make(outer: ringOuter ?? 0, inner: ringInner ?? 0, diameter: ringSize)
+        let lookOuter = single ? look.first : look.second
+        let lookInner = single ? IconLook.Ring() : look.first
         let image = NSImage(size: size, flipped: false) { _ in
-            if case .color(let phase, _) = style {
-                let lineWidth: CGFloat = 2.4, ringGap: CGFloat = 1.2
-                let center = NSPoint(x: ringSize / 2, y: ringSize / 2)
-                let outerRadius = (ringSize - lineWidth) / 2
-                colorRing(center: center, radius: outerRadius, lineWidth: lineWidth, fraction: ringOuter ?? 0, phase: phase, ink: ink)
-                colorRing(center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: ringInner ?? 0, phase: 1 - phase, ink: ink)
-            } else {
-                rings.draw(in: NSRect(x: 0, y: 0, width: ringSize, height: ringSize))
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            let lineWidth: CGFloat = 2.4, ringGap: CGFloat = 1.2
+            let box = NSPoint(x: inset, y: (barHeight - ringSize) / 2)
+            let home = NSPoint(x: box.x + ringSize / 2, y: box.y + ringSize / 2)
+            let center = NSPoint(x: home.x + CGFloat(look.shift), y: home.y)
+            let outerRadius = (ringSize - lineWidth) / 2
+            ctx.saveGState()
+            if look.flip != 1 {
+                // Kendi ekseninde dönüş: yatay ölçek 1 → -1 → 1 (tam sıfırda çizgi kaybolmasın).
+                let scale = CGFloat(abs(look.flip) < 0.06 ? 0.06 : look.flip)
+                ctx.translateBy(x: center.x, y: 0)
+                ctx.scaleBy(x: scale, y: 1)
+                ctx.translateBy(x: -center.x, y: 0)
             }
-            text.draw(at: NSPoint(x: ringSize + gap, y: (ringSize - textSize.height) / 2))
+            if case .color(let rawPhase, _) = style {
+                let phase = rawPhase - floor(rawPhase)
+                colorRing(ctx, center: center, radius: outerRadius, lineWidth: lineWidth, fraction: ringOuter ?? 0, phase: phase, ink: ink, look: lookOuter, fade: look.fade)
+                colorRing(ctx, center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: ringInner ?? 0, phase: 1 - phase, ink: ink, look: lookInner, fade: look.fade)
+                if let angle = look.comet { comet(center: center, radius: outerRadius, lineWidth: lineWidth, angle: angle) }
+            } else {
+                ring(center: center, radius: outerRadius, lineWidth: lineWidth, fraction: ringOuter ?? 0)
+                ring(center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: ringInner ?? 0)
+            }
+            ctx.restoreGState()
+            if case .color = style {
+                if let k = look.sparkle { sparkle(center: home, progress: k) }
+                if look.check > 0 { check(box: box, progress: look.check) }
+            }
+            if let tint = look.badge, look.badgeScale > 0 {
+                let template: Bool
+                if case .template = style { template = true } else { template = false }
+                badge(ctx, box: box, color: template ? .black : tint.color, scale: CGFloat(look.badgeScale))
+            }
+            text.draw(at: NSPoint(x: inset + ringSize + gap, y: (barHeight - textSize.height) / 2))
             return true
         }
         if case .template = style { image.isTemplate = true }
         return image
     }
 
+    /// Menü çubuğunun yüksekliği ve halkanın solundaki pay (punto).
+    static let barHeight: CGFloat = 22
+    static let inset: CGFloat = 2
+
+    private static let white = NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+
     /// Renk geçişli yay: saat 12'den saat yönünde. Geçiş `phase` kadar döndürülmüştür.
-    private static func colorRing(center: NSPoint, radius: CGFloat, lineWidth: CGFloat, fraction: Double, phase: Double, ink: NSColor) {
+    /// `look`: uyarı rengine boyama, kalınlaşma (nabız), parlama ve soluklaşma.
+    private static func colorRing(_ ctx: CGContext, center: NSPoint, radius: CGFloat, lineWidth base: CGFloat, fraction: Double, phase: Double,
+                                  ink: NSColor, look: IconLook.Ring, fade: Double) {
         let track = NSBezierPath()
         track.appendArc(withCenter: center, radius: radius, startAngle: 0, endAngle: 360)
-        track.lineWidth = lineWidth
+        track.lineWidth = base
         ink.withAlphaComponent(0.22).setStroke()
         track.stroke()
 
         let p = min(max(fraction, 0), 1)
         guard p > 0 else { return }
-        func color(at t: Double) -> NSColor { Ring.color(at: (p * t + phase).truncatingRemainder(dividingBy: 1)) }
+        let lineWidth = base * CGFloat(max(0.5, look.swell))
+        func color(at t: Double) -> NSColor {
+            var c = look.under?.color ?? Ring.color(at: (p * t + phase).truncatingRemainder(dividingBy: 1))
+            if let tint = look.tint, look.tintMix > 0 { c = c.blended(withFraction: CGFloat(min(1, look.tintMix)), of: tint.color) ?? c }
+            if look.hot > 0 { c = c.blended(withFraction: CGFloat(0.8 * min(1, look.hot)), of: white) ?? c }
+            return c
+        }
+        // Soluklaşma yayın tamamına tek katman olarak uygulanır; dilimlerin üst üste bindiği yerde iz kalmaz.
+        let alpha = CGFloat((1 - min(max(look.fade, 0), 1)) * (1 - min(max(fade, 0), 1)))
+        ctx.saveGState()
+        if alpha < 0.999 {
+            ctx.setAlpha(alpha)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        }
         let segments = max(6, Int((40 * p).rounded()))
         for i in 0..<segments {
             let t0 = Double(i) / Double(segments), t1 = Double(i + 1) / Double(segments)
@@ -204,6 +274,73 @@ enum RingImage {
             color(at: t).setFill()
             NSBezierPath(ovalIn: dot).fill()
         }
+        if alpha < 0.999 { ctx.endTransparencyLayer() }
+        ctx.restoreGState()
+    }
+
+    /// Dış halkada dönen ışık: parlak bir baş ve arkasında sönen kuyruk. `angle`: saat 12'den saat yönünde, radyan.
+    private static func comet(center: NSPoint, radius: CGFloat, lineWidth: CGFloat, angle: Double) {
+        let tail = 1.7, steps = 14
+        for i in 0..<steps {
+            let near = angle - tail * Double(i) / Double(steps), far = angle - tail * Double(i + 1) / Double(steps)
+            let arc = NSBezierPath()
+            arc.appendArc(withCenter: center, radius: radius, startAngle: 90 - far * 180 / .pi + 1,
+                          endAngle: 90 - near * 180 / .pi - 1, clockwise: true)
+            arc.lineWidth = lineWidth
+            Ring.color(at: 0.05 + 0.4 * Double(i) / Double(steps)).withAlphaComponent(CGFloat(pow(1 - Double(i) / Double(steps), 1.6))).setStroke()
+            arc.stroke()
+        }
+        let a = Double.pi / 2 - angle
+        let r = lineWidth / 2 + 0.25
+        (Ring.color(at: 0.05).blended(withFraction: 0.55, of: white) ?? white).setFill()
+        NSBezierPath(ovalIn: NSRect(x: center.x + CGFloat(cos(a)) * radius - r, y: center.y + CGFloat(sin(a)) * radius - r, width: r * 2, height: r * 2)).fill()
+    }
+
+    /// Sıfırlanma parıltısı: halkadan dışarı açılıp sönen altı nokta.
+    private static func sparkle(center: NSPoint, progress k: Double) {
+        let eased = 1 - pow(1 - min(max(k, 0), 1), 3)
+        let distance = CGFloat(6.4 + 3.6 * eased)
+        let r = CGFloat(1.3 * (1 - 0.4 * k))
+        for i in 0..<6 {
+            let a = Double.pi / 2 + Double(i) * Double.pi / 3 + 0.3
+            // Önce parlak kalır, sonda hızla söner.
+            Ring.color(at: Double(i) / 6).withAlphaComponent(CGFloat(1 - k * k)).setFill()
+            NSBezierPath(ovalIn: NSRect(x: center.x + CGFloat(cos(a)) * distance - r, y: center.y + CGFloat(sin(a)) * distance - r, width: r * 2, height: r * 2)).fill()
+        }
+    }
+
+    /// Onay işareti, `progress` oranında çizilmiş.
+    private static func check(box: NSPoint, progress k: Double) {
+        let points = [NSPoint(x: 5.0, y: 8.6), NSPoint(x: 7.9, y: 5.8), NSPoint(x: 13.1, y: 11.7)].map { NSPoint(x: box.x + $0.x, y: box.y + $0.y) }
+        let first = hypot(points[1].x - points[0].x, points[1].y - points[0].y), second = hypot(points[2].x - points[1].x, points[2].y - points[1].y)
+        var left = CGFloat(min(max(k, 0), 1)) * (first + second)
+        let path = NSBezierPath()
+        path.lineWidth = 2.1
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        path.move(to: points[0])
+        let f1 = min(1, left / first)
+        path.line(to: NSPoint(x: points[0].x + (points[1].x - points[0].x) * f1, y: points[0].y + (points[1].y - points[0].y) * f1))
+        left -= first
+        if left > 0 {
+            let f2 = min(1, left / second)
+            path.line(to: NSPoint(x: points[1].x + (points[2].x - points[1].x) * f2, y: points[1].y + (points[2].y - points[1].y) * f2))
+        }
+        IconTint.green.color.setStroke()
+        path.stroke()
+    }
+
+    /// Halkanın sağ üst köşesindeki rozet: önce altı boşaltılır (halkadan ayrılsın), sonra nokta çizilir.
+    private static func badge(_ ctx: CGContext, box: NSPoint, color: NSColor, scale: CGFloat) {
+        let center = NSPoint(x: box.x + 15.3, y: box.y + 15.1)
+        ctx.saveGState()
+        ctx.setBlendMode(.clear)
+        let hole = 3.6 * scale
+        ctx.fillEllipse(in: CGRect(x: center.x - hole, y: center.y - hole, width: hole * 2, height: hole * 2))
+        ctx.restoreGState()
+        let r = 2.7 * scale
+        color.setFill()
+        NSBezierPath(ovalIn: NSRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)).fill()
     }
 
     private static func value(_ fraction: Double?, ink: NSColor = .black) -> NSAttributedString {
@@ -465,7 +602,7 @@ struct MenuContentView: View {
     private var footer: some View {
         HStack(spacing: 16) {
             Button(store.isRefreshing ? L("Yenileniyor", "Refreshing", es: "Actualizando", fr: "Actualisation", de: "Lädt", zh: "正在刷新") : L("Yenile", "Refresh", es: "Actualizar", fr: "Actualiser", de: "Neu laden", zh: "刷新")) {
-                Task { await store.refresh(force: true) }
+                Task { await store.refreshManually() }
             }
             .disabled(store.isRefreshing)
             Button(L("Geçmiş", "History", es: "Historial", fr: "Historique", de: "Verlauf", zh: "历史")) { HistoryWindowController.shared.show(store: store) }

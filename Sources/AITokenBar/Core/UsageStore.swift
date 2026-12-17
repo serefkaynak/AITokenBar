@@ -13,6 +13,15 @@ final class UsageStore: ObservableObject {
     /// Durum sayfalarında bildirilen aktif sorunlar.
     @Published private(set) var issues: [ServiceIssue] = []
     private var throttle = PlanThrottle()
+    /// Limit sorgusu gerçekten başarısız mı? (Geçici hız sınırı ve köprünün bilgi notları sayılmaz.)
+    private var planFailing = false
+    /// Etkin bir kaynak ya da limit sorgusu hata veriyor (art arda iki yenilemede ya da elle yenilemede doğrulanmış).
+    /// Menü çubuğu simgesinin köşesindeki kırmızı rozetin kaynağı.
+    @Published private(set) var iconError = false
+    private var errorStreak: [String: Int] = [:]
+    private var confirmedErrors: Set<String> = []
+    private var iconInput: IconEvents.Input?
+    private var manualRefresh = false
     private var statusChecked = Date.distantPast
     /// Otomatik pencere başlatmanın son durumu (Ayarlar'da gösterilir).
     @Published private(set) var autoStartStatus: String?
@@ -68,6 +77,7 @@ final class UsageStore: ObservableObject {
             WindowStarter.messageKey: WindowStarter.defaultMessage,
         ]
         for id in ProviderID.allCases { d["enabled.\(id.rawValue)"] = (id == .claudeCode) }
+        for (key, value) in MenuBarAnimator.defaults { d[key] = value }
 
         // Varsayılan dil İngilizce olmadan önce kurulmuş ve dili hiç seçmemiş kullanıcılar sistem dilinde
         // kullanıyordu; onların dili değişmesin diye bu seçim bir kez kalıcı yazılır.
@@ -248,6 +258,8 @@ final class UsageStore: ObservableObject {
                     s.error = error.localizedDescription
                 }
                 snapshots[id] = s
+                // Simgedeki limit bu kaynaktan geliyorsa animasyon, yeni değer ekrana yansımadan başlasın.
+                updateIcon()
             }
         }
 
@@ -269,19 +281,24 @@ final class UsageStore: ObservableObject {
 
         if !planOn {
             plan = nil; planError = nil; planUpdated = nil
+            planFailing = false
         } else if bridge {
             applyBridge()
+            planFailing = false
         } else if let planOutcome {
             switch planOutcome {
             case .success(let p):
                 plan = p; planError = nil; planUpdated = Date()
+                planFailing = false
                 throttle.succeeded(now: Date())
             case .failure(let error):   // eski değer ekranda kalsın
                 if case ProviderError.http(429, _) = error {
+                    planFailing = false
                     throttle.rateLimited(now: Date())
                     let mins = Int((throttle.backoff / 60).rounded())
                     planError = L("Anthropic limit sorgusunu geçici olarak kısıtladı. \(mins) dk sonra yeniden denenecek.", "Anthropic is rate-limiting the limit query. Retrying in \(mins) min.", es: "Anthropic está limitando la consulta de límites. Se reintentará en \(mins) min.", fr: "Anthropic limite temporairement la requête de limites. Nouvel essai dans \(mins) min.", de: "Anthropic drosselt die Limitabfrage vorübergehend. Neuer Versuch in \(mins) Min.", zh: "Anthropic 暂时限制了限额查询。\(mins) 分钟后重试。")
                 } else {
+                    planFailing = true
                     throttle.failed(now: Date())
                     planError = error.localizedDescription
                 }
@@ -299,7 +316,57 @@ final class UsageStore: ObservableObject {
         recordLimits()
         recordUsage()
         scheduleAutoStart()
-        MenuBarAnimator.shared.pulse()
+        confirmErrors(immediately: manualRefresh)
+        updateIcon()
+    }
+
+    /// Kullanıcının "Yenile" düğmesi: iş sürerken simgede dönen ışık gösterilir, hatalar beklemeden rozete yansır.
+    func refreshManually() async {
+        guard !isRefreshing else { return }
+        MenuBarAnimator.shared.setProgress("refresh", true)
+        manualRefresh = true
+        await refresh(force: true)
+        manualRefresh = false
+        MenuBarAnimator.shared.setProgress("refresh", false)
+    }
+
+    // MARK: Menü çubuğu simgesinin olayları
+
+    /// Hata veren kaynakları sayar. Tek seferlik aksaklıklar (uykudan uyanış, anlık ağ kesintisi) simgeye
+    /// yansımasın diye bir hata ancak art arda iki yenilemede görülünce doğrulanmış sayılır;
+    /// elle yenilemede beklenmez.
+    private func confirmErrors(immediately: Bool) {
+        var failing = Set(enabledIDs.filter { Self.isBroken(error: snapshots[$0]?.error, lastSuccess: snapshots[$0]?.lastUpdated) }.map(\.rawValue))
+        if planFailing, planUpdated != nil { failing.insert("plan") }
+        errorStreak = Self.errorStreaks(errorStreak, failing: failing)
+        confirmedErrors = Self.confirmedErrors(errorStreak, previous: confirmedErrors, immediately: immediately)
+        if iconError != !confirmedErrors.isEmpty { iconError = !confirmedErrors.isEmpty }
+    }
+
+    /// Simge yalnızca "çalışıyordu, bozuldu" durumunda uyarır: uygulama açıldığından beri hiç veri vermemiş
+    /// (kurulmamış, oturum açılmamış) bir kaynağın hatası pencerede görünür ama simgeyi sürekli kırmızı tutmaz.
+    nonisolated static func isBroken(error: String?, lastSuccess: Date?) -> Bool { error != nil && lastSuccess != nil }
+
+    nonisolated static func errorStreaks(_ streaks: [String: Int], failing: Set<String>) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for key in failing { out[key] = (streaks[key] ?? 0) + 1 }
+        return out
+    }
+
+    /// Doğrulanmış hatalar: iki yenilemedir süren (ya da elle yenilemede görülen) ve daha önce doğrulanıp hâlâ süren hatalar.
+    nonisolated static func confirmedErrors(_ streaks: [String: Int], previous: Set<String>, immediately: Bool) -> Set<String> {
+        Set(streaks.filter { $0.value >= (immediately ? 1 : 2) || previous.contains($0.key) }.keys)
+    }
+
+    /// Simgede gösterilen verinin önceki haliyle farkından olayları çıkarır ve animasyona verir.
+    private func updateIcon(now: Date = Date()) {
+        guard !isPreview else { return }
+        let group = menuBarGroup
+        let slots = (group?.windows ?? []).prefix(2).map { IconEvents.Slot(fraction: $0.window.fraction, resetsAt: $0.window.resetsAt) }
+        let input = IconEvents.Input(group: group?.id, slots: Array(slots), usage: tokens(nil, since: todayStart).total, errors: confirmedErrors)
+        let events = IconEvents.diff(old: iconInput, new: input, now: now)
+        iconInput = input
+        MenuBarAnimator.shared.handle(events)
     }
 
     // MARK: Durum satırı köprüsü
@@ -350,6 +417,7 @@ final class UsageStore: ObservableObject {
         applyModelRules()
         recordLimits()
         scheduleAutoStart()
+        updateIcon()
     }
 
     // MARK: Günlük toplamların arşivi
@@ -445,7 +513,11 @@ final class UsageStore: ObservableObject {
     func startWindow() async {
         guard !isStartingWindow else { return }
         isStartingWindow = true
-        defer { isStartingWindow = false }
+        MenuBarAnimator.shared.setProgress("window", true)
+        defer {
+            isStartingWindow = false
+            MenuBarAnimator.shared.setProgress("window", false)
+        }
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: WindowStarter.lastSentKey)
         let message = UserDefaults.standard.string(forKey: WindowStarter.messageKey) ?? WindowStarter.defaultMessage
         let time = Date().formatted(date: .omitted, time: .shortened)
@@ -528,6 +600,7 @@ final class UsageStore: ObservableObject {
             try ModelRules.syncHook()
             let changed = try ModelRules.evaluate(percent: percent)
             if let changed { LiveSwitch.shared.schedule(changed) }
+            if changed != nil { MenuBarAnimator.shared.modelChanged() }
             if let rule = changed, Notifier.enabled {
                 Notifier.shared.post(
                     title: L("Claude Code modeli: \(rule.model) · \(rule.effort)", "Claude Code model: \(rule.model) · \(rule.effort)", es: "Modelo de Claude Code: \(rule.model) · \(rule.effort)", fr: "Modèle Claude Code : \(rule.model) · \(rule.effort)", de: "Claude-Code-Modell: \(rule.model) · \(rule.effort)", zh: "Claude Code 模型：\(rule.model) · \(rule.effort)"),

@@ -31,7 +31,9 @@ import Testing
     if extras { d.set(100.0, forKey: UsageStore.planPriceKey) }
 
     // GitHub görselleri İngilizce arayüzle üretilir (iki README de bunları kullanır).
-    for lang in ["en"] {
+    // README için yalnızca İngilizce; çevirileri gözle denetlemek için: SCREENSHOT_LANGS=tr,en,es,fr,de,zh
+    let langs = ProcessInfo.processInfo.environment["SCREENSHOT_LANGS"]?.split(separator: ",").map(String.init) ?? ["en"]
+    for lang in langs {
         d.set(lang, forKey: AppLanguage.key)
         let now = Date()
         let plan = PlanUsage(fiveHour: .init(fraction: 0.42, resetsAt: now + 2 * 3600 + 840),
@@ -109,6 +111,15 @@ import Testing
                 try snapshot(SettingsView().environmentObject(store), to: "\(extra)/settings-tab\(tab).png")
             }
         }
+        // Menü çubuğu animasyonları bölümü: gözle denetim için (uzun bölüm, Genel sekmesinin altında kalır).
+        if let extra = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRA"] {
+            for (key, value) in MenuBarAnimator.defaults { d.set(value, forKey: key) }
+            defer { for key in MenuBarAnimator.defaults.keys { d.removeObject(forKey: key) } }
+            let section = Form { IconAnimationSection() }.formStyle(.grouped)
+                .frame(width: 480, height: 1010)
+                .environment(\.colorScheme, .dark)
+            try snapshot(section, to: "\(extra)/anim-\(lang).png")
+        }
         d.removeObject(forKey: "settings.tab")
 
         // Geçmiş penceresi.
@@ -136,6 +147,26 @@ import Testing
             .background(Color(red: 0.16, green: 0.17, blue: 0.20))
             .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         try snapshot(strip, to: "\(out)/menubar-\(lang).png")
+        // İkonun durumları: normal, %80 uyarısı, %95, dolu, sıfırlanma parıltısı, hata rozeti, süren iş.
+        let looks: [(Double, Double, IconLook)] = [
+            (0.42, 0.63, IconLook()),
+            (0.83, 0.64, IconLook.rest(first: 0.83, second: 0.64, colors: true, badge: nil)),
+            (0.96, 0.65, IconLook.rest(first: 0.96, second: 0.65, colors: true, badge: nil)),
+            (1.00, 0.66, IconLook.rest(first: 1.00, second: 0.66, colors: true, badge: nil)),
+            (0.02, 0.66, IconLook(sparkle: 0.35)),
+            (0.42, 0.63, IconLook(badge: .red)),
+            (0.42, 0.63, IconLook(fade: 0.5, comet: 2.2)),
+        ]
+        let states = HStack(spacing: 14) {
+            ForEach(Array(looks.enumerated()), id: \.offset) { _, item in
+                Image(nsImage: RingImage.label(outer: item.0, inner: item.1, style: .color(phase: 0.15, dark: true), numbers: [item.0], look: item.2))
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 26)
+        .background(Color(red: 0.16, green: 0.17, blue: 0.20))
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        try snapshot(states, to: "\(out)/menubar-states-\(lang).png")
         if extras {
             // Menü çubuğu seçenekleri: yalnızca hafta, yalnızca halkalar, bayat veri (soluk).
             let variants: [(String, [Double?]?, Bool)] = [("second", [0.63], false), ("rings", [], false), ("stale", nil, true)]

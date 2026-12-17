@@ -19,7 +19,8 @@ brew install --cask aitokenbar
 [Website](https://serefkaynak.github.io/AITokenBar/) · [Releases](https://github.com/serefkaynak/AITokenBar/releases)
 
 <p align="center">
-  <img src="Support/screenshots/menubar-en.png" width="150" alt="Menu bar rings with two percentages"><br><br>
+  <img src="Support/screenshots/menubar-en.png" width="150" alt="Menu bar rings with two percentages"><br>
+  <img src="Support/screenshots/menubar-states-en.png" width="460" alt="Icon states: normal, 80% warning, 95%, limit used up, reset sparkle, error badge, work in progress"><br><br>
   <img src="Support/screenshots/popover-en.png" width="280" alt="Popover: Claude limits, weekly usage and sources">
   &nbsp;&nbsp;
   <img src="Support/screenshots/popover-multi-en.png" width="280" alt="Popover: Claude and ChatGPT limits together at the top">
@@ -27,7 +28,7 @@ brew install --cask aitokenbar
   <img src="Support/screenshots/settings-en.png" width="460" alt="Settings window">
 </p>
 <p align="center"><img src="Support/screenshots/history-en.png" width="460" alt="History window: daily usage with source, model and project breakdown"></p>
-<p align="center"><sub>Left: the default view. Right: Claude and ChatGPT together at the top. Below: Settings. The numbers are sample data; regenerate with <code>scripts/make-screenshots.sh</code>.</sub></p>
+<p align="center"><sub>Top: the menu bar icon and its states (normal, 80% warning, 95%, limit used up, reset, error badge, work in progress). Left: the default view. Right: Claude and ChatGPT together at the top. Below: Settings. The numbers are sample data; regenerate with <code>scripts/make-screenshots.sh</code>.</sub></p>
 
 **Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · OpenCode · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
@@ -37,7 +38,8 @@ brew install --cask aitokenbar
 - **Menu bar:** two nested rings and two percentages. The inner ring is your Claude plan's 5-hour limit, the outer ring is the weekly limit — the same data as `/usage` in Claude Code.
 - **Popover:** the same rings, larger; percentage and time until reset for both limits; token bars for the last 7 days; today's token total (with cost when known).
 - **Colorful animated rings:** the popover rings carry the icon's gradient and rotate slowly. Turn this off in Settings → General for plain, static rings; with macOS "Reduce motion" on they do not rotate.
-- **Colorful menu bar icon:** the menu bar rings are colorful too and turn for a few seconds whenever the data refreshes. Settings → General → "Menu bar icon" switches to monochrome or to always-on animation (about 2% CPU).
+- **Colorful menu bar icon:** the menu bar rings are colorful too. Settings → General → "Menu bar icon" switches to monochrome or to always-turning colors (about 3% CPU).
+- **The icon moves only when something happens** (Settings → General → "Menu bar animations", each with a preview button): when a percentage changes the arc glides to the new value; at 80%, 95% and 100% the ring pulses and stays amber or red; when a limit resets the arc unwinds with a short sparkle (once per window, only after the reset time has really passed); a manual refresh, starting a window or installing an update shows a spinner (5 seconds at most); a source that was working and then fails twice in a row shakes the icon once. A small corner badge stays while something needs attention: red for a source that stopped working, amber for a service incident, blue for an available update. If nothing changed, the icon stays still. Off by default: breathing while an AI tool works, a check mark when it stops, a flip when the model rules switch the model. Each animation is short (under two seconds, a few frames); nothing plays while the display sleeps, in Low Power Mode or with macOS "Reduce motion" on — the colors and the badge still show the right state.
 - **ChatGPT plan limits:** if you use Codex CLI with your ChatGPT account, your ChatGPT limits (5 hours, week, or month depending on the plan) appear on their own row. With the "ChatGPT (plan limits)" source enabled they are queried live; otherwise they are read from the latest Codex session log.
 - **You choose what sits at the top:** every limit source (Claude, ChatGPT, Copilot) has a "Show at the top of the popover" switch in Settings. Selected sources get rings at the top, the others keep their limits on their own row in the source list below, and the menu bar rings follow the first top source. Default: Claude.
 - **One-click fix:** when a source cannot deliver data, an orange exclamation button appears next to the error. For command-line tools (Claude Code, Codex, Gemini CLI, Qwen Code) it opens the tool in Terminal; if the tool is missing it shows the install command and asks, installs only if you agree, then opens the tool. For Cursor it opens the app, and for API-key sources the key page. That source is then retried every half minute until it delivers data (15 minutes at most).

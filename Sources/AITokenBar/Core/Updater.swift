@@ -85,6 +85,8 @@ final class Updater: ObservableObject {
     func install() async {
         guard !isWorking, let version = available, let url = downloadURL else { return }
         isWorking = true
+        MenuBarAnimator.shared.setProgress("update", true)
+        defer { MenuBarAnimator.shared.setProgress("update", false) }
         status = L("İndiriliyor…", "Downloading…", es: "Descargando…", fr: "Téléchargement…", de: "Wird geladen…", zh: "正在下载…")
         do {
             let staged = try await Self.stage(from: url, expecting: version)
