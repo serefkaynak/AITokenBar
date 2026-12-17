@@ -121,5 +121,8 @@ Sources/AITokenBar/
 ```
 Yeni kaynak eklemek: `ProviderID`'ye case ekle, `UsageProvider`'ı uygulayan bir struct yaz, `UsageStore.providers`'a kaydet.
 
+## Destek
+AI Token Bar ücretsiz ve açık kaynak. İşine yarıyorsa [GitHub Sponsors üzerinden geliştirmesine destek olabilirsin](https://github.com/sponsors/serefkaynak).
+
 ## Lisans
 [MIT](LICENSE)

@@ -125,5 +125,8 @@ Sources/AITokenBar/
 ```
 To add a source: add a case to `ProviderID`, write a struct that implements `UsageProvider`, and register it in `UsageStore.providers`.
 
+## Support
+AI Token Bar is free and open source. If it is useful to you, you can [support its development on GitHub Sponsors](https://github.com/sponsors/serefkaynak).
+
 ## License
 [MIT](LICENSE)
