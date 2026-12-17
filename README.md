@@ -6,9 +6,9 @@
 
 A native SwiftUI app that shows your AI token usage in the macOS menu bar. · [Türkçe](README.tr.md)
 
-**[⬇ Download AITokenBar.dmg](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon and Intel, macOS 14+. Open the DMG and drag the app to Applications. The app is not notarized by Apple, so the first launch may need right-click → Open.
+**[⬇ Download AITokenBar.dmg](https://github.com/serefkaynak/AITokenBar/releases/latest/download/AITokenBar.dmg)** — Apple Silicon and Intel, macOS 14+. Open the DMG and drag the app to Applications. The app is signed with a Developer ID and notarized by Apple, so it opens without a warning.
 
-Or with [Homebrew](https://brew.sh), which also takes care of the first-launch warning:
+Or with [Homebrew](https://brew.sh):
 
 ```sh
 brew tap serefkaynak/aitokenbar https://github.com/serefkaynak/AITokenBar
@@ -57,7 +57,7 @@ brew install --cask aitokenbar
 - **Language** (Settings): System / English / Türkçe / Español / Français / Deutsch / 中文. English is the default on first install; "System" follows the first supported language in your macOS preferences. Changes apply immediately, no restart needed.
 - **Settings:** three pages — General, Sources, Notifications & budget. Turn plan limits and sources on or off, enter API keys (stored in the Keychain), set the refresh interval and launch at login.
 - **Auto-start** (off by default): when the 5-hour window ends, sends a short message with `claude -p` so the next window starts counting right away. The message text and a "Send now" button are in the same place. It tries at most every 15 minutes and does not run while the Mac sleeps.
-- **Updates:** the app checks GitHub for a new release at launch and every 6 hours. When there is one, "Update" appears in Settings and in the popover; one click downloads it, replaces the app and reopens it. With "Install updates automatically" on (off by default) this happens without asking. macOS may ask for Keychain permission again after an update.
+- **Updates:** the app checks GitHub for a new release at launch and every 6 hours. When there is one, "Update" appears in Settings and in the popover; one click downloads it, replaces the app and reopens it. With "Install updates automatically" on (off by default) this happens without asking. From 1.18 the app is signed with a stable Developer ID, so macOS asks for Keychain permission once (choose "Always Allow") and not again after updates.
 
 ## Build from source
 Requires macOS 14+ and the Xcode Command Line Tools (`xcode-select --install`), Swift 5.9+.

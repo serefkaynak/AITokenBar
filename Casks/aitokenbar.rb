@@ -1,5 +1,5 @@
 cask "aitokenbar" do
-  version "1.17"
+  version "1.18"
   sha256 :no_check
 
   url "https://github.com/serefkaynak/AITokenBar/releases/download/v#{version}/AITokenBar.dmg"
@@ -16,11 +16,6 @@ cask "aitokenbar" do
   depends_on macos: :sonoma
 
   app "AITokenBar.app"
-
-  # The app is not notarized by Apple; without this macOS refuses the first launch.
-  postflight_steps do
-    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/AITokenBar.app"]
-  end
 
   uninstall quit: "local.aitokenbar"
 
