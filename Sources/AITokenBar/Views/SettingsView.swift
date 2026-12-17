@@ -156,6 +156,15 @@ struct SettingsView: View {
                             .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
+
+                Section {
+                    Link(destination: URL(string: "https://github.com/sponsors/serefkaynak")!) {
+                        Label(L("Geliştirmeyi destekle", "Support development", es: "Apoyar el desarrollo", fr: "Soutenir le développement", de: "Entwicklung unterstützen", zh: "支持开发"), systemImage: "heart")
+                    }
+                    Text(L("AI Token Bar ücretsiz ve açık kaynak. İşine yarıyorsa GitHub Sponsors üzerinden destek olabilirsin.", "AI Token Bar is free and open source. If it is useful to you, you can support it through GitHub Sponsors.", es: "AI Token Bar es gratis y de código abierto. Si te resulta útil, puedes apoyarlo en GitHub Sponsors.", fr: "AI Token Bar est gratuit et open source. S'il vous est utile, vous pouvez le soutenir via GitHub Sponsors.", de: "AI Token Bar ist kostenlos und Open Source. Wenn es dir nützt, kannst du es über GitHub Sponsors unterstützen.", zh: "AI Token Bar 免费且开源。如果它对你有用，可以通过 GitHub Sponsors 支持它。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .formStyle(.grouped)
 
