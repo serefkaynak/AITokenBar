@@ -63,6 +63,8 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **Genel klavye kısayolu** (Ayarlar → Genel, varsayılan kapalı): aynı içeriği menü çubuğu öğesinin altında bir panelde açıp kapatır; dışına tıklayınca ya da Esc ile kapanır.
 - **Tükenme tahmini**: şimdiki hızla limit sıfırlanmadan dolacaksa satırın altında "Bu hızla tükenir: 14:20" yazar. Dolmayacaksa hiçbir şey göstermez.
 - **Tempo işareti ve menü çubuğunda kalan süre** (Ayarlar → Genel, ikisi de varsayılan kapalı): her halkada sürenin ne kadarının geçtiğini gösteren küçük bir çentik çıkar; renkli yay çentiğin ilerisindeyse limit sıfırlanmadan dolacak hızda kullanıyorsun demektir. Menü çubuğunda yüzdelerin yanına 5 saatlik limitin sıfırlanmasına kalan süre de yazılabilir ("2:14").
+- **Menü çubuğu içeriği** (Ayarlar → Genel): iki limit (varsayılan), yalnızca ilki, yalnızca ikincisi ya da yalnızca halkalar. Veri eskiyse (üç yenileme kaçmışsa, en az 15 dakika) sayılar soluk çizilir; Mac uykudan uyanınca uygulama hemen yeniler.
+- **Ek kullanım**: Claude hesabında ek kullanım açıksa yüzdesi limitlerin altında küçük bir satır olarak görünür.
 - **Modele özel haftalık limitler** (ör. Opus): hesabında varsa 5 Saat ve Hafta'nın altında küçük satırlar olarak görünür.
 - **Güncel model**: açılır pencerede her kaynağın adının yanında o kaynakta şu an kullandığın model yazar (son 24 saatin en yeni kaydı).
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.

@@ -47,9 +47,7 @@ enum PlanLimits {
     private static let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
 
     static func fetch() async throws -> PlanUsage {
-        guard let token = accessToken() else {
-            throw ProviderError.notFound(L("Claude Code oturumu okunamadı. Keychain izni ver ya da Claude Code'da giriş yap.", "Could not read the Claude Code session. Allow Keychain access or sign in to Claude Code.", es: "No se pudo leer la sesión de Claude Code. Permite el acceso al llavero o inicia sesión en Claude Code.", fr: "Impossible de lire la session Claude Code. Autorisez l'accès au trousseau ou connectez-vous à Claude Code.", de: "Claude-Code-Sitzung konnte nicht gelesen werden. Schlüsselbundzugriff erlauben oder bei Claude Code anmelden.", zh: "无法读取 Claude Code 会话。请允许访问钥匙串，或登录 Claude Code。"))
-        }
+        let token = try accessToken()
         let data: Data
         do {
             data = try await HTTP.get(endpoint, headers: [
@@ -78,7 +76,15 @@ enum PlanLimits {
             let name = key.dropFirst(prefix.count).split(separator: "_").map { $0.capitalized }.joined(separator: " ")
             return PlanUsage.ModelWindow(name: name, window: w)
         }
-        return PlanUsage(fiveHour: window(root["five_hour"]) ?? idle, week: window(root["seven_day"]) ?? idle, models: models)
+        return PlanUsage(fiveHour: window(root["five_hour"]) ?? idle, week: window(root["seven_day"]) ?? idle, models: models + extraUsage(root["extra_usage"]))
+    }
+
+    /// Ek kullanım (plan limitinin üstünde, ücretli): hesapta açıksa ve yüzdesi geliyorsa küçük bir satır.
+    private static func extraUsage(_ any: Any?) -> [PlanUsage.ModelWindow] {
+        guard let d = any as? [String: Any], (d["is_enabled"] as? Bool) == true,
+              let pct = (d["utilization"] as? NSNumber)?.doubleValue else { return [] }
+        let name = L("Ek kullanım", "Extra usage", es: "Uso adicional", fr: "Usage supplémentaire", de: "Zusatznutzung", zh: "额外用量")
+        return [.init(name: name, window: .init(fraction: pct / 100, resetsAt: (d["resets_at"] as? String).flatMap(Dates.parse)))]
     }
 
     private static func window(_ any: Any?) -> PlanUsage.Window? {
@@ -88,28 +94,89 @@ enum PlanLimits {
 
     // MARK: Oturum
 
-    private static func accessToken() -> String? {
-        for data in [keychainBlob(), fileBlob()].compactMap({ $0 }) {
-            if let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let oauth = root["claudeAiOauth"] as? [String: Any],
-               let token = oauth["accessToken"] as? String, !token.isEmpty {
-                return token
+    /// Oturum neden okunamadı? Her biri kullanıcıya ayrı, yapılacak işi söyleyen bir mesajla gösterilir.
+    enum SessionProblem: Equatable {
+        /// Keychain'de ve dosyada kayıt yok: Claude Code'da hiç giriş yapılmamış.
+        case missing
+        /// macOS Keychain erişimine izin vermedi (pencere reddedildi ya da gösterilemedi).
+        case denied
+        /// Kayıt var ama içinde giriş bilgisi yok (ör. yalnızca MCP oturumları) ya da bozuk.
+        case noLogin
+
+        var message: String {
+            switch self {
+            case .missing:
+                return L("Claude Code oturumu bulunamadı. Terminalde `claude` çalıştırıp giriş yap, sonra yenile.", "No Claude Code session found. Run `claude` in a terminal and sign in, then refresh.", es: "No se encontró ninguna sesión de Claude Code. Ejecuta `claude` en un terminal, inicia sesión y actualiza.", fr: "Aucune session Claude Code trouvée. Lancez `claude` dans un terminal, connectez-vous, puis actualisez.", de: "Keine Claude-Code-Sitzung gefunden. Führe `claude` im Terminal aus, melde dich an und aktualisiere.", zh: "未找到 Claude Code 会话。请在终端运行 `claude` 并登录，然后刷新。")
+            case .denied:
+                return L("macOS Keychain erişimine izin vermedi. Yenile'ye bas ve çıkan pencerede \"Her Zaman İzin Ver\" de.", "macOS did not allow Keychain access. Press Refresh and choose \"Always Allow\" in the dialog.", es: "macOS no permitió el acceso al Llavero. Pulsa Actualizar y elige \"Permitir siempre\" en el cuadro de diálogo.", fr: "macOS n'a pas autorisé l'accès au trousseau. Cliquez sur Actualiser et choisissez « Toujours autoriser ».", de: "macOS hat den Schlüsselbundzugriff nicht erlaubt. Klicke auf Aktualisieren und wähle \"Immer erlauben\".", zh: "macOS 未允许访问钥匙串。请点击刷新，并在对话框中选择“始终允许”。")
+            case .noLogin:
+                return L("Claude Code kaydı bulundu ama içinde giriş bilgisi yok. Terminalde `claude` çalıştırıp `/login` ile giriş yap.", "A Claude Code record was found but it holds no login. Run `claude` in a terminal and sign in with `/login`.", es: "Se encontró un registro de Claude Code, pero no contiene un inicio de sesión. Ejecuta `claude` e inicia sesión con `/login`.", fr: "Un enregistrement Claude Code existe mais ne contient pas de connexion. Lancez `claude` et connectez-vous avec `/login`.", de: "Ein Claude-Code-Eintrag wurde gefunden, enthält aber keine Anmeldung. Führe `claude` aus und melde dich mit `/login` an.", zh: "找到了 Claude Code 记录，但其中没有登录信息。请运行 `claude` 并用 `/login` 登录。")
             }
         }
-        return nil
     }
 
-    /// macOS burada kullanıcıya bir Keychain izin penceresi gösterir.
-    private static func keychainBlob() -> Data? {
-        let q: [String: Any] = [
+    private static let service = "Claude Code-credentials"
+
+    private static func accessToken() throws -> String {
+        let (blob, status) = keychainBlob()
+        let blobs = [blob, fileBlob()].compactMap { $0 }
+        if let token = blobs.lazy.compactMap(token(in:)).first { return token }
+        throw ProviderError.notFound(problem(keychainStatus: status, foundRecord: !blobs.isEmpty).message)
+    }
+
+    /// Kayıttaki erişim belirteci; kayıt bozuksa ya da giriş bilgisi içermiyorsa nil.
+    static func token(in data: Data) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let oauth = root["claudeAiOauth"] as? [String: Any],
+              let token = oauth["accessToken"] as? String, !token.isEmpty else { return nil }
+        return token
+    }
+
+    static func problem(keychainStatus: OSStatus, foundRecord: Bool) -> SessionProblem {
+        if foundRecord { return .noLogin }
+        switch keychainStatus {
+        case errSecSuccess, errSecItemNotFound: return .missing
+        default: return .denied   // errSecAuthFailed, errSecUserCanceled, errSecInteractionNotAllowed…
+        }
+    }
+
+    /// Claude Code'un yeni sürümleri kaydı sonekli adla yazabiliyor ("Claude Code-credentials-…").
+    /// Tam ad yoksa bu önekle başlayanlardan en son değişeni seçilir.
+    static func pickService(from found: [(service: String, modified: Date?)]) -> String? {
+        if found.contains(where: { $0.service == service }) { return service }
+        return found.filter { $0.service.hasPrefix(service) }
+            .max { ($0.modified ?? .distantPast) < ($1.modified ?? .distantPast) }?.service
+    }
+
+    /// macOS burada kullanıcıya bir Keychain izin penceresi gösterebilir.
+    private static func keychainBlob() -> (Data?, OSStatus) {
+        func read(_ name: String) -> (Data?, OSStatus) {
+            let q: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: name,
+                kSecReturnData as String: true,
+                kSecMatchLimit as String: kSecMatchLimitOne,
+            ]
+            var item: CFTypeRef?
+            let status = SecItemCopyMatching(q as CFDictionary, &item)
+            return (status == errSecSuccess ? item as? Data : nil, status)
+        }
+        let direct = read(service)
+        guard direct.1 == errSecItemNotFound else { return direct }
+        // Tam adla yok: kayıt adlarını listele (yalnızca öznitelikler; izin penceresi çıkarmaz).
+        let list: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "Claude Code-credentials",
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
         ]
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess else { return nil }
-        return item as? Data
+        var items: CFTypeRef?
+        guard SecItemCopyMatching(list as CFDictionary, &items) == errSecSuccess, let all = items as? [[String: Any]] else { return direct }
+        let found = all.compactMap { item -> (service: String, modified: Date?)? in
+            guard let name = item[kSecAttrService as String] as? String else { return nil }
+            return (name, item[kSecAttrModificationDate as String] as? Date)
+        }
+        guard let name = pickService(from: found) else { return direct }
+        return read(name)
     }
 
     private static func fileBlob() -> Data? {
