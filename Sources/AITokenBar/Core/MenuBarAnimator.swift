@@ -5,8 +5,10 @@ import QuartzCore
 /// Menü çubuğu simgesinin hareketini yönetir.
 ///
 /// Her kare, simgenin görüntüsünün bütün ekranların menü çubuğuna yeniden gönderilmesi demektir (üç ekranlı
-/// bir Mac'te kare başına 25–60 ms işlemci). Bu yüzden hareket bir olaya bağlı, kısa ve düşük kare hızlıdır:
-/// - Veri değişince, limit eşiklerinde, sıfırlanmada, hata ve rozetlerde tek seferlik klipler (`IconClip`).
+/// bir Mac'te kare başına 25–60 ms işlemci). Bu yüzden hareket bir olaya bağlıdır ve birkaç saniyede biter;
+/// süren hareketler (soluk alma, sürekli dönüş) seyrek karelidir:
+/// - Veri değişince, limit eşiklerinde, sıfırlanmada, hata ve rozetlerde olay başına bir klip (`IconClip`):
+///   iki-dört saniye sürer, vurgusu ayarlanan sayıda (varsayılan iki kez) tekrarlanır ki fark edilsin.
 /// - Süren bir iş için dönen ışık (`setProgress`), en çok 5 saniye.
 /// - İsteğe bağlı sürekli hareket: "sürekli hareketli" modunda yavaş renk dönüşü, "AI çalışıyor" soluk alışı.
 /// Aynı anda tek klip oynar. Ekran uyurken, "Hareketi azalt" açıkken ve düşük güç modunda hiçbir şey oynamaz;
@@ -39,14 +41,23 @@ final class MenuBarAnimator: ObservableObject {
     static let workingKey = "anim.working"
     static let doneKey = "anim.done"
     static let modelKey = "anim.model"
+    /// Vurgunun (nabız, parıltı, sarsıntı, onay işareti, dönüş) kaç kez tekrarlanacağı: 1…3.
+    static let repeatKey = "anim.repeat"
 
     static let defaults: [String: Any] = [
         changeKey: true, levelsKey: true, colorsKey: true, resetKey: true, progressKey: true,
         errorKey: true, badgeKey: true, workingKey: false, doneKey: false, modelKey: false,
+        repeatKey: IconClip.defaultRepeats,
     ]
 
-    /// Dönen ışığın en kısa ve en uzun gösterim süresi, saniye.
-    static let progressMin: TimeInterval = 0.8
+    static var repeats: Int {
+        let stored = UserDefaults.standard.integer(forKey: repeatKey)
+        return stored == 0 ? IconClip.defaultRepeats : IconClip.clamped(stored)
+    }
+
+    /// Dönen ışığın en kısa ve en uzun gösterim süresi, saniye. En kısa süre, çabuk biten bir işte de
+    /// ışığın fark edilebilmesi içindir.
+    static let progressMin: TimeInterval = 1.5
     static let progressMax: TimeInterval = 5
     static let progressFPS: Double = 10
 
@@ -63,11 +74,14 @@ final class MenuBarAnimator: ObservableObject {
     static var options: IconEvents.Options {
         let d = UserDefaults.standard
         return IconEvents.Options(change: d.bool(forKey: changeKey), levels: d.bool(forKey: levelsKey), reset: d.bool(forKey: resetKey),
-                                  error: d.bool(forKey: errorKey), colors: d.bool(forKey: colorsKey))
+                                  error: d.bool(forKey: errorKey), colors: d.bool(forKey: colorsKey), repeats: repeats)
     }
 
-    /// "AI çalışıyor" soluk alışının t anındaki soluklaşması: 4 saniyede bir tur, saniyede bir kare.
-    nonisolated static func breath(at t: TimeInterval) -> Double { 0.5 * (0.5 - 0.5 * cos(2 * Double.pi * t / 4)) }
+    /// "AI çalışıyor" soluk alışı: 8 saniyede bir tur, iki saniyede bir kare. Seyrek olması bilinçli: tek tek
+    /// çizilen kareler pahalıdır (üç ekranlı Mac'te ölçülen: kare başına ~50 ms), araç saatlerce çalışabilir.
+    nonisolated static let breathPeriod: TimeInterval = 8
+    nonisolated static let breathStep: TimeInterval = 2
+    nonisolated static func breath(at t: TimeInterval) -> Double { 0.5 * (0.5 - 0.5 * cos(2 * Double.pi * t / breathPeriod)) }
 
     /// Etiketin SwiftUI tarafından yeniden çizilmesi gerektiğinde artar. Simgenin düğmesine doğrudan
     /// ulaşılabiliyorsa kareler oraya yazılır ve bu sayı yalnızca hareket bittiğinde değişir.
@@ -152,7 +166,7 @@ final class MenuBarAnimator: ObservableObject {
         self.render = render
         // Köşe rozeti yeni belirdiyse (hata sarsıntısı zaten göstermiyorsa) bir kez belirsin.
         if let badge = rest.look.badge, badge != before, clip?.kind != .shake {
-            DispatchQueue.main.async { [weak self] in self?.play(.badge()) }
+            DispatchQueue.main.async { [weak self] in self?.play(.badge(repeats: Self.repeats)) }
         }
     }
 
@@ -193,13 +207,13 @@ final class MenuBarAnimator: ObservableObject {
     /// Kural tablosu modeli değiştirdi.
     func modelChanged() {
         guard UserDefaults.standard.bool(forKey: Self.modelKey) else { return }
-        play(.flip())
+        play(.flip(repeats: Self.repeats))
     }
 
     /// Çalışan AI aracı durdu.
     func workFinished() {
         guard UserDefaults.standard.bool(forKey: Self.doneKey) else { return }
-        play(.done())
+        play(.done(repeats: Self.repeats))
     }
 
     /// Bir AI aracı çalışıyor mu? (Açıksa halkalar yavaşça soluk alır.)
@@ -289,26 +303,27 @@ final class MenuBarAnimator: ObservableObject {
         guard canAnimate else { return }
         let value = rest.first ?? 0.42
         let colors = UserDefaults.standard.bool(forKey: Self.colorsKey)
+        let repeats = Self.repeats
         var demo: IconClip
         switch what {
         case .change:
-            demo = .sweep([.init(slot: 0, from: max(0, value - 0.08), to: value)], colors: colors)
+            demo = .sweep([.init(slot: 0, from: max(0, value - 0.08), to: value)], colors: colors, repeats: repeats)
         case .levels:
             let steps: [(Double, Double, Int)] = [(0.74, 0.81, 80), (0.91, 0.96, 95), (0.96, 1.0, 100)]
             let step = steps[levelsPreview % steps.count]
             levelsPreview += 1
-            demo = .threshold(.init(slot: 0, from: step.0, to: step.1), level: step.2, colors: true)
+            demo = .threshold(.init(slot: 0, from: step.0, to: step.1), level: step.2, colors: true, repeats: repeats)
         case .reset:
-            demo = .reset(.init(slot: 0, from: max(value, 0.86), to: value), colors: colors)
+            demo = .reset(.init(slot: 0, from: max(value, 0.86), to: value), colors: colors, repeats: repeats)
         case .progress:
             setProgress("preview", true, preview: true)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self] in self?.setProgress("preview", false) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.setProgress("preview", false) }
             return
-        case .error: demo = .shake(demoBadge: .red)
-        case .badge: demo = .badge(demo: .blue)
+        case .error: demo = .shake(demoBadge: .red, repeats: repeats)
+        case .badge: demo = .badge(demo: .blue, repeats: repeats)
         case .working: demo = .breath(seconds: 8)
-        case .done: demo = .done()
-        case .model: demo = .flip()
+        case .done: demo = .done(repeats: repeats)
+        case .model: demo = .flip(repeats: repeats)
         }
         demo.hold = what == .working ? 0 : 1.0
         // Önizleme her şeyin önüne geçer.
@@ -338,7 +353,7 @@ final class MenuBarAnimator: ObservableObject {
         guard canAnimate else { return 0 }
         if let clip { return 1 / clip.fps }
         if progressStart != nil { return 1 / Self.progressFPS }
-        if workingStart != nil { return 1 }
+        if workingStart != nil { return Self.breathStep }
         return Self.mode == .always ? 1 / Self.steadyFPS : 0
     }
 

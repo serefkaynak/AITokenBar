@@ -127,23 +127,30 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
     /// Her klip eski değerden başlar ve tam olarak duran halde biter: animasyon hiçbir zaman yanlış bir
     /// değer ya da renk bırakmaz.
     @Test(arguments: [true, false]) func clipsStartAtTheOldValueAndEndAtRest(colors: Bool) {
-        let cases: [(IconClip, Double, Double)] = [
-            (.sweep([.init(slot: 0, from: 0.40, to: 0.47)], colors: colors), 0.40, 0.47),
-            (.threshold(.init(slot: 0, from: 0.74, to: 0.82), level: 80, colors: colors), 0.74, 0.82),
-            (.threshold(.init(slot: 0, from: 0.90, to: 0.96), level: 95, colors: colors), 0.90, 0.96),
-            (.threshold(.init(slot: 0, from: 0.96, to: 1.0), level: 100, colors: colors), 0.96, 1.0),
-            (.reset(.init(slot: 0, from: 0.97, to: 0.03), colors: colors), 0.97, 0.03),
-        ]
-        for (clip, from, to) in cases {
-            let end = rest(to, 0.63, colors: colors)
-            var first = end
-            clip.apply(0, &first)
-            #expect(first.first == from, "\(clip.kind)")
-            #expect(first.look.first == IconLook.ring(for: from, colors: colors), "\(clip.kind)")
-            var last = end
-            clip.apply(clip.duration, &last)
-            last.phase = 0
-            #expect(last == end, "\(clip.kind)")
+        for n in IconClip.repeatRange {
+            let cases: [(IconClip, Double, Double)] = [
+                (.sweep([.init(slot: 0, from: 0.40, to: 0.47)], colors: colors, repeats: n), 0.40, 0.47),
+                (.threshold(.init(slot: 0, from: 0.74, to: 0.82), level: 80, colors: colors, repeats: n), 0.74, 0.82),
+                (.threshold(.init(slot: 0, from: 0.90, to: 0.96), level: 95, colors: colors, repeats: n), 0.90, 0.96),
+                (.threshold(.init(slot: 0, from: 0.96, to: 1.0), level: 100, colors: colors, repeats: n), 0.96, 1.0),
+                (.reset(.init(slot: 0, from: 0.97, to: 0.03), colors: colors, repeats: n), 0.97, 0.03),
+            ]
+            for (clip, from, to) in cases {
+                let end = rest(to, 0.63, colors: colors)
+                var first = end
+                clip.apply(0, &first)
+                #expect(first.first == from, "\(clip.kind) x\(n)")
+                #expect(first.look.first == IconLook.ring(for: from, colors: colors), "\(clip.kind) x\(n)")
+                var last = end
+                clip.apply(clip.duration, &last)
+                last.phase = 0
+                #expect(last == end, "\(clip.kind) x\(n)")
+                // Bittikten sonra da (önizlemede son kare tutulurken) aynı kalır.
+                var after = end
+                clip.apply(clip.duration + 0.5, &after)
+                after.phase = 0
+                #expect(after == end, "\(clip.kind) x\(n)")
+            }
         }
     }
 
@@ -157,12 +164,14 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
     }
 
     @Test func gesturesReturnToRest() {
-        for clip in [IconClip.shake(), .badge(), .done(), .flip(), .rotate(), .breath(seconds: 8)] {
-            let end = rest(0.42, 0.63, badge: .red)
-            var f = end
-            clip.apply(clip.duration, &f)
-            f.phase = 0
-            #expect(f == end, "\(clip.kind)")
+        for n in IconClip.repeatRange {
+            for clip in [IconClip.shake(repeats: n), .badge(repeats: n), .done(repeats: n), .flip(repeats: n), .rotate(), .breath(seconds: 8)] {
+                let end = rest(0.42, 0.63, badge: .red)
+                var f = end
+                clip.apply(clip.duration, &f)
+                f.phase = 0
+                #expect(f == end, "\(clip.kind) x\(n)")
+            }
         }
         // Sarsıntı sırasında simge yana kayar ve rozet sonradan belirir.
         var mid = rest(0.42, 0.63, badge: .red)
@@ -175,20 +184,90 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         #expect(demo.look.badge == .red)
     }
 
-    /// Kare bütçesi: maliyeti kare sayısı belirlediği için her klibin üst sınırı sabit.
+    /// Kare bütçesi: maliyeti kare sayısı belirlediği için her klibin üst sınırı sabit (varsayılan iki tekrar).
     @Test func frameBudgets() {
         let withBadge = IconFrame(first: 0.42, second: 0.63, look: IconLook(badge: .red))
         #expect(IconClip.rotate().frameCount() == 24)
-        #expect(IconClip.sweep([.init(slot: 0, from: 0.40, to: 0.47)], colors: true).frameCount() <= 10)
-        #expect(IconClip.threshold(.init(slot: 0, from: 0.74, to: 0.82), level: 80, colors: true).frameCount() <= 21)
-        #expect(IconClip.threshold(.init(slot: 0, from: 0.90, to: 0.96), level: 95, colors: true).frameCount() <= 18)
-        #expect(IconClip.threshold(.init(slot: 0, from: 0.96, to: 1.0), level: 100, colors: true).frameCount() <= 17)
-        #expect(IconClip.reset(.init(slot: 0, from: 0.97, to: 0.03), colors: true).frameCount() <= 18)
-        #expect(IconClip.shake().frameCount(from: withBadge) <= 12)
-        #expect(IconClip.badge().frameCount(from: withBadge) <= 5)
-        #expect(IconClip.done().frameCount() <= 10)   // ortadaki bekleme kare harcamaz
-        #expect(IconClip.flip().frameCount() <= 7)
-        #expect(IconClip.breath(seconds: 8).frameCount() <= 8)
+        #expect(IconClip.sweep([.init(slot: 0, from: 0.40, to: 0.47)], colors: true).frameCount() <= 25)
+        #expect(IconClip.threshold(.init(slot: 0, from: 0.74, to: 0.82), level: 80, colors: true).frameCount() <= 36)
+        #expect(IconClip.threshold(.init(slot: 0, from: 0.90, to: 0.96), level: 95, colors: true).frameCount() <= 33)
+        #expect(IconClip.threshold(.init(slot: 0, from: 0.96, to: 1.0), level: 100, colors: true).frameCount() <= 35)
+        #expect(IconClip.reset(.init(slot: 0, from: 0.97, to: 0.03), colors: true).frameCount() <= 35)
+        #expect(IconClip.shake().frameCount(from: withBadge) <= 28)
+        #expect(IconClip.badge().frameCount(from: withBadge) <= 13)
+        #expect(IconClip.done().frameCount() <= 20)   // işaretin durduğu anlar kare harcamaz
+        #expect(IconClip.flip().frameCount() <= 28)
+        #expect(IconClip.breath(seconds: 8).frameCount() <= 4)   // iki saniyede bir kare
+        // En sık oynayan klip en ucuzu olmalı: tek tekrarda 15 kareyi geçmez.
+        #expect(IconClip.sweep([.init(slot: 0, from: 0.40, to: 0.47)], colors: true, repeats: 1).frameCount() <= 15)
+    }
+
+    /// Animasyonlar fark edilecek kadar uzun sürer: varsayılan ayarda en az iki saniye (rozet hariç), en çok dört.
+    @Test func clipsAreSlowEnoughToBeNoticed() {
+        let clips: [IconClip] = [
+            .sweep([.init(slot: 0, from: 0.40, to: 0.47)], colors: true),
+            .threshold(.init(slot: 0, from: 0.74, to: 0.82), level: 80, colors: true),
+            .threshold(.init(slot: 0, from: 0.90, to: 0.96), level: 95, colors: true),
+            .threshold(.init(slot: 0, from: 0.96, to: 1.0), level: 100, colors: true),
+            .reset(.init(slot: 0, from: 0.97, to: 0.03), colors: true),
+            .shake(), .done(), .flip(),
+        ]
+        for clip in clips {
+            #expect(clip.duration >= 2.0 && clip.duration <= 4.0, "\(clip.kind): \(clip.duration)")
+        }
+        #expect(IconClip.badge().duration >= 1.2)
+    }
+
+    /// Bir klipte halkanın kaç kez kabardığını sayar (kabarmanın 1'in üstüne çıkıp geri inmesi = bir vuruş).
+    private func pulses(_ clip: IconClip, rest: IconFrame, value: (IconFrame) -> Double) -> Int {
+        var count = 0
+        var up = false
+        var t = 0.0
+        while t <= clip.duration {
+            var f = rest
+            clip.apply(t, &f)
+            let high = value(f) > 0.5
+            if high, !up { count += 1 }
+            up = high
+            t += 0.01
+        }
+        return count
+    }
+
+    /// Vurgu, ayardaki sayı kadar tekrarlanır; küçük bir değişiklikte bile (yay neredeyse oynamazken) görünür.
+    @Test func emphasisRepeatsAsManyTimesAsAsked() {
+        for n in IconClip.repeatRange {
+            let small = IconClip.sweep([.init(slot: 0, from: 0.46, to: 0.47)], colors: true, repeats: n)
+            #expect(pulses(small, rest: rest(0.47, 0.63)) { ($0.look.first.swell - 1) / 0.5 } == n, "sweep x\(n)")
+            let warn = IconClip.threshold(.init(slot: 0, from: 0.74, to: 0.82), level: 80, colors: true, repeats: n)
+            #expect(pulses(warn, rest: rest(0.82, 0.63)) { ($0.look.first.swell - 1) / 0.40 } == n + 1, "warn x\(n)")
+            let critical = IconClip.threshold(.init(slot: 0, from: 0.90, to: 0.96), level: 95, colors: true, repeats: n)
+            #expect(pulses(critical, rest: rest(0.96, 0.63)) { ($0.look.first.swell - 1) / 0.48 } == n + 2, "critical x\(n)")
+            let full = IconClip.threshold(.init(slot: 0, from: 0.96, to: 1.0), level: 100, colors: true, repeats: n)
+            #expect(pulses(full, rest: rest(1.0, 0.63)) { $0.look.first.hot } == n + 1, "full x\(n)")
+            let reset = IconClip.reset(.init(slot: 0, from: 0.97, to: 0.03), colors: true, repeats: n)
+            #expect(pulses(reset, rest: rest(0.03, 0.63)) { $0.look.sparkle == nil ? 0 : 1 } == n, "reset x\(n)")
+            #expect(pulses(.shake(repeats: n), rest: rest(0.42, 0.63)) { abs($0.look.shift) > 0.05 ? 1 : 0 } >= n, "shake x\(n)")
+            #expect(pulses(.done(repeats: n), rest: rest(0.42, 0.63)) { $0.look.check } == n, "done x\(n)")
+            #expect(pulses(.flip(repeats: n), rest: rest(0.42, 0.63)) { $0.look.flip < 0 ? 1 : 0 } == n, "flip x\(n)")
+            #expect(pulses(.badge(repeats: n), rest: rest(0.42, 0.63, badge: .blue)) { ($0.look.badgeScale - 1) / 0.25 } == n, "badge x\(n)")
+        }
+        // Yalnızca değişen halka kabarır.
+        var f = rest(0.47, 0.63)
+        IconClip.sweep([.init(slot: 0, from: 0.46, to: 0.47)], colors: true).apply(0.7, &f)
+        #expect(f.look.first.swell > 1.3)
+        #expect(f.look.second.swell == 1)
+        // Ayar aralığın dışına taşamaz.
+        #expect(IconClip.clamped(0) == 1)
+        #expect(IconClip.clamped(9) == 3)
+        #expect(IconClip.flip(repeats: 9).duration == IconClip.flip(repeats: 3).duration)
+        // Olaylardan klip seçilirken tekrar sayısı ayardan gelir.
+        var o = IconEvents.Options()
+        o.repeats = 1
+        let once = IconEvents.clip(for: [.moved(.init(slot: 0, from: 0.40, to: 0.47))], options: o)
+        o.repeats = 3
+        let thrice = IconEvents.clip(for: [.moved(.init(slot: 0, from: 0.40, to: 0.47))], options: o)
+        #expect((once?.duration ?? 0) < (thrice?.duration ?? 0))
     }
 
     @Test func activityTrackerFindsStartAndStop() {
@@ -238,6 +317,7 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         for key in [MenuBarAnimator.workingKey, MenuBarAnimator.doneKey, MenuBarAnimator.modelKey] {
             #expect(d[key] as? Bool == false, "\(key)")
         }
+        #expect(d[MenuBarAnimator.repeatKey] as? Int == 2)
     }
 }
 
@@ -261,11 +341,12 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         a.play(sweep)
         #expect(a.playing == .sweep)
         #expect(a.current().first == 0.40)
-        clock.t += 0.4
+        clock.t += 0.7
         a.step()
         let mid = a.current().first ?? 0
         #expect(mid > 0.40 && mid < 0.47)
-        clock.t += 0.5
+        #expect(a.current().look.first.swell > 1)   // değişen halka kabarıyor
+        clock.t += sweep.duration
         a.step()
         #expect(a.playing == nil)
         #expect(a.current().first == 0.47)
@@ -284,11 +365,11 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         #expect(a.queued == .sweep)
         a.play(.rotate())                     // renk dönüşü araya girmez, sıraya da girmez
         #expect(a.queued == .sweep)
-        clock.t += 1.8
+        clock.t += warn.duration + 0.1
         a.step()
         #expect(a.playing == .sweep)
         #expect(a.queued == nil)
-        clock.t += 0.9
+        clock.t += sweep.duration + 0.1
         a.step()
         #expect(a.playing == nil)
     }
@@ -303,7 +384,10 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         a.setProgress("refresh", false)       // iş hemen bitti: ışık yine de kısa bir süre görünür
         a.step()
         #expect(a.inProgress)
-        clock.t += 0.75
+        clock.t += MenuBarAnimator.progressMin - 0.2
+        a.step()
+        #expect(a.inProgress)                 // en kısa süre dolmadan sönmez
+        clock.t += 0.2
         a.step()
         #expect(!a.inProgress)
         #expect(a.current().look.comet == nil)
@@ -323,11 +407,11 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         #expect(a.queued == .sweep)
         #expect(a.current().first == 0.40)    // yeni değere sıçrayıp geri dönmez
         a.setProgress("refresh", false)
-        clock.t += 0.9
+        clock.t += MenuBarAnimator.progressMin + 0.1
         a.step()
         #expect(a.playing == .sweep)
         #expect(a.current().first == 0.40)
-        clock.t += 0.9
+        clock.t += sweep.duration + 0.1
         a.step()
         #expect(a.current().first == 0.47)
     }
@@ -354,7 +438,7 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         a.play(warn)
         a.preview(.reset)
         #expect(a.playing == .reset)
-        clock.t += 1.6
+        clock.t += IconClip.reset(.init(slot: 0, from: 0.86, to: 0.47), colors: true).duration + 0.1
         a.step()
         #expect(a.playing == .reset)           // son kare kısa bir süre tutulur
         clock.t += 1.0
