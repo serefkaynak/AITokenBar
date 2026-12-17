@@ -44,6 +44,8 @@ struct PlanUsage: Equatable {
 ///   Süresi dolmuşsa Claude Code'u bir kez çalıştırmak yeterli.
 enum PlanLimits {
     static let enabledKey = "enabled.planLimits"
+    /// Ayarlar → "Oturumu Claude Code'un kendi aracıyla oku" (varsayılan kapalı).
+    static let securityToolKey = "planLimits.viaSecurityTool"
     private static let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
 
     static func fetch() async throws -> PlanUsage {
@@ -104,6 +106,11 @@ enum PlanLimits {
         case noLogin
 
         var message: String {
+            guard self == .denied else { return baseMessage }
+            return baseMessage + " " + L("Pencere sık sık yeniden çıkıyorsa Ayarlar → Kaynaklar'da \"Claude Code'un kendi aracıyla oku\" seçeneğini aç ya da durum satırı köprüsüne geç.", "If the dialog keeps coming back, turn on \"Read with Claude Code's own tool\" in Settings → Sources, or switch to the status line bridge.", es: "Si el aviso vuelve a aparecer a menudo, activa \"Leer con la herramienta de Claude Code\" en Ajustes → Fuentes o cambia al puente de la línea de estado.", fr: "Si la fenêtre revient souvent, activez « Lire avec l'outil de Claude Code » dans Réglages → Sources ou passez au pont de la ligne d'état.", de: "Wenn der Dialog immer wieder erscheint, aktiviere „Mit dem Werkzeug von Claude Code lesen“ unter Einstellungen → Quellen oder wechsle zur Statuszeilen-Brücke.", zh: "如果该窗口反复出现，请在“设置 → 来源”中打开“用 Claude Code 自己的工具读取”，或改用状态栏桥接。")
+        }
+
+        private var baseMessage: String {
             switch self {
             case .missing:
                 return L("Claude Code oturumu bulunamadı. Terminalde `claude` çalıştırıp giriş yap, sonra yenile.", "No Claude Code session found. Run `claude` in a terminal and sign in, then refresh.", es: "No se encontró ninguna sesión de Claude Code. Ejecuta `claude` en un terminal, inicia sesión y actualiza.", fr: "Aucune session Claude Code trouvée. Lancez `claude` dans un terminal, connectez-vous, puis actualisez.", de: "Keine Claude-Code-Sitzung gefunden. Führe `claude` im Terminal aus, melde dich an und aktualisiere.", zh: "未找到 Claude Code 会话。请在终端运行 `claude` 并登录，然后刷新。")
@@ -118,7 +125,9 @@ enum PlanLimits {
     private static let service = "Claude Code-credentials"
 
     private static func accessToken() throws -> String {
-        let (blob, status) = keychainBlob()
+        let (blob, status) = UserDefaults.standard.bool(forKey: securityToolKey)
+            ? toolBlob(run: runSecurityTool, listed: listedServices)
+            : keychainBlob()
         let blobs = [blob, fileBlob()].compactMap { $0 }
         if let token = blobs.lazy.compactMap(token(in:)).first { return token }
         throw ProviderError.notFound(problem(keychainStatus: status, foundRecord: !blobs.isEmpty).message)
@@ -148,6 +157,59 @@ enum PlanLimits {
             .max { ($0.modified ?? .distantPast) < ($1.modified ?? .distantPast) }?.service
     }
 
+    /// Kaydı macOS'in `security` aracıyla okur. Claude Code kaydı bu araçla yazıp okuduğu için araç kaydın erişim
+    /// listesindedir. Claude Code oturumu her yenilediğinde kayıt yeniden yazılır ve başka uygulamalara verilmiş
+    /// "Her Zaman İzin Ver" silinir; bu yolla okununca izin penceresi yeniden çıkmaz.
+    /// Yalnızca kullanıcı Ayarlar'dan açtıysa kullanılır. `run`: aracın çıkış kodu ve çıktısı.
+    static func toolBlob(run: (String) -> (status: Int32, output: Data),
+                         listed: () -> [(service: String, modified: Date?)]) -> (Data?, OSStatus) {
+        func read(_ name: String) -> (Data?, OSStatus) {
+            let result = run(name)
+            switch result.status {
+            case 0: return result.output.isEmpty ? (nil, errSecItemNotFound) : (result.output, errSecSuccess)
+            case 44: return (nil, errSecItemNotFound)   // security: kayıt bulunamadı
+            default: return (nil, errSecAuthFailed)     // reddedildi, pencere gösterilemedi ya da zaman aşımı
+            }
+        }
+        let direct = read(service)
+        guard direct.1 == errSecItemNotFound, let name = pickService(from: listed()), name != service else { return direct }
+        return read(name)
+    }
+
+    /// `/usr/bin/security find-generic-password -s <kayıt adı> -w`. Çıktı (kaydın içeriği) yalnızca bellekte tutulur.
+    static func runSecurityTool(service: String) -> (status: Int32, output: Data) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+        p.arguments = ["find-generic-password", "-s", service, "-w"]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        p.standardInput = FileHandle.nullDevice
+        do { try p.run() } catch { return (-1, Data()) }
+        // Bir izin penceresi açılıp yanıtsız kalırsa sonsuza dek bekleme.
+        let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 30, execute: killer)
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        killer.cancel()
+        return (p.terminationStatus, data)
+    }
+
+    /// Keychain'deki genel parola kayıtlarının adları (yalnızca öznitelikler; izin penceresi çıkarmaz).
+    static func listedServices() -> [(service: String, modified: Date?)] {
+        let list: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var items: CFTypeRef?
+        guard SecItemCopyMatching(list as CFDictionary, &items) == errSecSuccess, let all = items as? [[String: Any]] else { return [] }
+        return all.compactMap { item in
+            guard let name = item[kSecAttrService as String] as? String else { return nil }
+            return (name, item[kSecAttrModificationDate as String] as? Date)
+        }
+    }
+
     /// macOS burada kullanıcıya bir Keychain izin penceresi gösterebilir.
     private static func keychainBlob() -> (Data?, OSStatus) {
         func read(_ name: String) -> (Data?, OSStatus) {
@@ -163,19 +225,8 @@ enum PlanLimits {
         }
         let direct = read(service)
         guard direct.1 == errSecItemNotFound else { return direct }
-        // Tam adla yok: kayıt adlarını listele (yalnızca öznitelikler; izin penceresi çıkarmaz).
-        let list: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecReturnAttributes as String: true,
-            kSecMatchLimit as String: kSecMatchLimitAll,
-        ]
-        var items: CFTypeRef?
-        guard SecItemCopyMatching(list as CFDictionary, &items) == errSecSuccess, let all = items as? [[String: Any]] else { return direct }
-        let found = all.compactMap { item -> (service: String, modified: Date?)? in
-            guard let name = item[kSecAttrService as String] as? String else { return nil }
-            return (name, item[kSecAttrModificationDate as String] as? Date)
-        }
-        guard let name = pickService(from: found) else { return direct }
+        // Tam adla yok: kayıt adlarını listele.
+        guard let name = pickService(from: listedServices()) else { return direct }
         return read(name)
     }
 

@@ -20,7 +20,7 @@ final class KeepAwake: ObservableObject {
         if let custom = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_TOOLS"] {
             return Set(custom.split(separator: ",").map(String.init))
         }
-        return ["claude", "codex", "gemini", "qwen", "copilot", "ollama"]
+        return ["claude", "codex", "gemini", "qwen", "opencode", "copilot", "ollama"]
     }()
     /// Örnekleme aralığı ve son etkinlikten sonra uyanık kalınan süre (saniye).
     nonisolated static let sampleInterval: TimeInterval = 20

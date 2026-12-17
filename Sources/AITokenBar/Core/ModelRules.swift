@@ -118,7 +118,7 @@ enum ModelRules {
         return try serialize(root)
     }
 
-    private static func serialize(_ root: [String: Any]) throws -> Data {
+    static func serialize(_ root: [String: Any]) throws -> Data {
         var out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         out.append(0x0A)
         return out

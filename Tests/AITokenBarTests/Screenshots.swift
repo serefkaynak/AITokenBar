@@ -18,6 +18,7 @@ import Testing
         d.removeObject(forKey: "showDetails")
         d.removeObject(forKey: Ring.paceKey); d.removeObject(forKey: MenuBarLabel.showResetKey)
         d.removeObject(forKey: Budget.dailyKey)
+        d.removeObject(forKey: UsageStore.planPriceKey)
         d.removeObject(forKey: "history.days"); d.removeObject(forKey: "history.cost")
         Pricing.install([:])
         _ = saved
@@ -27,6 +28,7 @@ import Testing
     // İsteğe bağlı görünümleri denemek için: SCREENSHOT_EXTRAS=1 (tempo işareti ve menü çubuğunda kalan süre açık).
     let extras = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRAS"] != nil
     d.set(extras, forKey: Ring.paceKey); d.set(extras, forKey: MenuBarLabel.showResetKey)
+    if extras { d.set(100.0, forKey: UsageStore.planPriceKey) }
 
     // GitHub görselleri İngilizce arayüzle üretilir (iki README de bunları kullanır).
     for lang in ["en"] {
@@ -69,7 +71,14 @@ import Testing
             samples.append(LimitSample(t: t, group: "claude", index: 1, name: PlanUsage.windowTitle(minutes: 10080),
                                        fraction: 0.63 * Double(step) / Double(7 * 24 * 2), resetsAt: now + 3 * 86400))
         }
-        let store = UsageStore(previewPlan: plan, snapshots: [.claudeCode: claude, .codex: codex, .qwen: qwen, .chatgpt: gpt], limitSamples: samples)
+        // 30 günden eski günler arşivden gelir (90 günlük ve yıllık görünüm için örnek).
+        let archive: [DayTotal] = (30..<85).compactMap { back in
+            guard back % 6 != 0, let day = Calendar.current.date(byAdding: .day, value: -back, to: now) else { return nil }
+            let total = Int([22, 35, 9, 41, 28, 15, 33][back % 7] * 1_000_000)
+            return DayTotal(day: UsageArchive.dayString(day), source: ProviderID.claudeCode.rawValue, model: "claude-opus", project: ["web-app", "api-server"][back % 2],
+                            input: total / 20, output: total / 25, cacheRead: total * 8 / 10, cacheWrite: total / 9, cost: Double(total) / 1_000_000 * 2.4)
+        }
+        let store = UsageStore(previewPlan: plan, snapshots: [.claudeCode: claude, .codex: codex, .qwen: qwen, .chatgpt: gpt], limitSamples: samples, archive: archive)
         Pricing.install(["claude-opus": .init(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5),
                          "gpt-5-codex": .init(input: 1.25, output: 10, cacheWrite: 1.25, cacheRead: 0.125)])
 
@@ -109,6 +118,16 @@ import Testing
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .environment(\.colorScheme, .dark)
         try snapshot(history, to: "\(out)/history-\(lang).png")
+        if extras {
+            for range in [90, 365] {
+                d.set(range, forKey: "history.days")
+                let long = HistoryView().environmentObject(store)
+                    .background(Color(red: 0.13, green: 0.13, blue: 0.14))
+                    .environment(\.colorScheme, .dark)
+                try snapshot(long, to: "\(out)/history-\(range)-\(lang).png")
+            }
+            d.set(30, forKey: "history.days")
+        }
 
         // Menü çubuğu etiketi: koyu bir menü çubuğu şeridi üzerinde.
         let label = RingImage.label(outer: 0.42, inner: 0.63, style: .color(phase: 0.15, dark: true), note: extras ? Pct.compact(minutes: 134) : nil)

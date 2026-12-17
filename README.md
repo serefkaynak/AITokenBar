@@ -29,7 +29,7 @@ brew install --cask aitokenbar
 <p align="center"><img src="Support/screenshots/history-en.png" width="460" alt="History window: daily usage with source, model and project breakdown"></p>
 <p align="center"><sub>Left: the default view. Right: Claude and ChatGPT together at the top. Below: Settings. The numbers are sample data; regenerate with <code>scripts/make-screenshots.sh</code>.</sub></p>
 
-**Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
+**Sources:** Claude Code · ChatGPT (Codex CLI + live plan limits) · GitHub Copilot · OpenRouter · Ollama · Gemini CLI · Qwen Code · OpenCode · DeepSeek (balance) · Anthropic Admin API · OpenAI Admin API · Cursor
 
 **Interface languages:** English (default on first install), Türkçe, Español, Français, Deutsch, 中文
 
@@ -41,7 +41,7 @@ brew install --cask aitokenbar
 - **ChatGPT plan limits:** if you use Codex CLI with your ChatGPT account, your ChatGPT limits (5 hours, week, or month depending on the plan) appear on their own row. With the "ChatGPT (plan limits)" source enabled they are queried live; otherwise they are read from the latest Codex session log.
 - **You choose what sits at the top:** every limit source (Claude, ChatGPT, Copilot) has a "Show at the top of the popover" switch in Settings. Selected sources get rings at the top, the others keep their limits on their own row in the source list below, and the menu bar rings follow the first top source. Default: Claude.
 - **One-click fix:** when a source cannot deliver data, an orange exclamation button appears next to the error. For command-line tools (Claude Code, Codex, Gemini CLI, Qwen Code) it opens the tool in Terminal; if the tool is missing it shows the install command and asks, installs only if you agree, then opens the tool. For Cursor it opens the app, and for API-key sources the key page. That source is then retried every half minute until it delivers data (15 minutes at most).
-- **History window** ("History" in the popover): a 7- or 30-day daily usage chart (tokens or estimated cost), a breakdown by source / model / project, and how your limits moved over the last 7 days: how often you passed 95% and your busiest hour.
+- **History window** ("History" in the popover): a 7-, 30- or 90-day or 1-year daily usage chart (tokens or estimated cost), a breakdown by source / model / project, and how your limits moved over the last 7 days: how often you passed 95% and your busiest hour.
 - **Estimated cost for every source:** when a source reports no cost, it is computed from the model price. Current prices are downloaded every few days from a public list (the LiteLLM price file on GitHub); this can be turned off in Settings. With a subscription this is the API equivalent, not your actual bill. If Qwen Code points at a local server, its cost counts as 0.
 - **Notifications for every limit:** besides Claude, ChatGPT and Copilot limits also notify at 80% / 95% and on reset; DeepSeek and OpenRouter balances warn when they fall below the amount you choose.
 - **Budget** (Settings → Notifications & budget): a daily and a monthly dollar limit. The popover shows how much is spent, you are notified at 80% and 100%, and the cost chart in History gets a daily budget line. It is compared with the estimated cost.
@@ -53,6 +53,10 @@ brew install --cask aitokenbar
 - **Menu bar content** (Settings → General): both limits (default), only the first, only the second, or just the rings. When the data is old (three missed refreshes, at least 15 minutes) the numbers are drawn dimmed, and the app refreshes right after the Mac wakes from sleep.
 - **Extra usage:** if extra usage is enabled on your Claude account, its percentage appears as a small row under the limits.
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
+- **History beyond 30 days:** Claude Code deletes its session files after 30 days by default, so an app that only reads them can never show more. AI Token Bar keeps its own daily totals (day, source, model, project name and token counts; no message content) in `~/Library/Application Support/AITokenBar/usage-history.json` for 400 days. The 90-day and 1-year views fill up from the day you install this version.
+- **Status line bridge** (Settings → Sources, off by default): a second way to get the Claude limits that touches neither the Keychain nor the session token and makes no network request. Claude Code hands the 5-hour and weekly percentages to its [status line](https://code.claude.com/docs/en/statusline) command after every reply; with the bridge installed that command is this app, which saves the numbers and shows them the moment they change. If you already have a status line it keeps running unchanged, and the limits can be appended to it ("5 Hours 42% · Week 63%"). "Remove bridge" restores your `settings.json` entry.
+- **No repeated Keychain prompt** (Settings → Sources → "Read the session with Claude Code's own tool", off by default): Claude Code rewrites its Keychain item every time it renews its session, which drops the "Always Allow" you gave other apps, so the macOS dialog comes back every few hours. With this on, the item is read through the macOS `security` tool that Claude Code itself uses, and no dialog appears.
+- **Plan value** (Settings → Notifications & budget → "Claude plan price"): enter what you pay per month and the popover shows what this month's Claude Code usage would cost at API prices and how many times your plan price that is. Hover any "≈" amount to see what the estimate means.
 - **Current model:** next to each source's name the popover shows the model you are using there right now (the newest record of the last 24 hours).
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
 - **Notifications** (on by default): a macOS notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets. Settings has a button to send a test notification.
@@ -81,6 +85,7 @@ During development: `swift run` (or `open Package.swift` to open it in Xcode →
 | Source | Data | Credentials |
 |---|---|---|
 | Claude plan limits | `GET api.anthropic.com/api/oauth/usage` (unofficial) | Claude Code's session in the Keychain; macOS asks for permission on first read |
+| Claude plan limits (status line bridge) | `rate_limits` in the JSON Claude Code passes to its status line command (documented); 5-hour and weekly limits | None |
 | Claude Code | `~/.claude/projects/**/*.jsonl` (+ `~/.config/claude/projects`, `CLAUDE_CONFIG_DIR`) | None |
 | Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); tokens only, no cost | None |
 | Anthropic | `GET /v1/organizations/usage_report/messages` | Admin key (`sk-ant-admin…`) |
@@ -93,6 +98,7 @@ During development: `swift run` (or `open Package.swift` to open it in Xcode →
 | Model prices | `raw.githubusercontent.com/BerriAI/litellm/…/model_prices_and_context_window.json`; only the file is downloaded | None |
 | Gemini CLI | session logs under `~/.gemini/tmp/<project>/chats/` (subagents included); tokens only | None |
 | Qwen Code | `~/.qwen/projects/<project>/chats/*.jsonl`; tokens only | None |
+| OpenCode | `~/.local/share/opencode/opencode.db` (`XDG_DATA_HOME`), opened read-only; tokens and the cost OpenCode calculated | None |
 | DeepSeek | `GET api.deepseek.com/user/balance`; account balance only (DeepSeek has no token usage query) | API key |
 | Service status | `status.claude.com` and `status.openai.com` (`/api/v2/status.json`) | None |
 
@@ -102,6 +108,11 @@ API keys you enter are stored in the macOS Keychain. The Claude session token is
 - **Chat app usage cannot be read.** chatgpt.com, gemini.google.com, chat.deepseek.com and chat.qwen.ai do not expose usage data; the app sees these services only through the local logs of their command-line tools (Codex CLI, Gemini CLI, Qwen Code) and their APIs. Antigravity usage cannot be read either.
 - **The live Copilot limit has not been tried with a valid session**; the response format follows documented fields. ChatGPT and Copilot are off by default: these session files are not read unless you enable the source in Settings.
 - **The Gemini CLI reader follows the source code of Gemini CLI 0.74** (session log, patch and rewrite records, subagent files). It has not yet been tried on a file from a real Gemini session.
+- **The status line bridge only updates while you use Claude Code.** Usage from claude.ai, the desktop app or another computer shows up with your next Claude Code message. Per-model weekly limits, extra usage and auto-starting the 5-hour window are not available from the bridge; switch the limit source back to "Query with the session" for those. The bridge edits the `statusLine` entry in `~/.claude/settings.json` (a backup is made before the first change); remove the bridge in Settings before deleting the app, otherwise Claude Code keeps calling a command that no longer exists. It has been tried with sample input in the documented format, not yet in a live Claude Code session.
+- **"Read the session with Claude Code's own tool" skips the macOS permission dialog** because the `security` tool is already allowed to read that item. It is off by default so that you decide; the token is used exactly as before (sent only to `api.anthropic.com`, never stored).
+- **Anthropic's terms restrict what third-party tools may do with Claude subscription sign-ins.** The default limit source reads Claude Code's session token on your Mac and uses it only to ask Anthropic for your own usage numbers. If you prefer not to have any tool touch that token, use the status line bridge.
+- **Long sessions are read incrementally:** when a Claude Code transcript grows, only the appended lines are parsed (re-reading a 100 MB transcript after one new line went from about a second to about a millisecond).
+- **The OpenCode reader was checked against OpenCode 1.18's database.** Older versions that stored JSON files are not read.
 - **Plan limits are queried at most every 3 minutes.** The endpoint can return 429 when polled often; the app then backs off from 5 minutes up to 1 hour, keeps the last good value on screen and says how old it is. The "Refresh" button skips the 3-minute wait but not the rate-limit backoff.
 - **Cost is an estimate** computed from the downloaded price list, or from the built-in table in `Core/Pricing.swift` when that is unavailable.
 - The Anthropic Admin API exists only for organization accounts, and it reports tokens, not cost.

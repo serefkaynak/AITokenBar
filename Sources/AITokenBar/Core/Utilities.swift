@@ -162,3 +162,57 @@ enum LogScan {
         return out
     }
 }
+
+// MARK: - Artımlı JSONL okuma
+
+/// Ek yazılan (append-only) bir JSONL dosyasını artımlı okur: dosya yalnızca büyüdüyse baştan değil,
+/// kalınan yerden okunur. Uzun bir oturumun onlarca megabaytlık kaydı her yenilemede yeniden çözülmez.
+enum JSONLTail {
+    /// Dosyanın okunmuş kısmı: tam satırların bittiği konum ve o konumdan hemen önceki son baytlar.
+    /// Baytlar tutmuyorsa dosya baştan yazılmıştır; o zaman tamamı yeniden okunur.
+    struct State: Equatable {
+        var offset: UInt64
+        var anchor: Data
+    }
+
+    static let anchorLength = 64
+
+    /// `state` hâlâ geçerliyse yalnızca sonradan eklenen tam satırları, değilse dosyanın bütün tam satırlarını döndürür.
+    /// `incremental == false` ise çağıran, o dosyadan daha önce çıkardıklarını atmalıdır.
+    /// Yarım kalmış son satır (yazılmakta olan) okunmaz; bir sonraki çağrıya kalır.
+    static func read(_ url: URL, after state: State?) -> (chunk: Data, state: State, incremental: Bool)? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd() else { return nil }
+
+        var start: UInt64 = 0
+        if let state, state.offset > 0, state.offset <= size, !state.anchor.isEmpty,
+           UInt64(state.anchor.count) <= state.offset,
+           (try? handle.seek(toOffset: state.offset - UInt64(state.anchor.count))) != nil,
+           (try? handle.read(upToCount: state.anchor.count)) == state.anchor {
+            start = state.offset
+        }
+        let incremental = start > 0
+
+        let chunk: Data
+        if incremental {
+            guard (try? handle.seek(toOffset: start)) != nil else { return nil }
+            chunk = (try? handle.readToEnd()) ?? Data()
+        } else {
+            chunk = (try? Data(contentsOf: url, options: .mappedIfSafe)) ?? Data()
+        }
+        guard let newline = chunk.lastIndex(of: 0x0A) else {
+            // Tam satır yok: konum olduğu yerde kalır.
+            return (Data(), incremental ? state! : State(offset: 0, anchor: Data()), incremental)
+        }
+        let complete = chunk[chunk.startIndex...newline]
+        let before = incremental ? state!.anchor : Data()
+        let anchor = Data((before + complete.suffix(anchorLength)).suffix(anchorLength))
+        return (complete, State(offset: start + UInt64(complete.count), anchor: anchor), incremental)
+    }
+}
+
+/// Büyük bir okumadan sonra boşalan belleği sisteme geri verir (yoksa "kullanılan bellek" yüksek görünmeye devam eder).
+enum Memory {
+    static func releaseUnused() { malloc_zone_pressure_relief(nil, 0) }
+}

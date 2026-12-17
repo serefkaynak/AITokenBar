@@ -7,6 +7,12 @@ struct AITokenBarApp: App {
 
     init() {
         // Claude Code hook'u olarak çağrıldıysa yalnızca yanıtı yaz ve çık (pencere, ağ, zamanlayıcı yok).
+        // Claude Code'un durum satırı komutu olarak çağrıldıysa: limit verisini kaydet, satırı yaz, çık.
+        if CommandLine.arguments.contains("--statusline") {
+            UsageStore.registerDefaults()
+            StatusBridge.run()
+            exit(0)
+        }
         if CommandLine.arguments.contains("--model-hook") {
             ModelRules.runHook()
             exit(0)

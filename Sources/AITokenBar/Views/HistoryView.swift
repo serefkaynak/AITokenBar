@@ -24,10 +24,15 @@ struct HistoryView: View {
 
     var body: some View {
         let since = Calendar.current.date(byAdding: .day, value: -(days - 1), to: store.todayStart) ?? store.todayStart
-        let entries = store.entries(since: since)
+        let entries = store.historyEntries(since: since)
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 header(entries)
+                if let note = startNote(entries, since: since) {
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, -12)
+                }
                 usageChart(entries, since: since)
                 HStack(alignment: .top, spacing: 24) {
                     breakdown(L("Kaynak", "Source", es: "Fuente", fr: "Source", de: "Quelle", zh: "来源"), group(entries) { $0.id.displayName })
@@ -57,7 +62,10 @@ struct HistoryView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+            .fixedSize()
             Spacer()
+            // Aralık seçenekleri çoğalınca tek satıra sığmıyor: iki seçici sağda alt alta durur.
+            VStack(alignment: .trailing, spacing: 6) {
             Picker("", selection: $showCost) {
                 Text(L("Token", "Tokens", es: "Tokens", fr: "Tokens", de: "Tokens", zh: "Token")).tag(false)
                 Text(L("Maliyet", "Cost", es: "Coste", fr: "Coût", de: "Kosten", zh: "费用")).tag(true)
@@ -66,9 +74,25 @@ struct HistoryView: View {
             Picker("", selection: $days) {
                 Text(L("7 gün", "7 days", es: "7 días", fr: "7 j", de: "7 Tage", zh: "7 天")).tag(7)
                 Text(L("30 gün", "30 days", es: "30 días", fr: "30 j", de: "30 Tage", zh: "30 天")).tag(30)
+                Text(L("90 gün", "90 days", es: "90 días", fr: "90 j", de: "90 Tage", zh: "90 天")).tag(90)
+                Text(L("1 yıl", "1 year", es: "1 año", fr: "1 an", de: "1 Jahr", zh: "1 年")).tag(365)
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
+            }
         }
+    }
+
+    /// 30 günden uzun aralık seçilmiş ama kayıtlar o kadar geriye gitmiyorsa nedenini söyler.
+    private func startNote(_ entries: [(id: ProviderID, record: UsageRecord)], since: Date) -> String? {
+        guard days > 30, let first = entries.map(\.record.date).min(),
+              (Calendar.current.dateComponents([.day], from: since, to: first).day ?? 0) > 1 else { return nil }
+        let d = first.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.current.locale))
+        return L("Kayıtlar \(d) tarihinden başlıyor. Claude Code eski oturum dosyalarını 30 gün sonra siler; AI Token Bar bundan sonraki günlerin toplamlarını saklar, bu görünüm zamanla dolar.",
+                 "Records start on \(d). Claude Code deletes old session files after 30 days; AI Token Bar keeps the daily totals from here on, so this view fills up over time.",
+                 es: "Los registros empiezan el \(d). Claude Code borra los archivos de sesión antiguos a los 30 días; AI Token Bar guarda los totales diarios a partir de ahora, así que esta vista se irá llenando.",
+                 fr: "Les enregistrements commencent le \(d). Claude Code supprime les anciens fichiers de session après 30 jours ; AI Token Bar conserve désormais les totaux quotidiens, cette vue se remplira donc avec le temps.",
+                 de: "Die Einträge beginnen am \(d). Claude Code löscht alte Sitzungsdateien nach 30 Tagen; AI Token Bar bewahrt die Tagessummen ab jetzt auf, die Ansicht füllt sich also mit der Zeit.",
+                 zh: "记录始于 \(d)。Claude Code 会在 30 天后删除旧的会话文件；AI Token Bar 从现在起保存每日合计，此视图会随时间逐渐填满。")
     }
 
     @ViewBuilder
