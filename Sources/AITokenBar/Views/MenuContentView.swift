@@ -250,7 +250,8 @@ struct MenuContentView: View {
             // Tek kaynakta halkalar tam boy; birden çoksa yan yana sığacak kadar küçülür.
             let size: CGFloat = 148, gap: CGFloat = 16
             let scale = min(1, (232 - gap * CGFloat(groups.count - 1)) / CGFloat(groups.count) / size)
-            let named = groups.count > 1 || groups.first?.id != UsageStore.claudeGroup
+            // Tek kaynakta ad zaten halkanın altında yazıyor; satırların üstünde yinelenmez.
+            let named = groups.count > 1
             HStack(alignment: .top, spacing: gap) {
                 ForEach(groups) { group in
                     VStack(spacing: 6) {
@@ -264,7 +265,14 @@ struct MenuContentView: View {
                                 .padding(width + 4 * scale)
                         }
                         .frame(width: size * scale, height: size * scale)
-                        if groups.count > 1 { groupName(group.name) }
+                        // Halkaların hangi yapay zekâya ve modele ait olduğu: "Claude Opus 5.5".
+                        Text(store.topLabel(group, compact: groups.count > 1))
+                            .font(.system(size: groups.count > 1 ? 11 : 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: groups.count > 1 ? size * scale + gap : .infinity)
+                            .help(L("Limitler planın tamamı içindir; yazan model şu an kullanılan modeldir.", "Limits apply to the whole plan; the model shown is the one in use now.", es: "Los límites son de todo el plan; el modelo mostrado es el que se usa ahora.", fr: "Les limites concernent tout le forfait ; le modèle affiché est celui utilisé actuellement.", de: "Die Limits gelten für den ganzen Plan; angezeigt wird das aktuell verwendete Modell.", zh: "限额针对整个套餐；显示的是当前使用的模型。"))
                     }
                 }
             }

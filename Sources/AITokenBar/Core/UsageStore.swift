@@ -487,7 +487,7 @@ final class UsageStore: ObservableObject {
         let windows: [PlanUsage.ModelWindow]
     }
 
-    static let claudeGroup = "claude"
+    nonisolated static let claudeGroup = "claude"
     static func topKey(_ id: String) -> String { "top.\(id)" }
 
     /// Bu kaynak açılır pencerenin en üstünde mi gösterilecek? (Ayarlar'dan seçilir; varsayılan yalnızca Claude.)
@@ -577,6 +577,47 @@ final class UsageStore: ObservableObject {
 
     func currentModel(_ id: ProviderID) -> String? {
         Self.currentModel(in: snapshots[id]?.records ?? [])
+    }
+
+    /// Bir limit grubunun (üstteki halkalar) beslendiği kaynaklar: Claude planı Claude Code kayıtlarından,
+    /// ChatGPT planı Codex CLI kayıtlarından model adını alır.
+    nonisolated static func providers(forGroup group: String) -> [ProviderID] {
+        if group == claudeGroup { return [.claudeCode] }
+        guard let id = ProviderID(rawValue: group) else { return [] }
+        return id == .chatgpt ? [.chatgpt, .codex] : [id]
+    }
+
+    /// Üstteki halkaların başlığı: "Claude Opus 5.5". Model bilinmiyorsa yalnızca kaynak adı.
+    /// `compact`: yan yana dar halkalarda yalnızca model (kaynak adı aşağıdaki satırlarda zaten yazar).
+    func topLabel(_ group: LimitGroup, compact: Bool = false) -> String {
+        let records = Self.providers(forGroup: group.id).flatMap { snapshots[$0]?.records ?? [] }
+        return Self.topLabel(name: group.name, model: Self.currentModel(in: records), compact: compact)
+    }
+
+    nonisolated static func topLabel(name: String, model: String?, compact: Bool = false) -> String {
+        guard let model else { return name }
+        let pretty = prettyModel(model)
+        if compact { return pretty }
+        let brand = name.split(separator: " ").first.map(String.init) ?? name
+        return pretty != model && pretty.lowercased().hasPrefix(brand.lowercased()) ? pretty : "\(name) · \(pretty)"
+    }
+
+    /// "claude-opus-5-5" → "Claude Opus 5.5", "gpt-5-codex" → "GPT 5 Codex". Tanımadığı adlara dokunmaz.
+    nonisolated static func prettyModel(_ name: String) -> String {
+        let parts = name.split(separator: "-").map(String.init)
+        guard parts.count > 1, ["claude", "gpt"].contains(parts[0].lowercased()) else { return name }
+        var words: [String] = []
+        var lastWasNumber = false
+        for part in parts {
+            let isNumber = part.allSatisfy(\.isNumber)
+            if isNumber, lastWasNumber, let last = words.popLast() {
+                words.append("\(last).\(part)")
+            } else {
+                words.append(part.lowercased() == "gpt" ? "GPT" : part.prefix(1).uppercased() + part.dropFirst())
+            }
+            lastWasNumber = isNumber
+        }
+        return words.joined(separator: " ")
     }
 
     func entries(since: Date) -> [(id: ProviderID, record: UsageRecord)] {
