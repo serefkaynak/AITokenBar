@@ -93,9 +93,40 @@ private func pop(_ x: Double) -> Double {
     return v < 0.6 ? 1.3 * easeOut(v / 0.6) : 1.3 - 0.3 * easeOut((v - 0.6) / 0.4)
 }
 
-/// Tek bir olaya bağlı kısa animasyon. `apply`, duran halin üstüne t anındaki değişikliği yazar.
-/// Kare hızı düşük tutulur: macOS her karede simgenin görüntüsünü her ekranın menü çubuğuna yeniden
-/// gönderir (kare başına on milisaniyeler), bu yüzden maliyeti kare sayısı belirler.
+/// Art arda tekrarlanan vurgu: her biri `beat` saniye süren, aralarında `gap` saniye bekleme olan `count` vuruş.
+/// Yavaş ve tekrarlı olması bilinçli: menü çubuğundaki 18 puntoluk bir simgede tek ve hızlı bir kıpırtı fark edilmiyor.
+private struct Beats {
+    let start: Double
+    let beat: Double
+    let gap: Double
+    let count: Int
+
+    var end: Double { start + Double(count) * beat + Double(max(0, count - 1)) * gap }
+
+    /// t anındaki vuruşun içindeki konum (0…1); vuruşların dışında (öncesi, arası, sonrası) nil.
+    func position(at t: Double) -> Double? {
+        let local = t - start
+        guard count > 0, local > 0, t < end else { return nil }
+        let cycle = beat + gap
+        let index = min(count - 1, Int(local / cycle))
+        let x = (local - Double(index) * cycle) / beat
+        return x > 0 && x < 1 ? x : nil
+    }
+
+    /// t anındaki tümsek: 0 → 1 → 0; vuruşların dışında tam 0.
+    func bumpValue(at t: Double) -> Double {
+        guard let x = position(at: t) else { return 0 }
+        let v = bump(x)
+        return v < 1e-6 ? 0 : v
+    }
+}
+
+/// Tek bir olaya bağlı animasyon: yavaş oynar ve vurgusunu tekrarlar ki fark edilsin (varsayılan ayarda 2–4 saniye).
+/// `apply`, duran halin üstüne t anındaki değişikliği yazar.
+/// macOS her karede simgenin görüntüsünü her ekranın menü çubuğuna yeniden gönderir. Üç ekranlı bir Mac'te
+/// ölçülen: hareket sürerken saniyede yaklaşık 0,33 saniye işlemci (8–15 kare/sn arasında kare hızından
+/// neredeyse bağımsız), tek tek çizilen karelerde kare başına 40–50 ms. Bu yüzden maliyeti hareketin süresi
+/// belirler; değişmeyen kareler (vuruşlar arasındaki beklemeler) bedavadır.
 struct IconClip {
     enum Kind: String, CaseIterable, Sendable {
         case rotate, sweep, warn, critical, full, reset, shake, badge, done, flip, breath
@@ -136,6 +167,11 @@ struct IconClip {
         if slot == 0 { change(&f.look.first) } else { change(&f.look.second) }
     }
 
+    /// Vurgunun varsayılan tekrar sayısı ve ayarlanabileceği aralık (Ayarlar → Menü çubuğu animasyonları → Tekrar).
+    static let defaultRepeats = 2
+    static let repeatRange = 1...3
+    static func clamped(_ repeats: Int) -> Int { min(max(repeats, repeatRange.lowerBound), repeatRange.upperBound) }
+
     /// Veri yenilendi ama yüzdeler aynı: renk geçişi 3 saniye döner.
     static func rotate() -> IconClip {
         let duration = 3.0
@@ -144,50 +180,74 @@ struct IconClip {
         }
     }
 
-    /// Yüzde değişti: yay eski değerden yenisine kayar, sayı birlikte ilerler.
-    static func sweep(_ moves: [Move], colors: Bool) -> IconClip {
-        let duration = 0.8
-        return IconClip(kind: .sweep, duration: duration, fps: 12, priority: 1, phaseAdvance: 0.05) { t, f in
-            let x = easeOut(t / duration)
+    /// Yüzde değişti: yay eski değerden yenisine yavaşça kayar, sayı birlikte ilerler; değişen halka `repeats` kez
+    /// nabız atar. Nabız şart: yüzde bir iki puan değiştiğinde yayın ucu yarım puntodan az oynar, tek başına görünmez.
+    static func sweep(_ moves: [Move], colors: Bool, repeats: Int = defaultRepeats) -> IconClip {
+        let glide = 1.4
+        let pulse = Beats(start: 0.2, beat: 1.0, gap: 0.3, count: clamped(repeats))
+        let duration = max(glide, pulse.end)
+        // Kare hızını düşürmek maliyeti azaltmıyor (ölçüldü: 8 ve 10 kare/sn aynı işlemci süresini harcıyor, çünkü
+        // seyrek karelerin tanesi daha pahalı); bu yüzden akıcı olan seçildi. Maliyeti hareketin süresi belirliyor.
+        return IconClip(kind: .sweep, duration: duration, fps: 10, priority: 1, phaseAdvance: 0.05) { t, f in
+            let x = t >= duration ? 1 : easeInOut(t / glide)
             for move in moves { place(move, progress: x, colors: colors, in: &f) }
             f.phase += 0.05 * x
+            guard t < duration else { return }
+            let b = pulse.bumpValue(at: t)
+            guard b > 0 else { return }
+            for move in moves {
+                ring(move.slot, in: &f) { r in
+                    r.swell = 1 + 0.5 * b
+                    r.hot = 0.45 * b
+                }
+            }
         }
     }
 
-    /// Bir limit %80, %95 ya da %100 düzeyine çıktı: yay yerine oturur, halka nabız atar ve uyarı rengine döner.
-    /// Renkler kapalıysa uyarı rengi animasyonun sonunda geri çekilir.
-    static func threshold(_ main: Move, level: Int, others: [Move] = [], colors: Bool) -> IconClip {
+    /// Bir limit %80, %95 ya da %100 düzeyine çıktı: yay yerine oturur, halka art arda nabız atar ve uyarı rengine
+    /// döner. Renkler kapalıysa uyarı rengi animasyonun sonunda geri çekilir.
+    static func threshold(_ main: Move, level: Int, others: [Move] = [], colors: Bool, repeats: Int = defaultRepeats) -> IconClip {
         let kind: Kind = level >= 100 ? .full : level >= 95 ? .critical : .warn
-        let settle = kind == .warn ? 0.5 : kind == .critical ? 0.3 : 0.4
-        let duration = kind == .warn ? 1.7 : kind == .critical ? 1.5 : 1.4
+        let n = clamped(repeats)
+        let settle = kind == .warn ? 0.9 : kind == .critical ? 0.7 : 0.8
+        // Uyarı: sakin ve geniş nabız. Kritik: daha sık, daha çok. Doldu: beyaza parlar, sonra solar.
+        let pulse: Beats
+        switch kind {
+        case .warn: pulse = Beats(start: settle, beat: 0.8, gap: 0.25, count: n + 1)
+        case .critical: pulse = Beats(start: settle, beat: 0.6, gap: 0.2, count: n + 2)
+        default: pulse = Beats(start: settle, beat: 0.6, gap: 0.25, count: n + 1)
+        }
+        let dim = 0.6, back = 0.4
+        let duration = kind == .full ? pulse.end + dim : pulse.end
         let tint: IconTint = kind == .warn ? .amber : .red
         let priority = kind == .full ? 6 : kind == .critical ? 5 : 3
-        return IconClip(kind: kind, duration: duration, fps: 12, priority: priority) { t, f in
-            let x = easeOut(t / settle)
+        return IconClip(kind: kind, duration: duration, fps: 10, priority: priority) { t, f in
+            let x = t >= duration ? 1 : easeOut(t / settle)
             place(main, progress: x, colors: colors, in: &f)
-            for move in others { place(move, progress: easeOut(t / 0.8), colors: colors, in: &f) }
-            // Renkler kapalıyken son 0,3 saniyede renk geçişine geri dön.
-            let release = colors ? 1 : 1 - easeOut((t - (duration - 0.3)) / 0.3)
+            for move in others { place(move, progress: t >= duration ? 1 : easeInOut(t / 1.4), colors: colors, in: &f) }
+            // Son kare, duran halle birebir aynıdır.
+            guard t < duration else { return }
+            // Renkler kapalıyken son 0,4 saniyede renk geçişine geri dön.
+            let release = colors ? 1 : 1 - easeOut((t - (duration - back)) / back)
             // Halkanın animasyondan önceki rengi: %80'i aşmış bir halka kırmızıya turuncudan geçer.
             let before = colors ? IconLook.ring(for: main.from, colors: true).tint : nil
+            let b = pulse.bumpValue(at: t)
             ring(main.slot, in: &f) { r in
                 var mix: Double
                 switch kind {
                 case .warn:
-                    mix = easeOut((t - settle) / 0.4) * release
-                    let p = unit((t - settle) / 1.2)
-                    r.swell = 1 + 0.38 * bump((p * 2).truncatingRemainder(dividingBy: 1))
+                    mix = easeOut((t - settle) / 0.6) * release
+                    r.swell = 1 + 0.40 * b
                     r.fade = 0
                 case .critical:
-                    mix = easeOut((t - settle) / 0.3) * release
-                    let p = unit((t - settle) / 1.2)
-                    r.swell = 1 + 0.45 * bump((p * 3).truncatingRemainder(dividingBy: 1))
+                    mix = easeOut((t - settle) / 0.4) * release
+                    r.swell = 1 + 0.48 * b
                     r.fade = 0
                 default:
                     mix = unit(t / settle) * release
-                    let p = unit((t - settle) / 0.6)
-                    r.hot = t > settle && t < 1.0 ? bump((p * 2).truncatingRemainder(dividingBy: 1)) : 0
-                    r.fade = 0.45 * easeInOut((t - 1.0) / 0.4) * release
+                    r.hot = b
+                    r.swell = 1 + 0.25 * b
+                    r.fade = 0.45 * easeInOut((t - pulse.end) / dim) * release
                 }
                 // Uç değerlerde kare, duran halle birebir aynı yazılır (gereksiz kare çizilmesin).
                 if before == tint { mix = 1 }
@@ -202,56 +262,78 @@ struct IconClip {
         }
     }
 
-    /// Pencere sıfırlandı: yay geri sarılır, ardından kısa bir parıltı çıkar.
-    static func reset(_ main: Move, others: [Move] = [], colors: Bool) -> IconClip {
-        let unwind = 0.9, duration = 1.5
-        return IconClip(kind: .reset, duration: duration, fps: 12, priority: 3) { t, f in
-            place(main, progress: easeInOut(t / unwind), colors: colors, in: &f)
-            for move in others { place(move, progress: easeOut(t / 0.8), colors: colors, in: &f) }
-            if t > unwind, t < duration { f.look.sparkle = unit((t - unwind) / (duration - unwind)) }
+    /// Pencere sıfırlandı: yay yavaşça geri sarılır, ardından `repeats` kez parıltı çıkar.
+    static func reset(_ main: Move, others: [Move] = [], colors: Bool, repeats: Int = defaultRepeats) -> IconClip {
+        let unwind = 1.6
+        let spark = Beats(start: unwind, beat: 0.8, gap: 0.25, count: clamped(repeats))
+        let duration = spark.end
+        return IconClip(kind: .reset, duration: duration, fps: 10, priority: 3) { t, f in
+            place(main, progress: t >= duration ? 1 : easeInOut(t / unwind), colors: colors, in: &f)
+            for move in others { place(move, progress: t >= duration ? 1 : easeInOut(t / 1.4), colors: colors, in: &f) }
+            if t < duration, let k = spark.position(at: t) { f.look.sparkle = k }
         }
     }
 
-    /// Bir kaynak hata verdi: simge kısa bir kez sarsılır, varsa köşe rozeti belirir.
+    /// Bir kaynak hata verdi: simge `repeats` kez sarsılır, ardından varsa köşe rozeti belirir.
     /// `demoBadge`: önizlemede, gerçek bir hata yokken gösterilecek rozet.
-    static func shake(demoBadge: IconTint? = nil) -> IconClip {
-        let wobble = 0.45
-        return IconClip(kind: .shake, duration: 0.8, fps: 15, priority: 4) { t, f in
-            f.look.shift = t < wobble ? 1.7 * sin(2 * Double.pi * 3 * t / wobble) * (1 - t / wobble) : 0
+    static func shake(demoBadge: IconTint? = nil, repeats: Int = defaultRepeats) -> IconClip {
+        let wobble = Beats(start: 0, beat: 0.6, gap: 0.4, count: clamped(repeats))
+        let appear = 0.5
+        let duration = wobble.end + appear
+        return IconClip(kind: .shake, duration: duration, fps: 15, priority: 4) { t, f in
             if f.look.badge == nil { f.look.badge = demoBadge }
-            if f.look.badge != nil { f.look.badgeScale = t < wobble ? 0 : pop((t - wobble) / 0.35) }
+            guard t < duration else { return }
+            if let x = wobble.position(at: t) { f.look.shift = 1.7 * sin(2 * Double.pi * 3 * x) * (1 - x) }
+            if f.look.badge != nil { f.look.badgeScale = t < wobble.end ? 0 : pop((t - wobble.end) / appear) }
         }
     }
 
-    /// Köşe rozeti ilk kez belirdi.
-    static func badge(demo: IconTint? = nil) -> IconClip {
-        IconClip(kind: .badge, duration: 0.4, fps: 12, priority: 2) { t, f in
+    /// Köşe rozeti ilk kez belirdi: büyüyerek gelir, sonra dikkat çekmek için birkaç kez daha kabarır.
+    static func badge(demo: IconTint? = nil, repeats: Int = defaultRepeats) -> IconClip {
+        let appear = 0.6
+        let pulse = Beats(start: appear + 0.3, beat: 0.6, gap: 0.3, count: clamped(repeats) - 1)
+        let duration = pulse.count > 0 ? pulse.end : appear
+        return IconClip(kind: .badge, duration: duration, fps: 10, priority: 2) { t, f in
             if f.look.badge == nil { f.look.badge = demo }
-            f.look.badgeScale = pop(t / 0.4)
+            guard t < duration else { return }
+            f.look.badgeScale = t < appear ? pop(t / appear) : 1 + 0.4 * pulse.bumpValue(at: t)
         }
     }
 
-    /// AI aracı durdu: halkalar geri çekilir, onay işareti çizilir, simge eski haline döner.
-    static func done() -> IconClip {
-        IconClip(kind: .done, duration: 1.7, fps: 12, priority: 2) { t, f in
-            let k = t < 1.4 ? easeOut(t / 0.35) : 1 - unit((t - 1.4) / 0.3)
-            f.look.check = k
-            f.look.fade = max(f.look.fade, 0.72 * k)
+    /// AI aracı durdu: halkalar geri çekilir, onay işareti `repeats` kez çizilir, simge eski haline döner.
+    static func done(repeats: Int = defaultRepeats) -> IconClip {
+        let n = clamped(repeats)
+        let draw = 0.6, stay = 0.9, erase = 0.2, leave = 0.4
+        let cycle = draw + stay + erase
+        // Son çizimden sonra işaret silinmez, halkalarla birlikte kaybolur.
+        let lastHold = Double(n - 1) * cycle + draw + stay
+        let duration = lastHold + leave
+        return IconClip(kind: .done, duration: duration, fps: 10, priority: 2) { t, f in
+            guard t < duration else { return }
+            let out = 1 - unit((t - lastHold) / leave)
+            let index = min(n - 1, Int(t / cycle))
+            let local = t - Double(index) * cycle
+            var mark = local < draw ? easeOut(local / draw) : 1
+            if index < n - 1, local > draw + stay { mark = 1 - unit((local - draw - stay) / erase) }
+            f.look.check = mark * out
+            f.look.fade = max(f.look.fade, 0.72 * easeOut(t / draw) * out)
         }
     }
 
-    /// Kural tablosu modeli değiştirdi: halkalar kendi ekseninde bir tur döner.
-    static func flip() -> IconClip {
-        let duration = 0.5
-        return IconClip(kind: .flip, duration: duration, fps: 14, priority: 2, phaseAdvance: 0.5) { t, f in
-            f.look.flip = t < duration ? cos(2 * Double.pi * t / duration) : 1
+    /// Kural tablosu modeli değiştirdi: halkalar kendi ekseninde `repeats` tur döner.
+    static func flip(repeats: Int = defaultRepeats) -> IconClip {
+        let turn = Beats(start: 0, beat: 1.0, gap: 0.3, count: clamped(repeats))
+        let duration = turn.end
+        return IconClip(kind: .flip, duration: duration, fps: 12, priority: 2, phaseAdvance: 0.5) { t, f in
             f.phase += 0.5 * unit(t / duration)
+            guard t < duration, let x = turn.position(at: t) else { return }
+            f.look.flip = cos(2 * Double.pi * x)
         }
     }
 
     /// "AI çalışıyor" soluk alışının sabit süreli hali (önizleme).
     static func breath(seconds: TimeInterval) -> IconClip {
-        IconClip(kind: .breath, duration: seconds, fps: 1, priority: 2) { t, f in
+        IconClip(kind: .breath, duration: seconds, fps: 1 / MenuBarAnimator.breathStep, priority: 2) { t, f in
             f.look.fade = max(f.look.fade, t >= seconds ? 0 : MenuBarAnimator.breath(at: t))
         }
     }
@@ -304,6 +386,8 @@ enum IconEvents {
         var reset = true
         var error = true
         var colors = true
+        /// Vurgunun tekrar sayısı (1…3).
+        var repeats = IconClip.defaultRepeats
     }
 
     private static func percent(_ fraction: Double) -> Int { Int((fraction * 100).rounded()) }
@@ -365,15 +449,17 @@ enum IconEvents {
         case .dataChanged:
             return .rotate()
         case .error:
-            return .shake()
+            return .shake(repeats: options.repeats)
         case .moved:
-            return .sweep(moves, colors: options.colors)
+            return .sweep(moves, colors: options.colors, repeats: options.repeats)
         case .threshold(let main, let level):
             let others = moves.filter { $0 != main }
-            return options.levels ? .threshold(main, level: level, others: others, colors: options.colors) : .sweep(moves, colors: options.colors)
+            return options.levels ? .threshold(main, level: level, others: others, colors: options.colors, repeats: options.repeats)
+                : .sweep(moves, colors: options.colors, repeats: options.repeats)
         case .reset(let main):
             let others = moves.filter { $0 != main }
-            return options.reset ? .reset(main, others: others, colors: options.colors) : .sweep(moves, colors: options.colors)
+            return options.reset ? .reset(main, others: others, colors: options.colors, repeats: options.repeats)
+                : .sweep(moves, colors: options.colors, repeats: options.repeats)
         }
     }
 }
