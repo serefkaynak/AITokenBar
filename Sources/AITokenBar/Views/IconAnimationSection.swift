@@ -111,12 +111,12 @@ struct IconAnimationSection: View {
 
             row($badge, .badge,
                 L("Köşe rozeti", "Corner badge", es: "Distintivo en la esquina", fr: "Pastille d'angle", de: "Punkt in der Ecke", zh: "角标"),
-                L("Kırmızı: çalışan bir kaynak bozuldu · turuncu: servis kesintisi · mavi: yeni sürüm var. Sorun geçince kendiliğinden kaybolur.",
-                  "Red: a source stopped working · amber: service incident · blue: an update is available. It disappears on its own when the issue is over.",
-                  es: "Rojo: una fuente dejó de funcionar · ámbar: incidencia del servicio · azul: hay una actualización. Desaparece solo cuando el problema termina.",
-                  fr: "Rouge : une source ne fonctionne plus · ambre : incident de service · bleu : mise à jour disponible. Elle disparaît d'elle-même une fois le problème réglé.",
-                  de: "Rot: eine Quelle funktioniert nicht mehr · gelb: Störung beim Dienst · blau: Update verfügbar. Verschwindet von selbst, wenn das Problem vorbei ist.",
-                  zh: "红色：某个来源不再正常 · 琥珀色：服务故障 · 蓝色：有新版本。问题解决后自动消失。"))
+                L("Kırmızı: çalışan bir kaynak bozuldu · turuncu: servis sorunu · mavi: yeni sürüm var. Ne olduğu açılır pencerede aynı renkli noktanın yanında yazar; sorun geçince kendiliğinden kaybolur.",
+                  "Red: a source stopped working · amber: service incident · blue: an update is available. The popover names it next to a dot of the same color; it disappears on its own when the issue is over.",
+                  es: "Rojo: una fuente dejó de funcionar · ámbar: incidencia del servicio · azul: hay una actualización. La ventana lo explica junto a un punto del mismo color; desaparece solo cuando el problema termina.",
+                  fr: "Rouge : une source ne fonctionne plus · ambre : incident de service · bleu : mise à jour disponible. La fenêtre l'explique à côté d'une pastille de la même couleur ; elle disparaît d'elle-même une fois le problème réglé.",
+                  de: "Rot: eine Quelle funktioniert nicht mehr · gelb: Störung beim Dienst · blau: Update verfügbar. Das Fenster erklärt es neben einem Punkt in derselben Farbe; er verschwindet von selbst, wenn das Problem vorbei ist.",
+                  zh: "红色：某个来源不再正常 · 琥珀色：服务故障 · 蓝色：有新版本。弹出窗口会在同色圆点旁说明原因；问题解决后自动消失。"))
 
             row($working, .working,
                 L("AI çalışırken göster", "Show while an AI tool is working", es: "Mostrar mientras una herramienta de IA trabaja", fr: "Montrer quand un outil d'IA travaille", de: "Anzeigen, während ein KI-Tool arbeitet", zh: "AI 工具运行时提示"),

@@ -111,6 +111,31 @@ import Testing
                 try snapshot(SettingsView().environmentObject(store), to: "\(extra)/settings-tab\(tab).png")
             }
         }
+        // Rozetin açılır penceredeki açıklaması: gözle denetim için. Güncelleme satırı gerçek sürüm sorgusuna
+        // bağlı olduğundan üç satır ayrıca, yan yana da çizilir.
+        if let extra = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRA"] {
+            let issues = [ServiceIssue(service: "Claude", detail: "Partially Degraded Service")]
+            for (name, errors) in [("status", [String]()), ("status-error", ["plan", ProviderID.codex.rawValue])] {
+                let flagged = UsageStore(previewPlan: plan, snapshots: [.claudeCode: claude, .codex: codex, .qwen: qwen, .chatgpt: gpt],
+                                         issues: issues, iconErrors: errors)
+                d.set(false, forKey: "showDetails")
+                let view = MenuContentView().environmentObject(flagged)
+                    .background(Color(red: 0.11, green: 0.11, blue: 0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .environment(\.colorScheme, .dark)
+                try snapshot(view, to: "\(extra)/\(name)-\(lang).png")
+            }
+            let rows = IconStatus.current(errors: ["Claude limits", "Codex"], issues: issues + [ServiceIssue(service: "OpenAI", detail: "Elevated error rates")], update: "1.30")
+            for scheme in [ColorScheme.dark, .light] {
+                let strip = VStack(alignment: .leading, spacing: 8) { ForEach(rows) { IconStatusRow(status: $0) } }
+                    .font(.system(size: 11))
+                    .frame(width: 232, alignment: .leading)
+                    .padding(24)
+                    .background(scheme == .dark ? Color(red: 0.11, green: 0.11, blue: 0.12) : Color(white: 0.96))
+                    .environment(\.colorScheme, scheme)
+                try snapshot(strip, to: "\(extra)/status-rows-\(scheme == .dark ? "dark" : "light")-\(lang).png")
+            }
+        }
         // Menü çubuğu animasyonları bölümü: gözle denetim için (uzun bölüm, Genel sekmesinin altında kalır).
         if let extra = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRA"] {
             for (key, value) in MenuBarAnimator.defaults { d.set(value, forKey: key) }
