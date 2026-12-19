@@ -15,9 +15,10 @@ final class UsageStore: ObservableObject {
     private var throttle = PlanThrottle()
     /// Limit sorgusu gerçekten başarısız mı? (Geçici hız sınırı ve köprünün bilgi notları sayılmaz.)
     private var planFailing = false
-    /// Etkin bir kaynak ya da limit sorgusu hata veriyor (art arda iki yenilemede ya da elle yenilemede doğrulanmış).
-    /// Menü çubuğu simgesinin köşesindeki kırmızı rozetin kaynağı.
-    @Published private(set) var iconError = false
+    /// Hata veren etkin kaynaklar ve limit sorgusu ("plan"): art arda iki yenilemede ya da elle yenilemede doğrulanmış.
+    /// Menü çubuğu simgesinin köşesindeki kırmızı rozetin kaynağı; açılır pencere bunları adıyla yazar (`IconStatus`).
+    @Published private(set) var iconErrors: [String] = []
+    var iconError: Bool { !iconErrors.isEmpty }
     private var errorStreak: [String: Int] = [:]
     private var confirmedErrors: Set<String> = []
     private var iconInput: IconEvents.Input?
@@ -136,11 +137,14 @@ final class UsageStore: ObservableObject {
 
     #if DEBUG
     /// Görünüm testleri için hazır veriyle kurulur: zamanlayıcı yok, ağ yok.
-    init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot], limitSamples: [LimitSample] = [], archive: [DayTotal] = []) {
+    init(previewPlan: PlanUsage?, snapshots: [ProviderID: ProviderSnapshot], limitSamples: [LimitSample] = [], archive: [DayTotal] = [],
+         issues: [ServiceIssue] = [], iconErrors: [String] = []) {
         Self.registerDefaults()
         isPreview = true
         self.limitSamples = limitSamples
         self.archive = archive
+        self.issues = issues
+        self.iconErrors = iconErrors
         plan = previewPlan
         self.snapshots = snapshots
     }
@@ -341,7 +345,22 @@ final class UsageStore: ObservableObject {
         if planFailing, planUpdated != nil { failing.insert("plan") }
         errorStreak = Self.errorStreaks(errorStreak, failing: failing)
         confirmedErrors = Self.confirmedErrors(errorStreak, previous: confirmedErrors, immediately: immediately)
-        if iconError != !confirmedErrors.isEmpty { iconError = !confirmedErrors.isEmpty }
+        let keys = Self.errorKeys(confirmedErrors)
+        if iconErrors != keys { iconErrors = keys }
+    }
+
+    /// Doğrulanmış hataların gösterim sırası: önce limit sorgusu, sonra kaynaklar listedeki sırasıyla.
+    nonisolated static func errorKeys(_ confirmed: Set<String>) -> [String] {
+        let known = ["plan"] + ProviderID.allCases.map(\.rawValue)
+        return known.filter(confirmed.contains) + confirmed.subtracting(known).sorted()
+    }
+
+    /// Hata veren kaynağın kullanıcıya gösterilen adı ("plan" → Claude limitleri).
+    nonisolated static func errorName(_ key: String) -> String {
+        if key == "plan" {
+            return L("Claude limitleri", "Claude limits", es: "Límites de Claude", fr: "Limites Claude", de: "Claude-Limits", zh: "Claude 限额")
+        }
+        return ProviderID(rawValue: key)?.displayName ?? key
     }
 
     /// Simge yalnızca "çalışıyordu, bozuldu" durumunda uyarır: uygulama açıldığından beri hiç veri vermemiş

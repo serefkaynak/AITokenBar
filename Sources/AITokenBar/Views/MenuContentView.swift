@@ -711,7 +711,7 @@ struct MenuContentView: View {
         return "\(text) · ≈\(Fmt.usd(cost))"
     }
 
-    /// Limit sorgusu hatası, verinin yaşı ve servis kesintileri — varsa, sessiz satırlar.
+    /// Limit sorgusu hatası ve verinin yaşı — varsa, sessiz satırlar. (Servis sorunları `statuses` içinde.)
     private var noticeLines: [String] {
         var lines: [String] = []
         if let err = store.planError {
@@ -725,23 +725,30 @@ struct MenuContentView: View {
            now.timeIntervalSince(updated) > 3600, let age = Pct.age(since: updated) {
             lines.append(L("Limitler \(age) önce güncellendi; Claude Code'da mesaj gönderilince yenilenir.", "Limits were updated \(age) ago; they refresh when you send a message in Claude Code.", es: "Los límites se actualizaron hace \(age); se renuevan cuando envías un mensaje en Claude Code.", fr: "Limites mises à jour il y a \(age) ; elles se rafraîchissent quand vous envoyez un message dans Claude Code.", de: "Die Limits wurden vor \(age) aktualisiert; sie erneuern sich, wenn du in Claude Code eine Nachricht sendest.", zh: "限额更新于 \(age) 前；在 Claude Code 中发送消息后会刷新。"))
         }
-        lines += store.issues.map { issue in
-            L("\(issue.service) servisinde sorun bildirildi: \(issue.detail)", "\(issue.service) reports an incident: \(issue.detail)", es: "\(issue.service) informa de una incidencia: \(issue.detail)", fr: "\(issue.service) signale un incident : \(issue.detail)", de: "\(issue.service) meldet eine Störung: \(issue.detail)", zh: "\(issue.service) 报告了故障：\(issue.detail)")
-        }
         return lines
+    }
+
+    /// Menü çubuğu simgesinin köşesindeki rozetin ne anlattığı (rozet kapalı olsa da durum burada yazar).
+    private var statuses: [IconStatus] {
+        IconStatus.current(errors: store.iconErrors.map(UsageStore.errorName), issues: store.issues, update: updater.available)
     }
 
     @ViewBuilder
     private var notices: some View {
-        let lines = noticeLines
-        if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(lines, id: \.self) { line in
-                    Text(line).fixedSize(horizontal: false, vertical: true)
+        let statuses = statuses, lines = noticeLines
+        if !statuses.isEmpty || !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(statuses) { IconStatusRow(status: $0) }
+                if !lines.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(lines, id: \.self) { line in
+                            Text(line).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .foregroundStyle(.secondary)
                 }
             }
             .font(.system(size: 11))
-            .foregroundStyle(.secondary)
             .padding(.top, 12)
         }
     }
@@ -820,6 +827,37 @@ struct MenuContentView: View {
             let day = cal.date(byAdding: .day, value: i, to: store.weekStart) ?? store.weekStart
             return byDay[cal.startOfDay(for: day)] ?? 0
         }
+    }
+}
+
+/// Rozetin açıklama satırı: menü çubuğu simgesinin köşesindeki noktayla aynı renkte bir nokta,
+/// yanında ne olduğu, altında ayrıntısı (hangi kaynak, hangi servis, hangi sürüm).
+struct IconStatusRow: View {
+    let status: IconStatus
+    /// Menü çubuğundaki rozet 5,4 pt; burada yazıyla birlikte okunacağı için biraz daha büyük.
+    static let dot: CGFloat = 7
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Circle().fill(Color(nsColor: status.tint.color))
+                .frame(width: Self.dot, height: Self.dot)
+                // Nokta satırın tabanına değil, küçük harflerin ortasına otursun.
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 0.5 }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status.title).fontWeight(.medium)
+                ForEach(status.details, id: \.self) { line in
+                    Text(line).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .help(L("Menü çubuğu ikonunun köşesindeki nokta bu renkteyken bunu gösterir. \(status.note)",
+                "A dot of this color on the corner of the menu bar icon means this. \(status.note)",
+                es: "Un punto de este color en la esquina del icono de la barra de menús indica esto. \(status.note)",
+                fr: "Une pastille de cette couleur dans l'angle de l'icône de la barre des menus indique ceci. \(status.note)",
+                de: "Ein Punkt dieser Farbe in der Ecke des Menüleistensymbols zeigt dies an. \(status.note)",
+                zh: "菜单栏图标角上出现这种颜色的圆点时，表示此状态。\(status.note)"))
     }
 }
 
