@@ -32,7 +32,7 @@ struct SettingsView: View {
     @AppStorage(WindowStarter.messageKey) private var autoStartMessage = WindowStarter.defaultMessage
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(StatusBridge.sourceKey) private var planSource = StatusBridge.sourceQuery
-    @AppStorage(PlanLimits.securityToolKey) private var viaSecurityTool = false
+    @AppStorage(PlanLimits.securityToolKey) private var viaSecurityTool = true
     @AppStorage(StatusBridge.showInLineKey) private var showInLine = true
     @AppStorage(UsageStore.planPriceKey) private var planPrice = 0.0
     @State private var bridgeInstalled = StatusBridge.installed
@@ -201,12 +201,15 @@ struct SettingsView: View {
             Form {
                 Section(L("Claude plan limitleri", "Claude plan limits", es: "Límites del plan de Claude", fr: "Limites du forfait Claude", de: "Limits des Claude-Plans", zh: "Claude 套餐限额")) {
                     Toggle(L("Etkin", "Enabled", es: "Activado", fr: "Activé", de: "Aktiviert", zh: "启用"), isOn: $planEnabled)
-                        .onChange(of: planEnabled) { _, _ in Task { await store.refresh(force: true) } }
+                        .onChange(of: planEnabled) { _, _ in
+                            PlanLimits.session.reset()
+                            Task { await store.refresh(force: true) }
+                        }
                     Toggle(L("Açılır pencerede en üstte göster", "Show at the top of the popover", es: "Mostrar arriba en la ventana", fr: "Afficher en haut de la fenêtre", de: "Oben im Fenster anzeigen", zh: "在弹出窗口顶部显示"), isOn: $claudeOnTop)
                         .onChange(of: claudeOnTop) { _, _ in store.layoutChanged() }
                         .disabled(!planEnabled)
-                    Text(L("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur (macOS izin ister) ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
-                           "The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read (macOS asks for permission) and sent only to api.anthropic.com. Unofficial endpoint, may break.", es: "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero (macOS pide permiso) y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.", fr: "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue (macOS demande l'autorisation) et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen (macOS fragt nach Erlaubnis) und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话（macOS 会请求许可），并且只发送到 api.anthropic.com。非官方接口，可能失效。"))
+                    Text(L("Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
+                           "The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read and sent only to api.anthropic.com. Unofficial endpoint, may break.", es: "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.", fr: "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.", de: "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.", zh: "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话，并且只发送到 api.anthropic.com。非官方接口，可能失效。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -219,6 +222,7 @@ struct SettingsView: View {
                         Text(L("Durum satırı köprüsü (oturuma dokunmaz)", "Status line bridge (does not touch the session)", es: "Puente de la línea de estado (no toca la sesión)", fr: "Pont de la ligne d'état (ne touche pas à la session)", de: "Statuszeilen-Brücke (rührt die Sitzung nicht an)", zh: "状态栏桥接（不接触会话）")).tag(StatusBridge.sourceStatusLine)
                     }
                     .onChange(of: planSource) { _, _ in
+                        PlanLimits.session.reset()
                         store.scheduleAutoStart()
                         Task { await store.refresh(force: true) }
                     }
@@ -235,14 +239,18 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Toggle(L("Oturumu Claude Code'un kendi aracıyla oku", "Read the session with Claude Code's own tool", es: "Leer la sesión con la herramienta de Claude Code", fr: "Lire la session avec l'outil de Claude Code", de: "Sitzung mit dem Werkzeug von Claude Code lesen", zh: "用 Claude Code 自己的工具读取会话"), isOn: $viaSecurityTool)
-                            .onChange(of: viaSecurityTool) { _, _ in Task { await store.refresh(force: true) } }
+                            .onChange(of: viaSecurityTool) { _, _ in
+                                // Okuma yolu değişti: önceki ret kararı yeni yol için geçerli değil.
+                                PlanLimits.session.reset()
+                                Task { await store.refresh(force: true) }
+                            }
                             .disabled(!planEnabled)
-                        Text(L("Claude Code oturumunu her yenilediğinde Keychain kaydını yeniden yazar ve macOS, bu uygulamaya verdiğin \"Her Zaman İzin Ver\" iznini siler; izin penceresi birkaç saatte bir yeniden çıkar. Bu seçenek açıkken kayıt, Claude Code'un da kullandığı macOS `security` aracıyla okunur ve pencere çıkmaz. Belirteç yine yalnızca api.anthropic.com'a gönderilir, hiçbir yere yazılmaz.",
-                               "Each time Claude Code renews its session it rewrites the Keychain item, and macOS drops the \"Always Allow\" you gave this app, so the permission dialog returns every few hours. With this on, the item is read through the macOS `security` tool that Claude Code itself uses, and no dialog appears. The token is still sent only to api.anthropic.com and is never stored.",
-                               es: "Cada vez que Claude Code renueva su sesión reescribe el elemento del llavero y macOS elimina el \"Permitir siempre\" que diste a esta app, así que el aviso de permiso vuelve cada pocas horas. Con esta opción, el elemento se lee mediante la herramienta `security` de macOS, la misma que usa Claude Code, y no aparece ningún aviso. El token se sigue enviando solo a api.anthropic.com y nunca se guarda.",
-                               fr: "À chaque renouvellement de session, Claude Code réécrit l'élément du trousseau et macOS supprime le « Toujours autoriser » accordé à cette app ; la fenêtre d'autorisation revient donc toutes les quelques heures. Avec cette option, l'élément est lu via l'outil `security` de macOS, celui qu'utilise Claude Code, et aucune fenêtre n'apparaît. Le jeton n'est toujours envoyé qu'à api.anthropic.com et n'est jamais stocké.",
-                               de: "Jedes Mal, wenn Claude Code seine Sitzung erneuert, schreibt es den Schlüsselbund-Eintrag neu, und macOS verwirft das „Immer erlauben“, das du dieser App gegeben hast; der Dialog erscheint alle paar Stunden wieder. Ist diese Option an, wird der Eintrag über das macOS-Werkzeug `security` gelesen, das auch Claude Code benutzt, und es erscheint kein Dialog. Das Token wird weiterhin nur an api.anthropic.com gesendet und nie gespeichert.",
-                               zh: "Claude Code 每次续期会话都会重写钥匙串条目，macOS 会随之清除你授予本应用的“始终允许”，于是授权窗口每隔几小时又会出现。开启后，将通过 Claude Code 自己也在使用的 macOS `security` 工具读取该条目，不再弹出窗口。令牌仍然只发送到 api.anthropic.com，且不会被保存。"))
+                        Text(L("Açıkken (varsayılan) kayıt, Claude Code'un da kullandığı macOS `security` aracıyla okunur ve macOS izin penceresi çıkmaz. Kapatırsan kayıt doğrudan okunur ve macOS izin ister; Claude Code oturumunu her yenilediğinde kaydı yeniden yazdığı ve bu izin silindiği için pencere birkaç saatte bir geri gelir. Belirteç iki durumda da yalnızca api.anthropic.com'a gönderilir, hiçbir yere yazılmaz.",
+                               "When on (the default), the item is read through the macOS `security` tool that Claude Code itself uses, and no macOS permission dialog appears. If you turn it off, the item is read directly and macOS asks for permission; because Claude Code rewrites the item each time it renews its session, which drops that permission, the dialog returns every few hours. Either way the token is sent only to api.anthropic.com and is never stored.",
+                               es: "Activada (por defecto), el elemento se lee mediante la herramienta `security` de macOS, la misma que usa Claude Code, y no aparece ningún aviso de permiso. Si la desactivas, el elemento se lee directamente y macOS pide permiso; como Claude Code reescribe el elemento cada vez que renueva su sesión y ese permiso se pierde, el aviso vuelve cada pocas horas. En ambos casos el token solo se envía a api.anthropic.com y nunca se guarda.",
+                               fr: "Activée (par défaut), l'élément est lu via l'outil `security` de macOS, celui qu'utilise Claude Code, et aucune fenêtre d'autorisation n'apparaît. Si vous la désactivez, l'élément est lu directement et macOS demande l'autorisation ; comme Claude Code réécrit l'élément à chaque renouvellement de session, ce qui supprime cette autorisation, la fenêtre revient toutes les quelques heures. Dans les deux cas, le jeton n'est envoyé qu'à api.anthropic.com et n'est jamais stocké.",
+                               de: "Eingeschaltet (Standard) wird der Eintrag über das macOS-Werkzeug `security` gelesen, das auch Claude Code benutzt, und es erscheint kein Dialog. Schaltest du die Option aus, wird der Eintrag direkt gelesen und macOS fragt nach Erlaubnis; weil Claude Code den Eintrag bei jeder Sitzungserneuerung neu schreibt und diese Erlaubnis dabei verloren geht, erscheint der Dialog alle paar Stunden wieder. In beiden Fällen wird das Token nur an api.anthropic.com gesendet und nie gespeichert.",
+                               zh: "开启时（默认），将通过 Claude Code 自己也在使用的 macOS `security` 工具读取该条目，不会弹出 macOS 授权窗口。关闭后会直接读取条目，macOS 会请求许可；由于 Claude Code 每次续期会话都会重写该条目并清除这项许可，授权窗口每隔几小时又会出现。两种情况下令牌都只发送到 api.anthropic.com，且不会被保存。"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

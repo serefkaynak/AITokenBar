@@ -39,28 +39,36 @@ struct PlanUsage: Equatable {
 
 /// Claude Code'un yerel oturumunu (Keychain'deki OAuth erişim belirteci) okur ve
 /// Anthropic'in **resmi olmayan** kullanım uç noktasına sorar.
-/// - Belirteç yalnızca api.anthropic.com'a gönderilir, hiçbir yere yazılmaz.
+/// - Belirteç yalnızca api.anthropic.com'a gönderilir, hiçbir yere yazılmaz; uygulama çalışırken bellekte tutulur.
 /// - Belirteç yenilenmez: yenilemek Claude Code'un kendi oturumunu bozabilir.
 ///   Süresi dolmuşsa Claude Code'u bir kez çalıştırmak yeterli.
+/// - Keychain her sorguda okunmaz (bkz. `PlanSession`): macOS'in izin penceresi gereğinden sık çıkmasın.
 enum PlanLimits {
     static let enabledKey = "enabled.planLimits"
-    /// Ayarlar → "Oturumu Claude Code'un kendi aracıyla oku" (varsayılan kapalı).
+    /// Ayarlar → "Oturumu Claude Code'un kendi aracıyla oku" (varsayılan açık).
     static let securityToolKey = "planLimits.viaSecurityTool"
     private static let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
 
-    static func fetch() async throws -> PlanUsage {
-        let token = try accessToken()
-        let data: Data
-        do {
-            data = try await HTTP.get(endpoint, headers: [
-                "Authorization": "Bearer \(token)",
-                "anthropic-beta": "oauth-2025-04-20",
-                "Accept": "application/json",
-            ])
-        } catch ProviderError.http(401, _) {
-            throw ProviderError.notFound(L("Oturum süresi dolmuş. Claude Code'u bir kez çalıştır, sonra yenile.", "The session has expired. Run Claude Code once, then refresh.", es: "La sesión ha caducado. Ejecuta Claude Code una vez y luego actualiza.", fr: "La session a expiré. Lancez Claude Code une fois, puis actualisez.", de: "Die Sitzung ist abgelaufen. Claude Code einmal starten, dann aktualisieren.", zh: "会话已过期。请运行一次 Claude Code，然后刷新。"))
-        }
+    /// Oturumun durumu: bellekteki belirteç ve "yeniden sorma" kararı.
+    static let session = PlanSession()
+
+    /// `userInitiated`: kullanıcı Yenile'ye bastı. Daha önce reddedilmiş bir Keychain izni yalnızca o zaman yeniden sorulur.
+    static func fetch(userInitiated: Bool = false) async throws -> PlanUsage {
+        try await session.fetch(userInitiated: userInitiated, record: readRecord, file: fileBlob, stamp: recordStamp, query: query)
+    }
+
+    /// Belirteçle uç noktaya sorar; belirteç artık geçmiyorsa `ProviderError.http(401, _)` fırlatır.
+    private static func query(_ token: String) async throws -> PlanUsage {
+        let data = try await HTTP.get(endpoint, headers: [
+            "Authorization": "Bearer \(token)",
+            "anthropic-beta": "oauth-2025-04-20",
+            "Accept": "application/json",
+        ])
         return try parse(data)
+    }
+
+    static var expired: ProviderError {
+        .notFound(L("Oturum süresi dolmuş. Claude Code'u bir kez çalıştır; limitler kendiliğinden geri gelir.", "The session has expired. Run Claude Code once; the limits come back on their own.", es: "La sesión ha caducado. Ejecuta Claude Code una vez; los límites vuelven solos.", fr: "La session a expiré. Lancez Claude Code une fois ; les limites reviennent d'elles-mêmes.", de: "Die Sitzung ist abgelaufen. Claude Code einmal starten; die Limits kommen von selbst zurück.", zh: "会话已过期。请运行一次 Claude Code，限额会自动恢复。"))
     }
 
     /// Uç noktanın yanıtını çözer.
@@ -100,13 +108,19 @@ enum PlanLimits {
     enum SessionProblem: Equatable {
         /// Keychain'de ve dosyada kayıt yok: Claude Code'da hiç giriş yapılmamış.
         case missing
-        /// macOS Keychain erişimine izin vermedi (pencere reddedildi ya da gösterilemedi).
+        /// Kullanıcı Keychain izin penceresini reddetti ya da kapattı. Yeniden sormak ona bırakılır.
         case denied
+        /// macOS pencereyi gösteremedi (ör. ekran kilitliyken): kullanıcının kararı değil, sonra yeniden denenir.
+        case blocked
         /// Kayıt var ama içinde giriş bilgisi yok (ör. yalnızca MCP oturumları) ya da bozuk.
         case noLogin
 
         var message: String {
             guard self == .denied else { return baseMessage }
+            // Kayıt zaten Claude Code'un aracıyla okunuyorsa önerilecek tek şey köprüdür.
+            if UserDefaults.standard.bool(forKey: PlanLimits.securityToolKey) {
+                return baseMessage + " " + L("Sorun sürerse Ayarlar → Kaynaklar'da durum satırı köprüsüne geçebilirsin; o Keychain'e hiç dokunmaz.", "If it keeps happening, switch to the status line bridge in Settings → Sources; it never touches the Keychain.", es: "Si sigue ocurriendo, cambia al puente de la línea de estado en Ajustes → Fuentes; nunca toca el llavero.", fr: "Si cela persiste, passez au pont de la ligne d'état dans Réglages → Sources ; il ne touche jamais au trousseau.", de: "Wenn es weiter passiert, wechsle unter Einstellungen → Quellen zur Statuszeilen-Brücke; sie rührt den Schlüsselbund nie an.", zh: "如果仍然出现，请在“设置 → 来源”中改用状态栏桥接；它完全不接触钥匙串。")
+            }
             return baseMessage + " " + L("Pencere sık sık yeniden çıkıyorsa Ayarlar → Kaynaklar'da \"Claude Code'un kendi aracıyla oku\" seçeneğini aç ya da durum satırı köprüsüne geç.", "If the dialog keeps coming back, turn on \"Read with Claude Code's own tool\" in Settings → Sources, or switch to the status line bridge.", es: "Si el aviso vuelve a aparecer a menudo, activa \"Leer con la herramienta de Claude Code\" en Ajustes → Fuentes o cambia al puente de la línea de estado.", fr: "Si la fenêtre revient souvent, activez « Lire avec l'outil de Claude Code » dans Réglages → Sources ou passez au pont de la ligne d'état.", de: "Wenn der Dialog immer wieder erscheint, aktiviere „Mit dem Werkzeug von Claude Code lesen“ unter Einstellungen → Quellen oder wechsle zur Statuszeilen-Brücke.", zh: "如果该窗口反复出现，请在“设置 → 来源”中打开“用 Claude Code 自己的工具读取”，或改用状态栏桥接。")
         }
 
@@ -115,7 +129,9 @@ enum PlanLimits {
             case .missing:
                 return L("Claude Code oturumu bulunamadı. Terminalde `claude` çalıştırıp giriş yap, sonra yenile.", "No Claude Code session found. Run `claude` in a terminal and sign in, then refresh.", es: "No se encontró ninguna sesión de Claude Code. Ejecuta `claude` en un terminal, inicia sesión y actualiza.", fr: "Aucune session Claude Code trouvée. Lancez `claude` dans un terminal, connectez-vous, puis actualisez.", de: "Keine Claude-Code-Sitzung gefunden. Führe `claude` im Terminal aus, melde dich an und aktualisiere.", zh: "未找到 Claude Code 会话。请在终端运行 `claude` 并登录，然后刷新。")
             case .denied:
-                return L("macOS Keychain erişimine izin vermedi. Yenile'ye bas ve çıkan pencerede \"Her Zaman İzin Ver\" de.", "macOS did not allow Keychain access. Press Refresh and choose \"Always Allow\" in the dialog.", es: "macOS no permitió el acceso al Llavero. Pulsa Actualizar y elige \"Permitir siempre\" en el cuadro de diálogo.", fr: "macOS n'a pas autorisé l'accès au trousseau. Cliquez sur Actualiser et choisissez « Toujours autoriser ».", de: "macOS hat den Schlüsselbundzugriff nicht erlaubt. Klicke auf Aktualisieren und wähle \"Immer erlauben\".", zh: "macOS 未允许访问钥匙串。请点击刷新，并在对话框中选择“始终允许”。")
+                return L("macOS Keychain erişimine izin vermedi; sen Yenile'ye basana kadar yeniden sorulmayacak. Yenile'ye basıp çıkan pencerede \"Her Zaman İzin Ver\" diyebilirsin.", "macOS did not allow Keychain access; it will not ask again until you press Refresh. Press Refresh and choose \"Always Allow\" in the dialog.", es: "macOS no permitió el acceso al Llavero; no volverá a preguntar hasta que pulses Actualizar. Pulsa Actualizar y elige \"Permitir siempre\" en el cuadro de diálogo.", fr: "macOS n'a pas autorisé l'accès au trousseau ; la question ne sera pas reposée tant que vous n'aurez pas cliqué sur Actualiser. Cliquez sur Actualiser et choisissez « Toujours autoriser ».", de: "macOS hat den Schlüsselbundzugriff nicht erlaubt; es wird erst wieder gefragt, wenn du auf Aktualisieren klickst. Klicke auf Aktualisieren und wähle \"Immer erlauben\".", zh: "macOS 未允许访问钥匙串；在你点击刷新之前不会再次询问。请点击刷新，并在对话框中选择“始终允许”。")
+            case .blocked:
+                return L("macOS şu an Keychain izin penceresini gösteremedi (ekran kilitli olabilir). Bir sonraki yenilemede yeniden denenecek.", "macOS could not show the Keychain permission dialog right now (the screen may be locked). It will be tried again on the next refresh.", es: "macOS no pudo mostrar ahora el aviso de permiso del Llavero (puede que la pantalla esté bloqueada). Se volverá a intentar en la próxima actualización.", fr: "macOS n'a pas pu afficher la fenêtre d'autorisation du trousseau pour l'instant (l'écran est peut-être verrouillé). Nouvel essai à la prochaine actualisation.", de: "macOS konnte den Schlüsselbund-Dialog gerade nicht anzeigen (vielleicht ist der Bildschirm gesperrt). Beim nächsten Aktualisieren wird es erneut versucht.", zh: "macOS 目前无法显示钥匙串授权窗口（屏幕可能已锁定）。下次刷新时会重试。")
             case .noLogin:
                 return L("Claude Code kaydı bulundu ama içinde giriş bilgisi yok. Terminalde `claude` çalıştırıp `/login` ile giriş yap.", "A Claude Code record was found but it holds no login. Run `claude` in a terminal and sign in with `/login`.", es: "Se encontró un registro de Claude Code, pero no contiene un inicio de sesión. Ejecuta `claude` e inicia sesión con `/login`.", fr: "Un enregistrement Claude Code existe mais ne contient pas de connexion. Lancez `claude` et connectez-vous avec `/login`.", de: "Ein Claude-Code-Eintrag wurde gefunden, enthält aber keine Anmeldung. Führe `claude` aus und melde dich mit `/login` an.", zh: "找到了 Claude Code 记录，但其中没有登录信息。请运行 `claude` 并用 `/login` 登录。")
             }
@@ -124,13 +140,31 @@ enum PlanLimits {
 
     private static let service = "Claude Code-credentials"
 
-    private static func accessToken() throws -> String {
-        let (blob, status) = UserDefaults.standard.bool(forKey: securityToolKey)
+    /// Oturum kaydını ayarda seçili yoldan okur. Doğrudan Keychain yolunda macOS izin penceresi gösterebilir.
+    private static func readRecord() -> PlanSession.Record {
+        UserDefaults.standard.bool(forKey: securityToolKey)
             ? toolBlob(run: runSecurityTool, listed: listedServices)
             : keychainBlob()
-        let blobs = [blob, fileBlob()].compactMap { $0 }
-        if let token = blobs.lazy.compactMap(token(in:)).first { return token }
-        throw ProviderError.notFound(problem(keychainStatus: status, foundRecord: !blobs.isEmpty).message)
+    }
+
+    /// Kaydın en son ne zaman değiştiği (Keychain kaydı ya da kimlik dosyası). Yalnızca öznitelik okunur:
+    /// izin penceresi çıkarmaz, içeriğe dokunmaz. Claude Code oturumu yenileyince bu tarih değişir.
+    private static func recordStamp() -> Date? {
+        let item = modified(of: service) ?? listedServices().filter { $0.service.hasPrefix(service) }.compactMap(\.modified).max()
+        let file = (try? FileManager.default.attributesOfItem(atPath: credentialsFile.path))?[.modificationDate] as? Date
+        return [item, file].compactMap { $0 }.max()
+    }
+
+    private static func modified(of name: String) -> Date? {
+        let q: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: name,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let found = item as? [String: Any] else { return nil }
+        return found[kSecAttrModificationDate as String] as? Date
     }
 
     /// Kayıttaki erişim belirteci; kayıt bozuksa ya da giriş bilgisi içermiyorsa nil.
@@ -145,7 +179,8 @@ enum PlanLimits {
         if foundRecord { return .noLogin }
         switch keychainStatus {
         case errSecSuccess, errSecItemNotFound: return .missing
-        default: return .denied   // errSecAuthFailed, errSecUserCanceled, errSecInteractionNotAllowed…
+        case errSecInteractionNotAllowed: return .blocked
+        default: return .denied   // errSecAuthFailed, errSecUserCanceled…
         }
     }
 
@@ -160,7 +195,8 @@ enum PlanLimits {
     /// Kaydı macOS'in `security` aracıyla okur. Claude Code kaydı bu araçla yazıp okuduğu için araç kaydın erişim
     /// listesindedir. Claude Code oturumu her yenilediğinde kayıt yeniden yazılır ve başka uygulamalara verilmiş
     /// "Her Zaman İzin Ver" silinir; bu yolla okununca izin penceresi yeniden çıkmaz.
-    /// Yalnızca kullanıcı Ayarlar'dan açtıysa kullanılır. `run`: aracın çıkış kodu ve çıktısı.
+    /// Varsayılan yol budur (1.27'den beri); kullanıcı Ayarlar'dan kapatırsa kayıt doğrudan okunur.
+    /// `run`: aracın çıkış kodu ve çıktısı.
     static func toolBlob(run: (String) -> (status: Int32, output: Data),
                          listed: () -> [(service: String, modified: Date?)]) -> (Data?, OSStatus) {
         func read(_ name: String) -> (Data?, OSStatus) {
@@ -230,9 +266,108 @@ enum PlanLimits {
         return read(name)
     }
 
-    private static func fileBlob() -> Data? {
+    private static var credentialsFile: URL {
         let dir = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
-        return try? Data(contentsOf: dir.appendingPathComponent(".credentials.json"))
+        return dir.appendingPathComponent(".credentials.json")
+    }
+
+    private static func fileBlob() -> Data? { try? Data(contentsOf: credentialsFile) }
+}
+
+/// Claude Code oturumunun (erişim belirtecinin) ne zaman okunacağına karar verir. Amaç, macOS'in Keychain izin
+/// penceresinin gereğinden sık çıkmaması:
+/// - Okunan belirteç yalnızca bellekte tutulur ve uç nokta onu reddedene kadar yeniden kullanılır. Eskiden kayıt
+///   her sorguda (3 dakikada bir) okunuyordu; pencerede "Her Zaman İzin Ver" yerine "İzin Ver" diyen kullanıcıya
+///   3 dakikada bir yeniden parola soruluyordu.
+/// - Belirteç reddedilince kayıt yalnızca o arada değiştiyse (Claude Code oturumu yenilediyse) yeniden okunur;
+///   değişmediyse aynı belirteci verecektir, okumak boşuna pencere çıkarır.
+/// - Okuma reddedildiyse (pencere kapatıldı ya da "Reddet" dendi) arka plandaki yenilemeler kayda bir daha
+///   dokunmaz; yalnızca kullanıcının başlattığı yenileme yeniden sorar.
+final class PlanSession: @unchecked Sendable {
+    typealias Record = (blob: Data?, status: OSStatus)
+
+    private let lock = NSLock()
+    private var token: String?
+    /// Uç noktanın en son reddettiği belirteç ve kaydın o okunduğundaki değişme tarihi.
+    private var rejected: String?
+    private var readStamp: Date?
+    private var refused = false
+    private var readCount = 0
+
+    /// Kayıt kaç kez okundu (testler ve sorun giderme).
+    var reads: Int { lock.withLock { readCount } }
+    /// Son okuma reddedildi mi? Öyleyse yalnızca kullanıcı başlatınca yeniden sorulur.
+    var isRefused: Bool { lock.withLock { refused } }
+
+    /// Ayar değişti (limitler açıldı, okuma yolu ya da kaynak değişti): her şeyi unut, yeniden dene.
+    func reset() {
+        lock.withLock { token = nil; rejected = nil; readStamp = nil; refused = false }
+    }
+
+    /// `record`: oturum kaydını okur (izin penceresi çıkarabilir). `file`: kimlik dosyası. `stamp`: kaydın değişme
+    /// tarihi (pencere çıkarmaz). `query`: belirteçle sorar, geçmiyorsa `ProviderError.http(401, _)` fırlatır.
+    func fetch<T>(userInitiated: Bool, record: () -> Record, file: () -> Data?, stamp: () -> Date?,
+                  query: (String) async throws -> T) async throws -> T {
+        let first = try accessToken(userInitiated: userInitiated, record: record, file: file, stamp: stamp)
+        do {
+            let result = try await query(first.token)
+            lock.withLock { rejected = nil }
+            return result
+        } catch ProviderError.http(401, _) {
+            reject(first.token)
+            // Kayıttan az önce okunan belirteç reddedildiyse yeniden okumak bir şey değiştirmez.
+            guard first.cached else { throw PlanLimits.expired }
+        }
+        // Bellekteki belirteç eskimiş: Claude Code oturumu yenilemiş olabilir.
+        let fresh = try accessToken(userInitiated: userInitiated, record: record, file: file, stamp: stamp)
+        do {
+            let result = try await query(fresh.token)
+            lock.withLock { rejected = nil }
+            return result
+        } catch ProviderError.http(401, _) {
+            reject(fresh.token)
+            throw PlanLimits.expired
+        }
+    }
+
+    private func reject(_ value: String) {
+        lock.withLock {
+            if token == value { token = nil }
+            rejected = value
+        }
+    }
+
+    private func accessToken(userInitiated: Bool, record: () -> Record, file: () -> Data?, stamp: () -> Date?) throws -> (token: String, cached: Bool) {
+        let state = lock.withLock { (token, rejected, readStamp, refused) }
+        if let cached = state.0 { return (cached, true) }
+        let now = stamp()
+        if !userInitiated {
+            if state.3 {
+                // Kullanıcı izin vermedi: kayda dokunma. Kimlik dosyası varsa (pencere çıkarmaz) onu dene.
+                if let fromFile = file().flatMap(PlanLimits.token(in:)), fromFile != state.1 {
+                    lock.withLock { token = fromFile }
+                    return (fromFile, false)
+                }
+                throw ProviderError.notFound(PlanLimits.SessionProblem.denied.message)
+            }
+            // Reddedilen belirteçten beri kayıt değişmemiş: yeniden okumak aynı belirteci verir.
+            if state.1 != nil, now == state.2 { throw PlanLimits.expired }
+        }
+        let (blob, status) = record()
+        if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
+            FileHandle.standardError.write(Data("oturum: kayıt okundu, durum=\(status), kullanıcı başlattı=\(userInitiated)\n".utf8))
+        }
+        let blobs = [blob, file()].compactMap { $0 }
+        let found = blobs.lazy.compactMap(PlanLimits.token(in:)).first
+        let problem = PlanLimits.problem(keychainStatus: status, foundRecord: !blobs.isEmpty)
+        lock.withLock {
+            readCount += 1
+            readStamp = now
+            token = found
+            refused = found == nil && problem == .denied
+        }
+        guard let found else { throw ProviderError.notFound(problem.message) }
+        return (found, false)
     }
 }

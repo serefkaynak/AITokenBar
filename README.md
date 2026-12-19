@@ -57,7 +57,7 @@ brew install --cask aitokenbar
 - **Per-model weekly limits** (for example Opus): shown as small rows when your account has them.
 - **History beyond 30 days:** Claude Code deletes its session files after 30 days by default, so an app that only reads them can never show more. AI Token Bar keeps its own daily totals (day, source, model, project name and token counts; no message content) in `~/Library/Application Support/AITokenBar/usage-history.json` for 400 days. The 90-day and 1-year views fill up from the day you install this version.
 - **Status line bridge** (Settings → Sources, off by default): a second way to get the Claude limits that touches neither the Keychain nor the session token and makes no network request. Claude Code hands the 5-hour and weekly percentages to its [status line](https://code.claude.com/docs/en/statusline) command after every reply; with the bridge installed that command is this app, which saves the numbers and shows them the moment they change. If you already have a status line it keeps running unchanged, and the limits can be appended to it ("5 Hours 42% · Week 63%"). "Remove bridge" restores your `settings.json` entry.
-- **No repeated Keychain prompt** (Settings → Sources → "Read the session with Claude Code's own tool", off by default): Claude Code rewrites its Keychain item every time it renews its session, which drops the "Always Allow" you gave other apps, so the macOS dialog comes back every few hours. With this on, the item is read through the macOS `security` tool that Claude Code itself uses, and no dialog appears.
+- **No repeated Keychain prompt** (Settings → Sources → "Read the session with Claude Code's own tool", on by default): Claude Code rewrites its Keychain item every time it renews its session, which drops the "Always Allow" you gave other apps, so a macOS password dialog would come back every few hours. The app therefore reads the item through the macOS `security` tool that Claude Code itself uses, and no dialog appears. If you turn the option off, the item is read directly and macOS asks for permission; the app still keeps that dialog rare: the session is read once and kept in memory, the Keychain is read again only after Claude Code has renewed its session, and a dialog you refuse is not shown again until you press Refresh.
 - **Plan value** (Settings → Notifications & budget → "Claude plan price"): enter what you pay per month and the popover shows what this month's Claude Code usage would cost at API prices and how many times your plan price that is. Hover any "≈" amount to see what the estimate means.
 - **Current model:** next to each source's name the popover shows the model you are using there right now (the newest record of the last 24 hours).
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
@@ -86,7 +86,7 @@ During development: `swift run` (or `open Package.swift` to open it in Xcode →
 ## Where the data comes from
 | Source | Data | Credentials |
 |---|---|---|
-| Claude plan limits | `GET api.anthropic.com/api/oauth/usage` (unofficial) | Claude Code's session in the Keychain; macOS asks for permission on first read |
+| Claude plan limits | `GET api.anthropic.com/api/oauth/usage` (unofficial) | Claude Code's session in the Keychain, read through the macOS `security` tool (no dialog); read directly, with a macOS permission dialog, if you turn that option off |
 | Claude plan limits (status line bridge) | `rate_limits` in the JSON Claude Code passes to its status line command (documented); 5-hour and weekly limits | None |
 | Claude Code | `~/.claude/projects/**/*.jsonl` (+ `~/.config/claude/projects`, `CLAUDE_CONFIG_DIR`) | None |
 | Codex CLI | `~/.codex/sessions/**/*.jsonl` + `~/.codex/archived_sessions` (`CODEX_HOME`); tokens only, no cost | None |
@@ -104,14 +104,14 @@ During development: `swift run` (or `open Package.swift` to open it in Xcode →
 | DeepSeek | `GET api.deepseek.com/user/balance`; account balance only (DeepSeek has no token usage query) | API key |
 | Service status | `status.claude.com` and `status.openai.com` (`/api/v2/status.json`) | None |
 
-API keys you enter are stored in the macOS Keychain. The Claude session token is sent only to `api.anthropic.com` and is never written anywhere.
+API keys you enter are stored in the macOS Keychain. The Claude session token is sent only to `api.anthropic.com` and is never written anywhere; it is kept in memory while the app runs.
 
 ## Notes
 - **Chat app usage cannot be read.** chatgpt.com, gemini.google.com, chat.deepseek.com and chat.qwen.ai do not expose usage data; the app sees these services only through the local logs of their command-line tools (Codex CLI, Gemini CLI, Qwen Code) and their APIs. Antigravity usage cannot be read either.
 - **The live Copilot limit has not been tried with a valid session**; the response format follows documented fields. ChatGPT and Copilot are off by default: these session files are not read unless you enable the source in Settings.
 - **The Gemini CLI reader follows the source code of Gemini CLI 0.74** (session log, patch and rewrite records, subagent files). It has not yet been tried on a file from a real Gemini session.
 - **The status line bridge only updates while you use Claude Code.** Usage from claude.ai, the desktop app or another computer shows up with your next Claude Code message. Per-model weekly limits, extra usage and auto-starting the 5-hour window are not available from the bridge; switch the limit source back to "Query with the session" for those. The bridge edits the `statusLine` entry in `~/.claude/settings.json` (a backup is made before the first change); remove the bridge in Settings before deleting the app, otherwise Claude Code keeps calling a command that no longer exists. It has been tried with sample input in the documented format, not yet in a live Claude Code session.
-- **"Read the session with Claude Code's own tool" skips the macOS permission dialog** because the `security` tool is already allowed to read that item. It is off by default so that you decide; the token is used exactly as before (sent only to `api.anthropic.com`, never stored).
+- **"Read the session with Claude Code's own tool" skips the macOS permission dialog** because the `security` tool is already allowed to read that item. It is on by default since 1.27, because the dialog otherwise comes back every few hours; turn it off in Settings → Sources if you want macOS to ask before this app reads the session. Either way the token is used the same way (sent only to `api.anthropic.com`, never stored).
 - **Anthropic's terms restrict what third-party tools may do with Claude subscription sign-ins.** The default limit source reads Claude Code's session token on your Mac and uses it only to ask Anthropic for your own usage numbers. If you prefer not to have any tool touch that token, use the status line bridge.
 - **Long sessions are read incrementally:** when a Claude Code transcript grows, only the appended lines are parsed (re-reading a 100 MB transcript after one new line went from about a second to about a millisecond).
 - **The OpenCode reader was checked against OpenCode 1.18's database.** Older versions that stored JSON files are not read.
@@ -121,7 +121,7 @@ API keys you enter are stored in the macOS Keychain. The Claude session token is
 - API sources return daily UTC buckets, so "Today" is approximate in local time.
 - The Cursor endpoint is **unofficial** and may change without notice. Columns are matched by name.
 - If you use Claude Code with an API key, the same tokens appear under both "Claude Code" and "Anthropic API" and are counted twice in the total. Disable one of them.
-- The app is not sandboxed (it reads local files) and is ad-hoc signed, so macOS may ask for Keychain access again after each update.
+- The app is not sandboxed (it reads local files). The released app is signed with a Developer ID; a build you compile yourself without one is ad-hoc signed, so macOS may ask for Keychain access again after each rebuild.
 
 ## Structure
 ```

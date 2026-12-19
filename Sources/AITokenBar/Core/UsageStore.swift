@@ -50,7 +50,8 @@ final class UsageStore: ObservableObject {
             "refreshMinutes": 5,
             AppLanguage.key: AppLanguage.en.rawValue,   // ilk kurulumda İngilizce; Ayarlar'dan değiştirilir
             PlanLimits.enabledKey: true,
-            PlanLimits.securityToolKey: false,
+            // Varsayılan açık (1.27): doğrudan okumada macOS izin penceresi birkaç saatte bir geri geliyordu.
+            PlanLimits.securityToolKey: true,
             StatusBridge.sourceKey: StatusBridge.sourceQuery,
             StatusBridge.showInLineKey: true,
             UsageStore.planPriceKey: 0.0,
@@ -225,7 +226,7 @@ final class UsageStore: ObservableObject {
         let windowEnded = plan?.fiveHour.resetsAt.map { $0 <= now } ?? false
         let bridge = planOn && StatusBridge.isSelected
         let askPlan = planOn && !bridge && throttle.shouldFetch(now: now, force: force || windowEnded || plan == nil)
-        async let planResult = fetchPlan(askPlan)
+        async let planResult = fetchPlan(askPlan, userInitiated: manualRefresh)
 
         let statusOn = defaults.bool(forKey: ServiceStatus.enabledKey)
         let statusDue = statusOn && now.timeIntervalSince(statusChecked) >= ServiceStatus.interval
@@ -531,9 +532,9 @@ final class UsageStore: ObservableObject {
         await refresh(force: true)
     }
 
-    private nonisolated func fetchPlan(_ ask: Bool) async -> Result<PlanUsage, Error>? {
+    private nonisolated func fetchPlan(_ ask: Bool, userInitiated: Bool) async -> Result<PlanUsage, Error>? {
         guard ask else { return nil }
-        do { return .success(try await PlanLimits.fetch()) } catch { return .failure(error) }
+        do { return .success(try await PlanLimits.fetch(userInitiated: userInitiated)) } catch { return .failure(error) }
     }
 
     private nonisolated func fetchStatus(_ due: Bool, claude: Bool, openAI: Bool) async -> [ServiceIssue]? {
