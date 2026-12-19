@@ -111,6 +111,14 @@ import Testing
                 try snapshot(SettingsView().environmentObject(store), to: "\(extra)/settings-tab\(tab).png")
             }
         }
+        // Durum sayfası satırları (Genel sekmesinin altında kalır): gözle denetim için.
+        if let extra = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRA"] {
+            let rows = Form { ServiceStatusRows() }.formStyle(.grouped)
+                .frame(width: 480, height: 230)
+                .environmentObject(store)
+                .environment(\.colorScheme, .dark)
+            try snapshot(rows, to: "\(extra)/status-settings-\(lang).png")
+        }
         // Rozetin açılır penceredeki açıklaması: gözle denetim için. Güncelleme satırı gerçek sürüm sorgusuna
         // bağlı olduğundan üç satır ayrıca, yan yana da çizilir.
         if let extra = ProcessInfo.processInfo.environment["SCREENSHOT_EXTRA"] {

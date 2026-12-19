@@ -23,7 +23,11 @@ final class UsageStore: ObservableObject {
     private var confirmedErrors: Set<String> = []
     private var iconInput: IconEvents.Input?
     private var manualRefresh = false
-    private var statusChecked = Date.distantPast
+    /// Durum sayfaları kendi zamanlayıcısıyla sorulur (`scheduleStatusTimer`).
+    private var statusTimer: Timer?
+    private var checkingStatus = false
+    /// Her servisin durum sayfasından en son yanıt alınan an.
+    private var statusAnswered: [String: Date] = [:]
     /// Otomatik pencere başlatmanın son durumu (Ayarlar'da gösterilir).
     @Published private(set) var autoStartStatus: String?
     @Published private(set) var isStartingWindow = false
@@ -68,6 +72,7 @@ final class UsageStore: ObservableObject {
             KeepAwake.displayKey: false,
             KeepAwake.modeKey: KeepAwake.modeAlways,
             ServiceStatus.enabledKey: true,
+            ServiceStatus.minutesKey: ServiceStatus.defaultMinutes,
             Ring.colorfulKey: true,
             Ring.paceKey: false,
             MenuBarLabel.showResetKey: false,
@@ -100,11 +105,14 @@ final class UsageStore: ObservableObject {
         if StatusBridge.stableLocation, StatusBridge.installed { try? StatusBridge.install() }
         watchBridge()
         scheduleTimer()
+        scheduleStatusTimer()
         Task { await refresh() }
+        Task { await checkStatus() }
         // Mac uykudan uyanınca veriler bayattır: ağ gelsin diye kısa bir bekleyişten sonra hemen yenile.
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 8_000_000_000)
+                Task { await self?.checkStatus() }
                 await self?.refresh()
             }
         }
@@ -161,6 +169,50 @@ final class UsageStore: ObservableObject {
         let mins = max(1, UserDefaults.standard.integer(forKey: "refreshMinutes"))
         timer = Timer.scheduledTimer(withTimeInterval: TimeInterval(mins * 60), repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.refresh() }
+        }
+    }
+
+    /// Durum sayfalarını Ayarlar'da seçilen aralıkla sorar; veri yenilemesinin aralığına bağlı değildir.
+    /// (1.29'a kadar sorgu yenilemenin içindeydi: seçilen yenileme aralığının katlarına yuvarlanıyordu.)
+    func scheduleStatusTimer() {
+        statusTimer?.invalidate()
+        statusTimer = nil
+        guard !isPreview, UserDefaults.standard.bool(forKey: ServiceStatus.enabledKey) else { return }
+        let interval = ServiceStatus.interval
+        let t = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.checkStatus() }
+        }
+        t.tolerance = interval / 20
+        statusTimer = t
+    }
+
+    /// Durum sayfalarını şimdi sorar (zamanlayıcı, açılış, uyanış, elle yenileme). Kapalıysa bilinen sorunları temizler.
+    func checkStatus() async {
+        let defaults = UserDefaults.standard
+        guard !isPreview else { return }
+        guard defaults.bool(forKey: ServiceStatus.enabledKey) else {
+            statusAnswered = [:]
+            if !issues.isEmpty { issues = [] }
+            return
+        }
+        guard !checkingStatus else { return }
+        checkingStatus = true
+        defer { checkingStatus = false }
+
+        let ids = enabledIDs
+        let answers = await ServiceStatus.fetch(
+            claude: defaults.bool(forKey: PlanLimits.enabledKey) || ids.contains(.claudeCode) || ids.contains(.anthropic),
+            openAI: ids.contains(.openai) || ids.contains(.codex))   // DeepSeek, Gemini ve Qwen'in durum sayfası bu biçimde değil
+        // Sorgu sürerken kapatıldıysa sonucu yazma.
+        guard defaults.bool(forKey: ServiceStatus.enabledKey) else { return }
+        let now = Date()
+        let found = ServiceStatus.merge(known: issues, answers: answers, lastAnswer: statusAnswered, now: now,
+                                        keep: ServiceStatus.keep(interval: ServiceStatus.interval))
+        for (name, answer) in answers where answer != .unreachable { statusAnswered[name] = now }
+        if issues != found { issues = found }
+        if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
+            let line = ServiceStatus.services.compactMap { name in answers[name].map { "\(name)=\($0)" } }.joined(separator: " ")
+            FileHandle.standardError.write(Data("durum sayfası: \(line) aralık=\(Int(ServiceStatus.interval)) sn sorun=\(issues.count) t=\(Int(now.timeIntervalSince1970))\n".utf8))
         }
     }
 
@@ -232,14 +284,6 @@ final class UsageStore: ObservableObject {
         let askPlan = planOn && !bridge && throttle.shouldFetch(now: now, force: force || windowEnded || plan == nil)
         async let planResult = fetchPlan(askPlan, userInitiated: manualRefresh)
 
-        let statusOn = defaults.bool(forKey: ServiceStatus.enabledKey)
-        let statusDue = statusOn && now.timeIntervalSince(statusChecked) >= ServiceStatus.interval
-        if statusDue { statusChecked = now }
-        async let statusResult = fetchStatus(
-            statusDue,
-            claude: planOn || ids.contains(.claudeCode) || ids.contains(.anthropic),
-            openAI: ids.contains(.openai) || ids.contains(.codex))   // DeepSeek, Gemini ve Qwen'in durum sayfası bu biçimde değil
-
         // Ay başı ya da 30 gün öncesi (hangisi eskiyse; geçmiş penceresi için), UTC bucket kayması için 1 gün tampon
         let base = min(monthStart, historyStart)
         let since = Calendar.current.date(byAdding: .day, value: -1, to: base) ?? base
@@ -282,7 +326,6 @@ final class UsageStore: ObservableObject {
         if await Pricing.refreshIfDue() { objectWillChange.send() }
 
         let planOutcome = await planResult
-        let statusOutcome = await statusResult
 
         if !planOn {
             plan = nil; planError = nil; planUpdated = nil
@@ -310,11 +353,6 @@ final class UsageStore: ObservableObject {
             }
         }
 
-        if !statusOn {
-            issues = []; statusChecked = .distantPast
-        } else if let statusOutcome {
-            issues = statusOutcome
-        }
         notifyLimits()
         notifyBudgets()
         applyModelRules()
@@ -330,6 +368,8 @@ final class UsageStore: ObservableObject {
         guard !isRefreshing else { return }
         MenuBarAnimator.shared.setProgress("refresh", true)
         manualRefresh = true
+        // Durum sayfası ayrı görevde sorulur: yanıtı gecikirse "elle yenileme" hali uzamasın.
+        Task { await checkStatus() }
         await refresh(force: true)
         manualRefresh = false
         MenuBarAnimator.shared.setProgress("refresh", false)
@@ -554,11 +594,6 @@ final class UsageStore: ObservableObject {
     private nonisolated func fetchPlan(_ ask: Bool, userInitiated: Bool) async -> Result<PlanUsage, Error>? {
         guard ask else { return nil }
         do { return .success(try await PlanLimits.fetch(userInitiated: userInitiated)) } catch { return .failure(error) }
-    }
-
-    private nonisolated func fetchStatus(_ due: Bool, claude: Bool, openAI: Bool) async -> [ServiceIssue]? {
-        guard due else { return nil }
-        return await ServiceStatus.fetch(claude: claude, openAI: openAI)
     }
 
     // MARK: Bildirimler

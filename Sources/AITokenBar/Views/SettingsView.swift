@@ -2,6 +2,12 @@ import SwiftUI
 import ServiceManagement
 
 struct SettingsView: View {
+    /// "5 dakika" — aralık seçeneklerinin yazısı.
+    static func minutes(_ n: Int) -> String {
+        L("\(n) dakika", n == 1 ? "1 minute" : "\(n) minutes", es: n == 1 ? "1 minuto" : "\(n) minutos", fr: n == 1 ? "1 minute" : "\(n) minutes",
+          de: n == 1 ? "1 Minute" : "\(n) Minuten", zh: "\(n) 分钟")
+    }
+
     @EnvironmentObject var store: UsageStore
     @AppStorage("refreshMinutes") private var refreshMinutes = 5
     @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
@@ -20,7 +26,6 @@ struct SettingsView: View {
     @AppStorage(KeepAwake.displayKey) private var keepDisplayOn = false
     @AppStorage(KeepAwake.modeKey) private var keepAwakeMode = KeepAwake.modeAlways
     @AppStorage(Budget.monthlyKey) private var monthlyBudget = 0.0
-    @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
     @AppStorage(Ring.colorfulKey) private var colorful = true
     @AppStorage(Ring.paceKey) private var showPace = false
     @AppStorage(MenuBarLabel.showResetKey) private var showReset = false
@@ -151,8 +156,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Toggle(L("Servis kesintilerini göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
-                        .onChange(of: showStatus) { _, _ in Task { await store.refresh() } }
+                    ServiceStatusRows()
 
                     Picker(L("Pencereyi açan kısayol", "Shortcut to open the popover", es: "Atajo para abrir la ventana", fr: "Raccourci pour ouvrir la fenêtre", de: "Kurzbefehl zum Öffnen", zh: "打开窗口的快捷键"), selection: $hotkey) {
                         ForEach(Hotkey.Preset.allCases) { preset in Text(preset.title).tag(preset.rawValue) }
@@ -438,6 +442,36 @@ struct ProviderSettingsSection: View {
         .onAppear {
             // Anahtar yalnızca anahtar isteyen kaynak için okunur.
             if id.needsSecret, !store.isPreview { secret = Keychain.get(id.rawValue) ?? "" }
+        }
+    }
+}
+
+/// Ayarlar → Genel: servis sorunlarını göster, durum sayfalarının sorgu aralığı.
+struct ServiceStatusRows: View {
+    @EnvironmentObject var store: UsageStore
+    @AppStorage(ServiceStatus.enabledKey) private var showStatus = true
+    @AppStorage(ServiceStatus.minutesKey) private var statusMinutes = ServiceStatus.defaultMinutes
+
+    var body: some View {
+        Toggle(L("Servis sorunlarını göster", "Show service incidents", es: "Mostrar incidencias del servicio", fr: "Afficher les incidents de service", de: "Dienststörungen anzeigen", zh: "显示服务故障"), isOn: $showStatus)
+            .onChange(of: showStatus) { _, _ in
+                store.scheduleStatusTimer()
+                Task { await store.checkStatus() }
+            }
+        if showStatus {
+            Picker(L("Durum kontrol aralığı", "Status check interval", es: "Intervalo de comprobación del estado", fr: "Intervalle de vérification de l'état", de: "Prüfintervall für den Status", zh: "状态检查间隔"), selection: $statusMinutes) {
+                ForEach(ServiceStatus.choices, id: \.self) { n in Text(SettingsView.minutes(n)).tag(n) }
+            }
+            .onChange(of: statusMinutes) { _, _ in store.scheduleStatusTimer() }
+            Text(L("Claude ve OpenAI'ın herkese açık durum sayfaları bu aralıkla sorulur; yenileme aralığından bağımsızdır. Kimlik bilgisi gönderilmez. Sorun bildirilince menü çubuğu ikonunda turuncu nokta, açılır pencerede açıklaması görünür.",
+                   "The public status pages of Claude and OpenAI are checked at this interval, independently of the refresh interval. No credentials are sent. When a problem is reported, the menu bar icon gets an amber dot and the popover says what it is.",
+                   es: "Las páginas de estado públicas de Claude y OpenAI se consultan con este intervalo, independiente del de actualización. No se envían credenciales. Cuando se comunica un problema, el icono de la barra de menús muestra un punto ámbar y la ventana lo explica.",
+                   fr: "Les pages d'état publiques de Claude et d'OpenAI sont consultées à cet intervalle, indépendamment de l'intervalle d'actualisation. Aucun identifiant n'est envoyé. Quand un problème est signalé, l'icône de la barre des menus affiche une pastille ambre et la fenêtre l'explique.",
+                   de: "Die öffentlichen Statusseiten von Claude und OpenAI werden in diesem Abstand abgefragt, unabhängig vom Aktualisierungsintervall. Es werden keine Zugangsdaten gesendet. Wird ein Problem gemeldet, zeigt das Menüleistensymbol einen gelben Punkt und das Fenster erklärt es.",
+                   zh: "按此间隔查询 Claude 和 OpenAI 的公开状态页，与刷新间隔无关。不会发送任何凭据。有问题时，菜单栏图标出现琥珀色圆点，弹出窗口说明原因。"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

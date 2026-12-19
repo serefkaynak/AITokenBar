@@ -62,7 +62,7 @@ brew install --cask aitokenbar
 - **Current model:** next to each source's name the popover shows the model you are using there right now (the newest record of the last 24 hours).
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
 - **Notifications** (on by default): a macOS notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets. Settings has a button to send a test notification.
-- **Service incidents** (on by default): a line in the popover when the Claude or OpenAI status page reports a problem. Checked every 10 minutes, without credentials.
+- **Service incidents** (on by default): an amber dot on the icon and a line in the popover when the Claude or OpenAI status page reports a problem. Checked every 5 minutes by default (Settings → General → "Status check interval": 1 to 30 minutes), without credentials.
 - **Language** (Settings): System / English / Türkçe / Español / Français / Deutsch / 中文. English is the default on first install; "System" follows the first supported language in your macOS preferences. Changes apply immediately, no restart needed.
 - **Settings:** three pages — General, Sources, Notifications & budget. Turn plan limits and sources on or off, enter API keys (stored in the Keychain), set the refresh interval and launch at login.
 - **Auto-start** (off by default): when the 5-hour window ends, sends a short message with `claude -p` so the next window starts counting right away. The message text and a "Send now" button are in the same place. It tries at most every 15 minutes and does not run while the Mac sleeps.
