@@ -43,12 +43,18 @@ final class MenuBarAnimator: ObservableObject {
     static let modelKey = "anim.model"
     /// Vurgunun (nabız, parıltı, sarsıntı, onay işareti, dönüş) kaç kez tekrarlanacağı: 1…3.
     static let repeatKey = "anim.repeat"
+    /// Görünüm: "bold" = belirgin (sayılar da canlanır, varsayılan), "subtle" = sade (1.27'ye kadarki hali).
+    static let styleKey = "anim.style"
+    static let styleBold = "bold"
+    static let styleSubtle = "subtle"
 
     static let defaults: [String: Any] = [
         changeKey: true, levelsKey: true, colorsKey: true, resetKey: true, progressKey: true,
         errorKey: true, badgeKey: true, workingKey: false, doneKey: false, modelKey: false,
-        repeatKey: IconClip.defaultRepeats,
+        repeatKey: IconClip.defaultRepeats, styleKey: styleBold,
     ]
+
+    static var bold: Bool { UserDefaults.standard.string(forKey: styleKey) != styleSubtle }
 
     static var repeats: Int {
         let stored = UserDefaults.standard.integer(forKey: repeatKey)
@@ -74,7 +80,7 @@ final class MenuBarAnimator: ObservableObject {
     static var options: IconEvents.Options {
         let d = UserDefaults.standard
         return IconEvents.Options(change: d.bool(forKey: changeKey), levels: d.bool(forKey: levelsKey), reset: d.bool(forKey: resetKey),
-                                  error: d.bool(forKey: errorKey), colors: d.bool(forKey: colorsKey), repeats: repeats)
+                                  error: d.bool(forKey: errorKey), colors: d.bool(forKey: colorsKey), repeats: repeats, bold: bold)
     }
 
     /// "AI çalışıyor" soluk alışı: 8 saniyede bir tur, iki saniyede bir kare. Seyrek olması bilinçli: tek tek
@@ -83,8 +89,21 @@ final class MenuBarAnimator: ObservableObject {
     nonisolated static let breathStep: TimeInterval = 2
     nonisolated static func breath(at t: TimeInterval) -> Double { 0.5 * (0.5 - 0.5 * cos(2 * Double.pi * t / breathPeriod)) }
 
-    /// Etiketin SwiftUI tarafından yeniden çizilmesi gerektiğinde artar. Simgenin düğmesine doğrudan
-    /// ulaşılabiliyorsa kareler oraya yazılır ve bu sayı yalnızca hareket bittiğinde değişir.
+    /// "AI çalışıyor"un belirgin hali: dış halkada 15 saniyede bir, bir saniyede tam tur atan ışık. Sürekli dönen
+    /// bir ışık çok pahalı olurdu (hareket sürerken işlemcinin yaklaşık üçte biri); kısa turlar soluk alışla aynı
+    /// maliyette kalır ama gerçek bir hareket gösterir. Turlar arasında kare çizilmez.
+    nonisolated static let workEvery: TimeInterval = 15
+    nonisolated static let workLap: TimeInterval = 1
+    nonisolated static let workFPS: Double = 10
+    /// Çalışma başladıktan `t` saniye sonra ışığın açısı (radyan); turlar arasında nil.
+    nonisolated static func workOrbit(at t: TimeInterval) -> Double? {
+        let local = t.truncatingRemainder(dividingBy: workEvery)
+        guard local < workLap else { return nil }
+        let x = local / workLap
+        return 2 * Double.pi * (x < 0.5 ? 2 * x * x : 1 - pow(-2 * x + 2, 2) / 2)
+    }
+
+    /// Etiketin SwiftUI tarafından yeniden çizilmesi gerektiğinde, yani her değişen karede artar (bkz. `present`).
     @Published private(set) var tick = 0
 
     private var clip: IconClip?
@@ -103,11 +122,9 @@ final class MenuBarAnimator: ObservableObject {
 
     /// Etiketin son verdiği duran hal ve bir kareyi görüntüye çeviren kapanış.
     private var rest = IconFrame()
-    private var render: ((IconFrame) -> NSImage)?
     private var shown: IconFrame?
+    /// Yalnızca sorun giderme görüntüleri için (bkz. `capture`).
     private weak var button: NSStatusBarButton?
-    /// Son kareler düğmeye doğrudan mı yazıldı? Öyleyse hareket bitince SwiftUI'nin elindeki görüntü eskidir.
-    private var wroteDirectly = false
     private var levelsPreview = 0
 
     /// Çizilen kare sayısı (ölçüm ve testler).
@@ -119,8 +136,6 @@ final class MenuBarAnimator: ObservableObject {
     /// Testler için: saat ve "hareket serbest mi" kararı dışarıdan verilebilir.
     var clock: () -> TimeInterval = { CACurrentMediaTime() }
     var allowed: (() -> Bool)?
-    /// Sorun giderme: AITOKENBAR_DEBUG_PUBLISH=1 kareleri her zaman SwiftUI üzerinden çizdirir.
-    private let publishOnly = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_PUBLISH"] != nil
     private let debug = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil
 
     /// `observing: false` testler içindir: sistem bildirimleri dinlenmez, zamanlayıcı kurulmaz.
@@ -160,10 +175,9 @@ final class MenuBarAnimator: ObservableObject {
     // MARK: Etiketle bağlantı
 
     /// Etiket her çizildiğinde duran hali ve çizim kapanışını bildirir.
-    func attach(rest: IconFrame, render: @escaping (IconFrame) -> NSImage) {
+    func attach(rest: IconFrame) {
         let before = self.rest.look.badge
         self.rest = rest
-        self.render = render
         // Köşe rozeti yeni belirdiyse (hata sarsıntısı zaten göstermiyorsa) bir kez belirsin.
         if let badge = rest.look.badge, badge != before, clip?.kind != .shake {
             DispatchQueue.main.async { [weak self] in self?.play(.badge(repeats: Self.repeats)) }
@@ -191,7 +205,12 @@ final class MenuBarAnimator: ObservableObject {
             f.look.fade = max(f.look.fade, 0.5 * min(1, tau / 0.2))
             f.look.comet = 2 * Double.pi * tau
         } else if let start = workingStart, canAnimate {
-            f.look.fade = max(f.look.fade, Self.breath(at: max(0, t - start)))
+            let tau = max(0, t - start)
+            if Self.bold {
+                f.look.comet = Self.workOrbit(at: tau)
+            } else {
+                f.look.fade = max(f.look.fade, Self.breath(at: tau))
+            }
         }
         return f
     }
@@ -207,13 +226,13 @@ final class MenuBarAnimator: ObservableObject {
     /// Kural tablosu modeli değiştirdi.
     func modelChanged() {
         guard UserDefaults.standard.bool(forKey: Self.modelKey) else { return }
-        play(.flip(repeats: Self.repeats))
+        play(.flip(repeats: Self.repeats, bold: Self.bold))
     }
 
     /// Çalışan AI aracı durdu.
     func workFinished() {
         guard UserDefaults.standard.bool(forKey: Self.doneKey) else { return }
-        play(.done(repeats: Self.repeats))
+        play(.done(repeats: Self.repeats, bold: Self.bold))
     }
 
     /// Bir AI aracı çalışıyor mu? (Açıksa halkalar yavaşça soluk alır.)
@@ -265,8 +284,7 @@ final class MenuBarAnimator: ObservableObject {
             guard let self else { return }
             let drawn = self.framesDrawn - frames
             let ms = (Self.cpuSeconds() - cpu) * 1000
-            let line = String(format: "animasyon %@: %d kare, %.0f ms işlemci (%.1f ms/kare), doğrudan=%@\n", name, drawn, ms,
-                              drawn > 0 ? ms / Double(drawn) : 0, self.button != nil && !self.publishOnly ? "evet" : "hayır")
+            let line = String(format: "animasyon %@: %d kare, %.0f ms işlemci (%.1f ms/kare)\n", name, drawn, ms, drawn > 0 ? ms / Double(drawn) : 0)
             FileHandle.standardError.write(Data(line.utf8))
         }
     }
@@ -303,27 +321,27 @@ final class MenuBarAnimator: ObservableObject {
         guard canAnimate else { return }
         let value = rest.first ?? 0.42
         let colors = UserDefaults.standard.bool(forKey: Self.colorsKey)
-        let repeats = Self.repeats
+        let repeats = Self.repeats, bold = Self.bold
         var demo: IconClip
         switch what {
         case .change:
-            demo = .sweep([.init(slot: 0, from: max(0, value - 0.08), to: value)], colors: colors, repeats: repeats)
+            demo = .sweep([.init(slot: 0, from: max(0, value - 0.08), to: value)], colors: colors, repeats: repeats, bold: bold)
         case .levels:
             let steps: [(Double, Double, Int)] = [(0.74, 0.81, 80), (0.91, 0.96, 95), (0.96, 1.0, 100)]
             let step = steps[levelsPreview % steps.count]
             levelsPreview += 1
-            demo = .threshold(.init(slot: 0, from: step.0, to: step.1), level: step.2, colors: true, repeats: repeats)
+            demo = .threshold(.init(slot: 0, from: step.0, to: step.1), level: step.2, colors: true, repeats: repeats, bold: bold)
         case .reset:
-            demo = .reset(.init(slot: 0, from: max(value, 0.86), to: value), colors: colors, repeats: repeats)
+            demo = .reset(.init(slot: 0, from: max(value, 0.86), to: value), colors: colors, repeats: repeats, bold: bold)
         case .progress:
             setProgress("preview", true, preview: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.setProgress("preview", false) }
             return
-        case .error: demo = .shake(demoBadge: .red, repeats: repeats)
+        case .error: demo = .shake(demoBadge: .red, repeats: repeats, bold: bold)
         case .badge: demo = .badge(demo: .blue, repeats: repeats)
-        case .working: demo = .breath(seconds: 8)
-        case .done: demo = .done(repeats: repeats)
-        case .model: demo = .flip(repeats: repeats)
+        case .working: demo = bold ? .orbit(laps: 3) : .breath(seconds: 8)
+        case .done: demo = .done(repeats: repeats, bold: bold)
+        case .model: demo = .flip(repeats: repeats, bold: bold)
         }
         demo.hold = what == .working ? 0 : 1.0
         // Önizleme her şeyin önüne geçer.
@@ -353,7 +371,7 @@ final class MenuBarAnimator: ObservableObject {
         guard canAnimate else { return 0 }
         if let clip { return 1 / clip.fps }
         if progressStart != nil { return 1 / Self.progressFPS }
-        if workingStart != nil { return Self.breathStep }
+        if workingStart != nil { return Self.bold ? 1 / Self.workFPS : Self.breathStep }
         return Self.mode == .always ? 1 / Self.steadyFPS : 0
     }
 
@@ -397,31 +415,21 @@ final class MenuBarAnimator: ObservableObject {
         reschedule()
     }
 
-    /// Şu an bir hareket sürüyor mu?
-    private var animating: Bool {
-        guard canAnimate else { return false }
-        return clip != nil || progressStart != nil || workingStart != nil || Self.mode == .always
-    }
-
     /// O anki kareyi ekrana verir. Değişmeyen kare yeniden çizilmez (bekleme anları bedavadır).
-    /// Hareket sürerken kare doğrudan düğmeye yazılır; hareket bittiğinde son hal SwiftUI üzerinden çizilir ki
-    /// SwiftUI'nin elindeki görüntü de güncel kalsın (yoksa sonradan eski bir kareyi geri koyabilir).
+    ///
+    /// Her kare SwiftUI üzerinden yayınlanır. 1.25–1.27 arasında kareler düğmeye doğrudan yazılıyordu (SwiftUI'nin
+    /// yeniden hesaplaması atlansın diye), ama birden çok ekran varken bu görünmüyordu: macOS her karede öbür
+    /// ekranların menü çubuğu kopyasını yeniler, bu sırada SwiftUI düğmeye kendi elindeki (eski, duran) görüntüyü geri
+    /// yazar. Ölçülen: yazılan karelerin tamamı 20 ms içinde eziliyordu; 40 ms sonra düğmede 76 karenin yerine 2 farklı
+    /// görüntü vardı. SwiftUI'nin elindeki görüntü güncel olunca ezilen bir şey kalmıyor; işlemci maliyeti aynı.
     private func present() {
         let f = frame(from: rest, at: clock())
-        if animating, !publishOnly, let render, let button = statusButton() {
-            guard f != shown else { return }
-            shown = f
-            framesDrawn += 1
-            button.image = render(f)
-            wroteDirectly = true
-            capture(button)
-        } else {
-            guard f != shown || wroteDirectly else { return }
-            wroteDirectly = false
-            shown = f
-            framesDrawn += 1
-            tick &+= 1
-            if let button { DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in self?.capture(button) } }
+        guard f != shown else { return }
+        shown = f
+        framesDrawn += 1
+        tick &+= 1
+        if debug, let button = statusButton() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in self?.capture(button) }
         }
     }
 
@@ -429,16 +437,22 @@ final class MenuBarAnimator: ObservableObject {
     /// düğmenin ekranda gösterdiği her kare PNG olarak o klasöre yazılır.
     private func capture(_ button: NSStatusBarButton) {
         #if DEBUG
-        guard let folder = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_ICONSHOTS"],
-              let rep = button.bitmapImageRepForCachingDisplay(in: button.bounds) else { return }
-        button.cacheDisplay(in: button.bounds, to: rep)
-        let name = String(format: "%04d-%@.png", framesDrawn, clip?.kind.rawValue ?? (progressStart != nil ? "progress" : "rest"))
-        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
+        guard let folder = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_ICONSHOTS"] else { return }
+        let name = String(format: "%04d-%@", framesDrawn, clip?.kind.rawValue ?? (progressStart != nil ? "progress" : "rest"))
+        func shot(_ suffix: String) {
+            guard let rep = button.bitmapImageRepForCachingDisplay(in: button.bounds) else { return }
+            button.cacheDisplay(in: button.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + suffix + ".png"))
+        }
+        shot("")
+        // Kare yazıldıktan 40 ms sonra düğmede gerçekten ne var? (Başka biri üstüne yazmış olabilir.)
+        if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_LATESHOTS"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { shot("-late") }
+        }
         #endif
     }
 
-    /// Durum çubuğundaki düğmemiz. SwiftUI etiketi görüntüyü buna yazar; animasyon kareleri de doğrudan buna
-    /// yazılır, böylece her karede SwiftUI'nin yeniden hesaplaması atlanır.
+    /// Durum çubuğundaki düğmemiz (yalnızca sorun giderme görüntüleri için aranır).
     private func statusButton() -> NSStatusBarButton? {
         guard observing else { return nil }
         if let button, button.window != nil { return button }
@@ -460,12 +474,14 @@ final class MenuBarAnimator: ObservableObject {
         return nil
     }
 
-    /// Ölçüm için: AITOKENBAR_DEBUG_CLIPS=change,levels,reset… açılıştan 6 saniye sonra önizlemeleri 5 saniye arayla oynatır.
+    /// Ölçüm için: AITOKENBAR_DEBUG_CLIPS=change,levels,reset… açılıştan 6 saniye sonra önizlemeleri sırayla oynatır.
     private func playDebugClips() {
         guard let list = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_CLIPS"] else { return }
         let names = list.split(separator: ",").compactMap { Preview(rawValue: String($0)) }
+        // Önizlemeler arasındaki süre: AITOKENBAR_DEBUG_CLIPS_GAP (saniye, varsayılan 5).
+        let gap = ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG_CLIPS_GAP"].flatMap(Double.init) ?? 5
         for (index, name) in names.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6 + Double(index) * 5) { [weak self] in self?.preview(name) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6 + Double(index) * gap) { [weak self] in self?.preview(name) }
         }
     }
 

@@ -80,6 +80,16 @@ struct MenuBarLabel: View {
             case .rings: return []
             }
         }
+
+        /// Yazılan sayıların hangi limite ait olduğu (0 = ilk, 1 = ikinci); `numbers` ile aynı sırada.
+        func slots(single: Bool) -> [Int] {
+            switch self {
+            case .both: return single ? [0] : [0, 1]
+            case .first: return [0]
+            case .second: return [single ? 0 : 1]
+            case .rings: return []
+            }
+        }
     }
     @AppStorage(MenuBarLabel.contentKey) private var content = Content.both.rawValue
     private static let clock = Timer.publish(every: 60, tolerance: 10, on: .main, in: .common).autoconnect()
@@ -111,9 +121,10 @@ struct MenuBarLabel: View {
         let render: (IconFrame) -> NSImage = { f in
             RingImage.label(outer: f.first, inner: f.second, single: single,
                             style: colored ? .color(phase: f.phase, dark: dark) : .template, note: left,
-                            numbers: mode.numbers(first: f.first, second: f.second, single: single), dim: stale, look: f.look)
+                            numbers: mode.numbers(first: f.first, second: f.second, single: single),
+                            slots: mode.slots(single: single), dim: stale, look: f.look)
         }
-        let _ = animator.attach(rest: rest, render: render)
+        let _ = animator.attach(rest: rest)
         Image(nsImage: render(animator.current()))
             .help(group.map { "\($0.name): \(tip)" } ?? "AI Token Bar")
             // Dakikada bir: kalan süre ilerlesin, bayatlayan veri soluklaşsın.
@@ -153,31 +164,37 @@ enum RingImage {
     /// `look`: uyarı rengi, nabız, rozet gibi görsel katman (animasyon ve duran hal).
     /// Görsel her zaman 22 punto yüksekliğindedir (menü çubuğunun tamamı) ve solda 2 punto pay bırakır:
     /// sarsıntı, parıltı ve kalınlaşan halka kırpılmaz, animasyon sırasında genişlik de değişmez.
+    /// `slots`: yazılan sayıların hangi limite ait olduğu (0 = ilk, 1 = ikinci); sayıların animasyonu buna göre seçilir.
     static func label(outer: Double?, inner: Double?, single: Bool = false, style: Style = .template, note: String? = nil,
-                      numbers: [Double?]? = nil, dim: Bool = false, look: IconLook = IconLook()) -> NSImage {
+                      numbers: [Double?]? = nil, slots: [Int]? = nil, dim: Bool = false, look: IconLook = IconLook()) -> NSImage {
         let ink: NSColor
         switch style {
         case .template: ink = .black
         case .color(_, let dark): ink = dark ? .white : .black
         }
         let ringSize: CGFloat = 18, gap: CGFloat = 5
-        let text = NSMutableAttributedString()
         // Tür açıkça yazılı: eski Swift derleyicileri (CI) bu ifadeyi kendisi çözemiyor.
         let shown: [Double?] = numbers ?? (single ? [outer] : [outer, inner])
+        let owners: [Int] = slots ?? (single ? [0] : [0, 1])
         let textInk = dim ? ink.withAlphaComponent(0.45) : ink
-        for (i, f) in shown.enumerated() {
-            if i > 0 { text.append(NSAttributedString(string: "  ", attributes: [.font: NSFont.systemFont(ofSize: 13)])) }
-            text.append(value(f, ink: textInk))
+        let noteInk = ink.withAlphaComponent(0.6)
+        // Her sayının animasyon katmanı. Tek renk (şablon) görünümde animasyon yoktur.
+        var layers: [IconLook.Number] = []
+        for i in shown.indices {
+            var layer = IconLook.Number()
+            if case .color = style, i < owners.count, shown[i] != nil { layer = owners[i] == 0 ? look.firstNumber : look.secondNumber }
+            layers.append(layer)
         }
-        if let note {
-            text.append(NSAttributedString(string: (shown.isEmpty ? "" : "  ") + note, attributes: [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular),
-                .foregroundColor: ink.withAlphaComponent(0.6),
-                .baselineOffset: 1,
-            ]))
+        // Yerleşimi belirleyen rakamlar: sayaç dönerken en yakın tam sayı.
+        var strings: [String?] = []
+        for i in shown.indices {
+            if let roll = layers[i].roll { strings.append("\(Int(roll.rounded()))") } else { strings.append(Pct.number(shown[i])) }
         }
+        let plain = caption(strings, inks: Array(repeating: textInk, count: strings.count), note: note, noteInk: noteInk)
+        let text = plain.text
         let textSize = text.size()
-        let width: CGFloat = inset + ringSize + (text.length == 0 ? inset : gap + ceil(textSize.width))
+        // Sayı varsa sağda da pay bırakılır: renkli şerit ve büyüyen sayı kırpılmasın.
+        let width: CGFloat = inset + ringSize + (text.length == 0 ? inset : gap + ceil(textSize.width) + (shown.isEmpty ? 0 : trail))
         let size = NSSize(width: width, height: barHeight)
         // Halkalarda iç = ilk limit (5 saat), dış = ikinci (hafta). Tek limit varsa dış halkada gösterilir.
         let ringOuter = single ? outer : inner, ringInner = single ? nil : outer
@@ -190,7 +207,19 @@ enum RingImage {
             let home = NSPoint(x: box.x + ringSize / 2, y: box.y + ringSize / 2)
             let center = NSPoint(x: home.x + CGFloat(look.shift), y: home.y)
             let outerRadius = (ringSize - lineWidth) / 2
+            if case .color = style, let halo = look.halo, look.haloAlpha > 0 {
+                // Halkaların arkasındaki renkli hale.
+                halo.color.withAlphaComponent(CGFloat(0.4 * min(1, look.haloAlpha))).setFill()
+                NSBezierPath(ovalIn: NSRect(x: center.x - 10.5, y: center.y - 10.5, width: 21, height: 21)).fill()
+            }
             ctx.saveGState()
+            if look.zoom != 1 {
+                // Zıplama: halkalar merkezinden büyür.
+                let k = CGFloat(look.zoom)
+                ctx.translateBy(x: center.x, y: center.y)
+                ctx.scaleBy(x: k, y: k)
+                ctx.translateBy(x: -center.x, y: -center.y)
+            }
             if look.flip != 1 {
                 // Kendi ekseninde dönüş: yatay ölçek 1 → -1 → 1 (tam sıfırda çizgi kaybolmasın).
                 let scale = CGFloat(abs(look.flip) < 0.06 ? 0.06 : look.flip)
@@ -200,9 +229,11 @@ enum RingImage {
             }
             if case .color(let rawPhase, _) = style {
                 let phase = rawPhase - floor(rawPhase)
-                colorRing(ctx, center: center, radius: outerRadius, lineWidth: lineWidth, fraction: ringOuter ?? 0, phase: phase, ink: ink, look: lookOuter, fade: look.fade)
-                colorRing(ctx, center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: ringInner ?? 0, phase: 1 - phase, ink: ink, look: lookInner, fade: look.fade)
+                colorRing(ctx, center: center, radius: outerRadius, lineWidth: lineWidth, fraction: lookOuter.arc ?? ringOuter ?? 0, phase: phase, ink: ink, look: lookOuter, fade: look.fade)
+                colorRing(ctx, center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: lookInner.arc ?? ringInner ?? 0, phase: 1 - phase, ink: ink, look: lookInner, fade: look.fade)
                 if let angle = look.comet { comet(center: center, radius: outerRadius, lineWidth: lineWidth, angle: angle) }
+                if let angle = lookOuter.orbit { comet(center: center, radius: outerRadius, lineWidth: lineWidth, angle: angle) }
+                if let angle = lookInner.orbit { comet(center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, angle: angle) }
             } else {
                 ring(center: center, radius: outerRadius, lineWidth: lineWidth, fraction: ringOuter ?? 0)
                 ring(center: center, radius: outerRadius - lineWidth - ringGap, lineWidth: lineWidth, fraction: ringInner ?? 0)
@@ -210,23 +241,165 @@ enum RingImage {
             ctx.restoreGState()
             if case .color = style {
                 if let k = look.sparkle { sparkle(center: home, progress: k) }
-                if look.check > 0 { check(box: box, progress: look.check) }
+                if look.disc > 0 {
+                    // Dolu yeşil daire: onay işareti onun üstüne beyaz çizilir.
+                    let r = 9 * CGFloat(min(look.disc, 1.2))
+                    IconTint.green.color.setFill()
+                    NSBezierPath(ovalIn: NSRect(x: home.x - r, y: home.y - r, width: r * 2, height: r * 2)).fill()
+                }
+                if look.check > 0 { check(box: box, progress: look.check, color: look.disc > 0 ? white : IconTint.green.color) }
             }
             if let tint = look.badge, look.badgeScale > 0 {
                 let template: Bool
                 if case .template = style { template = true } else { template = false }
                 badge(ctx, box: box, color: template ? .black : tint.color, scale: CGFloat(look.badgeScale))
             }
-            text.draw(at: NSPoint(x: inset + ringSize + gap, y: (barHeight - textSize.height) / 2))
+            let origin = NSPoint(x: inset + ringSize + gap, y: (barHeight - textSize.height) / 2)
+            if layers.allSatisfy({ $0 == IconLook.Number() }) {
+                text.draw(at: origin)
+            } else {
+                drawNumbers(ctx, plain: plain, strings: strings, layers: layers, ink: textInk, note: note, noteInk: noteInk,
+                            origin: origin, canvas: CGRect(origin: .zero, size: size))
+            }
             return true
         }
         if case .template = style { image.isTemplate = true }
         return image
     }
 
+    /// Etiketin yazısı ve her sayının yazı içindeki yeri.
+    private struct Caption {
+        let text: NSAttributedString
+        /// Her sayının tamamı (rakamlar ve "%") ve yalnızca rakamları.
+        let spans: [NSRange]
+        let digits: [NSRange]
+
+        /// Yazının başından `index`inci karaktere kadarki genişlik.
+        func x(_ index: Int) -> CGFloat {
+            index <= 0 ? 0 : text.attributedSubstring(from: NSRange(location: 0, length: index)).size().width
+        }
+    }
+
+    /// Sayılar, aralarındaki boşluk ve sondaki not. `strings[i]` nil ise "—" yazılır.
+    private static func caption(_ strings: [String?], inks: [NSColor], note: String?, noteInk: NSColor) -> Caption {
+        let text = NSMutableAttributedString()
+        var spans: [NSRange] = [], digits: [NSRange] = []
+        for (i, string) in strings.enumerated() {
+            if i > 0 { text.append(NSAttributedString(string: "  ", attributes: [.font: NSFont.systemFont(ofSize: 13)])) }
+            let piece = value(string, ink: inks[i])
+            spans.append(NSRange(location: text.length, length: piece.text.length))
+            digits.append(NSRange(location: text.length + piece.digits.location, length: piece.digits.length))
+            text.append(piece.text)
+        }
+        if let note {
+            text.append(NSAttributedString(string: (strings.isEmpty ? "" : "  ") + note, attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular),
+                .foregroundColor: noteInk,
+                .baselineOffset: 1,
+            ]))
+        }
+        return Caption(text: text, spans: spans, digits: digits)
+    }
+
+    /// Animasyonlu sayılar (belirgin görünüm): arkada renkli şerit, sayaç gibi dönen rakamlar ve zıplama.
+    /// Hareket etmeyen her şey (öbür sayı, not) duran haldeki gibi tek seferde çizilir; animasyonlu sayının sütunu
+    /// ayrı çizilir. Dönen rakamlar için aynı yazının iki hali (alt ve üst değer) sütuna kırpılıp kaydırılır;
+    /// böylece yerleşim duran halle birebir aynı kalır.
+    private static func drawNumbers(_ ctx: CGContext, plain: Caption, strings: [String?], layers: [IconLook.Number], ink: NSColor,
+                                    note: String?, noteInk: NSColor, origin: NSPoint, canvas: CGRect) {
+        func band(_ range: NSRange, in c: Caption) -> CGRect {
+            let x0 = c.x(range.location), x1 = c.x(range.location + range.length)
+            return CGRect(x: origin.x + x0, y: 0, width: x1 - x0, height: canvas.height)
+        }
+        let active = layers.indices.filter { layers[$0] != IconLook.Number() }
+        ctx.saveGState()
+        ctx.addRect(canvas)
+        for i in active { ctx.addRect(band(plain.spans[i], in: plain)) }
+        ctx.clip(using: .evenOdd)
+        plain.text.draw(at: origin)
+        ctx.restoreGState()
+
+        // Dönen rakamların göründüğü yatay bant: şeridin yüksekliği.
+        let window = CGRect(x: 0, y: (canvas.height - pillHeight) / 2, width: canvas.width, height: pillHeight)
+        for i in active {
+            let layer = layers[i]
+            let box = band(plain.spans[i], in: plain)
+            let alpha = CGFloat(min(max(layer.glowAlpha, 0), 1))
+            var own = ink
+            if let tint = layer.glow, alpha > 0 {
+                let pill = CGRect(x: box.minX - pillPad, y: window.minY, width: box.width + 2 * pillPad, height: pillHeight)
+                tint.color.withAlphaComponent(0.92 * alpha).setFill()
+                NSBezierPath(roundedRect: pill, xRadius: 5.5, yRadius: 5.5).fill()
+                // Renkli zeminde yazı beyaza döner.
+                own = (ink.usingColorSpace(.sRGB) ?? ink).blended(withFraction: alpha, of: white) ?? ink
+            }
+            var inks = Array(repeating: ink, count: strings.count)
+            inks[i] = own
+            func variant(_ digits: String?) -> Caption {
+                var s = strings
+                s[i] = digits
+                return caption(s, inks: inks, note: note, noteInk: noteInk)
+            }
+            ctx.saveGState()
+            if layer.scale != 1 {
+                let k = CGFloat(layer.scale)
+                ctx.translateBy(x: box.midX, y: box.midY)
+                ctx.scaleBy(x: k, y: k)
+                ctx.translateBy(x: -box.midX, y: -box.midY)
+            }
+            let roll = layer.roll ?? 0
+            let low = roll.rounded(.down), part = roll - low
+            if layer.roll == nil || part < 0.002 || part > 0.998 {
+                // Tam sayının üstünde: düz yazı (yalnızca rengi ya da ölçeği farklı).
+                ctx.clip(to: box)
+                variant(strings[i]).text.draw(at: origin)
+            } else {
+                // `low` yukarı çıkarken `low + 1` alttan girer (değer azalırken tersine akar).
+                let a = variant("\(Int(low))"), b = variant("\(Int(low) + 1)")
+                let up = CGFloat(part) * rollHeight, down = CGFloat(1 - part) * rollHeight
+                let da = a.digits[i], db = b.digits[i]
+                if da.length == db.length, da.length == plain.digits[i].length {
+                    // "%" işareti yerinde durur.
+                    ctx.saveGState()
+                    ctx.addRect(box)
+                    ctx.addRect(band(da, in: a))
+                    ctx.clip(using: .evenOdd)
+                    a.text.draw(at: origin)
+                    ctx.restoreGState()
+                    // Yalnızca değişen basamaklar döner.
+                    let sa = a.text.string as NSString, sb = b.text.string as NSString
+                    for j in 0..<da.length {
+                        let column = band(NSRange(location: da.location + j, length: 1), in: a)
+                        ctx.saveGState()
+                        if sa.character(at: da.location + j) == sb.character(at: db.location + j) {
+                            ctx.clip(to: column)
+                            a.text.draw(at: origin)
+                        } else {
+                            ctx.clip(to: column.intersection(window))
+                            a.text.draw(at: NSPoint(x: origin.x, y: origin.y + up))
+                            b.text.draw(at: NSPoint(x: origin.x, y: origin.y - down))
+                        }
+                        ctx.restoreGState()
+                    }
+                } else {
+                    // Basamak sayısı değişiyor (9 → 10, 99 → 100): sayının tamamı döner.
+                    ctx.clip(to: box.intersection(window))
+                    a.text.draw(at: NSPoint(x: origin.x, y: origin.y + up))
+                    b.text.draw(at: NSPoint(x: origin.x, y: origin.y - down))
+                }
+            }
+            ctx.restoreGState()
+        }
+    }
+
     /// Menü çubuğunun yüksekliği ve halkanın solundaki pay (punto).
     static let barHeight: CGFloat = 22
     static let inset: CGFloat = 2
+    /// Sayıların sağındaki pay, sayının arkasındaki şeridin yan payı ve yüksekliği, dönen rakamın kat ettiği yol.
+    static let trail: CGFloat = 3
+    private static let pillPad: CGFloat = 3
+    private static let pillHeight: CGFloat = 17
+    private static let rollHeight: CGFloat = 15
 
     private static let white = NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
 
@@ -274,6 +447,17 @@ enum RingImage {
             color(at: t).setFill()
             NSBezierPath(ovalIn: dot).fill()
         }
+        if look.tip > 0 {
+            // Dolarken yayın ucunda parlayan nokta.
+            let a = (90 - 360 * p) * .pi / 180
+            let k = CGFloat(min(1, look.tip))
+            let at = NSPoint(x: center.x + cos(a) * radius, y: center.y + sin(a) * radius)
+            let bright = color(at: 1).blended(withFraction: 0.75, of: white) ?? white
+            for (r, strength) in [(lineWidth / 2 + 1.7, CGFloat(0.35)), (lineWidth / 2 + 0.6, CGFloat(1))] {
+                bright.withAlphaComponent(strength * k).setFill()
+                NSBezierPath(ovalIn: NSRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2)).fill()
+            }
+        }
         if alpha < 0.999 { ctx.endTransparencyLayer() }
         ctx.restoreGState()
     }
@@ -310,7 +494,7 @@ enum RingImage {
     }
 
     /// Onay işareti, `progress` oranında çizilmiş.
-    private static func check(box: NSPoint, progress k: Double) {
+    private static func check(box: NSPoint, progress k: Double, color: NSColor) {
         let points = [NSPoint(x: 5.0, y: 8.6), NSPoint(x: 7.9, y: 5.8), NSPoint(x: 13.1, y: 11.7)].map { NSPoint(x: box.x + $0.x, y: box.y + $0.y) }
         let first = hypot(points[1].x - points[0].x, points[1].y - points[0].y), second = hypot(points[2].x - points[1].x, points[2].y - points[1].y)
         var left = CGFloat(min(max(k, 0), 1)) * (first + second)
@@ -326,7 +510,7 @@ enum RingImage {
             let f2 = min(1, left / second)
             path.line(to: NSPoint(x: points[1].x + (points[2].x - points[1].x) * f2, y: points[1].y + (points[2].y - points[1].y) * f2))
         }
-        IconTint.green.color.setStroke()
+        color.setStroke()
         path.stroke()
     }
 
@@ -343,10 +527,11 @@ enum RingImage {
         NSBezierPath(ovalIn: NSRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)).fill()
     }
 
-    private static func value(_ fraction: Double?, ink: NSColor = .black) -> NSAttributedString {
+    /// Bir sayının yazısı ve rakamlarının o yazı içindeki yeri. `digits` nil ise "—" yazılır.
+    private static func value(_ digits: String?, ink: NSColor = .black) -> (text: NSAttributedString, digits: NSRange) {
         let big = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
-        guard let n = Pct.number(fraction) else {
-            return NSAttributedString(string: "—", attributes: [.font: big, .foregroundColor: ink])
+        guard let n = digits else {
+            return (NSAttributedString(string: "—", attributes: [.font: big, .foregroundColor: ink]), NSRange(location: 0, length: 0))
         }
         let sign = NSAttributedString(string: "%", attributes: [
             .font: NSFont.systemFont(ofSize: 7, weight: .medium),
@@ -356,8 +541,9 @@ enum RingImage {
         let number = NSAttributedString(string: n, attributes: [.font: big, .foregroundColor: ink, .kern: 0.2])
         // Türkçede "%12", İngilizcede "12%".
         let s = NSMutableAttributedString()
-        for part in AppLanguage.current == .tr ? [sign, number] : [number, sign] { s.append(part) }
-        return s
+        let signFirst = AppLanguage.current == .tr
+        for part in signFirst ? [sign, number] : [number, sign] { s.append(part) }
+        return (s, NSRange(location: signFirst ? sign.length : 0, length: number.length))
     }
 
     private static func ring(center: NSPoint, radius: CGFloat, lineWidth: CGFloat, fraction: Double) {
