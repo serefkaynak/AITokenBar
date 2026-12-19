@@ -414,3 +414,176 @@ private func usageLine(id: String, input: Int, at date: Date, cwd: String? = nil
         await #expect(throws: (any Error).self) { try await OpenCodeProvider(url: other).fetch(since: .distantPast, secret: nil) }
     }
 }
+
+/// Oturumun ne zaman okunduğu: macOS izin penceresi gereğinden sık çıkmasın.
+/// Gerçek Keychain'e dokunulmaz; kayıt, dosya ve sorgu sahte kapanışlarla verilir.
+@Suite struct PlanSessionTests {
+    private final class World: @unchecked Sendable {
+        var record: PlanSession.Record = (Data(#"{"claudeAiOauth":{"accessToken":"t1"}}"#.utf8), errSecSuccess)
+        var file: Data?
+        var stamp: Date? = Date(timeIntervalSince1970: 1_000)
+        /// Uç noktanın kabul ettiği belirteçler.
+        var valid: Set<String> = ["t1"]
+        var asked: [String] = []
+
+        func set(token: String) {
+            record = (Data("{\"claudeAiOauth\":{\"accessToken\":\"\(token)\"}}".utf8), errSecSuccess)
+            stamp = stamp.map { $0.addingTimeInterval(60) }
+        }
+    }
+
+    private func fetch(_ s: PlanSession, _ w: World, userInitiated: Bool = false) async throws -> String {
+        try await s.fetch(userInitiated: userInitiated, record: { w.record }, file: { w.file }, stamp: { w.stamp }) { token in
+            w.asked.append(token)
+            guard w.valid.contains(token) else { throw ProviderError.http(401, "") }
+            return "ok:\(token)"
+        }
+    }
+
+    /// Hiç dokunulmamış bir kurulumda kayıt Claude Code'un aracıyla okunur: macOS parola penceresi çıkmaz.
+    @MainActor @Test func claudeCodeToolIsTheDefaultReadPath() {
+        UsageStore.registerDefaults()
+        #expect(UserDefaults.standard.object(forKey: PlanLimits.securityToolKey) as? Bool == true)
+    }
+
+    @Test func tokenIsReadOnceAndReused() async throws {
+        let s = PlanSession(), w = World()
+        for _ in 0..<5 { #expect(try await fetch(s, w) == "ok:t1") }
+        #expect(s.reads == 1)                       // eskiden her sorguda okunuyordu
+        #expect(w.asked == ["t1", "t1", "t1", "t1", "t1"])
+    }
+
+    @Test func renewedSessionIsPickedUpWithOneMoreRead() async throws {
+        let s = PlanSession(), w = World()
+        _ = try await fetch(s, w)
+        // Claude Code oturumu yeniledi: kayıt değişti, eski belirteç artık geçmiyor.
+        w.set(token: "t2")
+        w.valid = ["t2"]
+        #expect(try await fetch(s, w) == "ok:t2")
+        #expect(s.reads == 2)
+        #expect(try await fetch(s, w) == "ok:t2")
+        #expect(s.reads == 2)
+    }
+
+    @Test func expiredSessionIsNotReadAgainUntilTheRecordChanges() async throws {
+        let s = PlanSession(), w = World()
+        _ = try await fetch(s, w)
+        w.valid = []                                // süresi doldu, Claude Code çalışmıyor: kayıt aynı
+        for _ in 0..<4 { await #expect(throws: (any Error).self) { try await self.fetch(s, w) } }
+        #expect(s.reads == 1)                       // aynı belirteci verecek kaydı yeniden okumak boşuna pencere çıkarırdı
+        #expect(w.asked.count == 2)                 // reddedilen belirteçle yeniden de sorulmaz
+        w.set(token: "t2")
+        w.valid = ["t2"]
+        #expect(try await fetch(s, w) == "ok:t2")   // Claude Code çalışınca kendiliğinden düzelir
+        #expect(s.reads == 2)
+    }
+
+    @Test func freshlyReadTokenThatIsRejectedIsNotReadTwice() async throws {
+        let s = PlanSession(), w = World()
+        w.valid = []
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        #expect(s.reads == 1)
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        #expect(s.reads == 1)
+        // Kullanıcı Yenile'ye basarsa bir kez daha denenir.
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w, userInitiated: true) }
+        #expect(s.reads == 2)
+    }
+
+    @Test func refusalIsNotAskedAgainUntilTheUserRefreshes() async throws {
+        let s = PlanSession(), w = World()
+        w.record = (nil, errSecAuthFailed)          // pencere reddedildi
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        #expect(s.isRefused)
+        for _ in 0..<10 { await #expect(throws: (any Error).self) { try await self.fetch(s, w) } }
+        #expect(s.reads == 1)                       // eskiden dakikada bir yeniden soruluyordu
+        #expect(w.asked.isEmpty)
+        // Kullanıcı Yenile'ye bastı ve bu kez izin verdi.
+        w.record = (Data(#"{"claudeAiOauth":{"accessToken":"t1"}}"#.utf8), errSecSuccess)
+        #expect(try await fetch(s, w, userInitiated: true) == "ok:t1")
+        #expect(s.reads == 2)
+        #expect(!s.isRefused)
+    }
+
+    @Test func refusalAfterRenewalAlsoStopsAsking() async throws {
+        let s = PlanSession(), w = World()
+        _ = try await fetch(s, w)
+        // Oturum yenilendi, macOS izni sıfırladı ve kullanıcı bu kez pencereyi reddetti.
+        w.valid = ["t2"]
+        w.stamp = w.stamp.map { $0.addingTimeInterval(60) }
+        w.record = (nil, errSecUserCanceled)
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        #expect(s.reads == 2)
+        for _ in 0..<5 { await #expect(throws: (any Error).self) { try await self.fetch(s, w) } }
+        #expect(s.reads == 2)
+    }
+
+    @Test func dialogThatCouldNotBeShownIsRetried() async throws {
+        let s = PlanSession(), w = World()
+        w.record = (nil, errSecInteractionNotAllowed)   // ekran kilitliyken: kullanıcı reddetmedi
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        #expect(!s.isRefused)
+        #expect(PlanLimits.problem(keychainStatus: errSecInteractionNotAllowed, foundRecord: false) == .blocked)
+        w.record = (Data(#"{"claudeAiOauth":{"accessToken":"t1"}}"#.utf8), errSecSuccess)
+        #expect(try await fetch(s, w) == "ok:t1")       // sonraki yenilemede kendiliğinden düzelir
+        #expect(s.reads == 2)
+    }
+
+    @Test func unknownRecordDateDoesNotBlockRecovery() async throws {
+        let s = PlanSession(), w = World()
+        w.stamp = nil                               // kaydın tarihi okunamıyor
+        w.valid = []
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        w.record = (Data(#"{"claudeAiOauth":{"accessToken":"t2"}}"#.utf8), errSecSuccess)
+        w.valid = ["t2"]
+        #expect(try await fetch(s, w) == "ok:t2")   // "değişmedi" sayılıp sonsuza dek beklenmez
+    }
+
+    @Test func toolReportsADialogThatCouldNotBeShownAsBlocked() {
+        let blocked = PlanLimits.toolBlob(run: { _ in (36, Data()) }, listed: { [] })
+        #expect(blocked.1 == errSecInteractionNotAllowed)
+        let refused = PlanLimits.toolBlob(run: { _ in (128, Data()) }, listed: { [] })
+        #expect(PlanLimits.problem(keychainStatus: refused.1, foundRecord: false) == .denied)
+    }
+
+    @Test func missingRecordIsNotARefusal() async throws {
+        let s = PlanSession(), w = World()
+        w.record = (nil, errSecItemNotFound)        // Claude Code'da hiç giriş yapılmamış: pencere çıkmaz, denemek serbest
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        #expect(!s.isRefused)
+        w.record = (Data(#"{"claudeAiOauth":{"accessToken":"t1"}}"#.utf8), errSecSuccess)
+        #expect(try await fetch(s, w) == "ok:t1")   // giriş yapılınca kendiliğinden bulunur
+    }
+
+    @Test func credentialsFileIsUsedWithoutTouchingARefusedKeychain() async throws {
+        let s = PlanSession(), w = World()
+        w.record = (nil, errSecAuthFailed)
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        w.file = Data(#"{"claudeAiOauth":{"accessToken":"t1"}}"#.utf8)
+        #expect(try await fetch(s, w) == "ok:t1")
+        #expect(s.reads == 1)
+    }
+
+    @Test func changingTheSettingForgetsEverything() async throws {
+        let s = PlanSession(), w = World()
+        w.record = (nil, errSecAuthFailed)
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        s.reset()
+        #expect(!s.isRefused)
+        w.record = (Data(#"{"claudeAiOauth":{"accessToken":"t1"}}"#.utf8), errSecSuccess)
+        #expect(try await fetch(s, w) == "ok:t1")   // yeni okuma yolu hemen denenir
+    }
+
+    @Test func otherErrorsKeepTheToken() async throws {
+        let s = PlanSession(), w = World()
+        _ = try await fetch(s, w)
+        // Ağ hatası ya da 429: belirteç hâlâ geçerli, kayıt yeniden okunmaz.
+        await #expect(throws: (any Error).self) {
+            try await s.fetch(userInitiated: false, record: { w.record }, file: { w.file }, stamp: { w.stamp }) { _ -> String in
+                throw ProviderError.http(429, "")
+            }
+        }
+        #expect(try await fetch(s, w) == "ok:t1")
+        #expect(s.reads == 1)
+    }
+}
