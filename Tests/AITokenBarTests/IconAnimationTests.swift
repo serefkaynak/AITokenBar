@@ -328,7 +328,7 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         let a = MenuBarAnimator(observing: false)
         a.allowed = { true }
         a.clock = { clock.t }
-        a.attach(rest: rest) { _ in NSImage(size: NSSize(width: 1, height: 1)) }
+        a.attach(rest: rest)
         return a
     }
 
@@ -438,7 +438,7 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         a.play(warn)
         a.preview(.reset)
         #expect(a.playing == .reset)
-        clock.t += IconClip.reset(.init(slot: 0, from: 0.86, to: 0.47), colors: true).duration + 0.1
+        clock.t += IconClip.reset(.init(slot: 0, from: 0.86, to: 0.47), colors: true, bold: MenuBarAnimator.bold).duration + 0.1
         a.step()
         #expect(a.playing == .reset)           // son kare kısa bir süre tutulur
         clock.t += 1.0
@@ -504,5 +504,251 @@ private func input(_ first: Double, _ second: Double, usage: Int = 100, group: S
         // Rozetin çevresindeki boşluk: noktanın 3,2 punto solunda saydam.
         let gap = try #require(color(rep, x: ringLeft + 15.3 - 3.2, y: ringBottom + 15.1))
         #expect(gap.alphaComponent < 0.2)
+    }
+}
+
+/// Belirgin görünüm: sayılar da canlanır. Kullanıcı ince vurguları fark etmediği için eklendi.
+@Suite struct BoldAnimationTests {
+    private let up = IconClip.Move(slot: 0, from: 0.13, to: 0.14)
+    private let week = IconClip.Move(slot: 1, from: 0.70, to: 0.71)
+
+    private func rest(_ first: Double, _ second: Double, colors: Bool = true) -> IconFrame {
+        IconFrame(first: first, second: second, look: IconLook.rest(first: first, second: second, colors: colors, badge: nil))
+    }
+
+    private func frame(_ clip: IconClip, at t: Double, from rest: IconFrame) -> IconFrame {
+        var f = rest
+        clip.apply(t, &f)
+        return f
+    }
+
+    /// Her klibin (ad, duran hal, klip) üçlüsü; her tekrar sayısı için.
+    private func clips(_ n: Int) -> [(String, IconFrame, IconClip)] {
+        [
+            ("sweep", rest(0.14, 0.70), .sweep([up], colors: true, repeats: n, bold: true)),
+            ("sweep-both", rest(0.14, 0.71), .sweep([up, week], colors: true, repeats: n, bold: true)),
+            ("warn", rest(0.82, 0.70), .threshold(.init(slot: 0, from: 0.78, to: 0.82), level: 80, colors: true, repeats: n, bold: true)),
+            ("critical", rest(0.96, 0.70), .threshold(.init(slot: 0, from: 0.93, to: 0.96), level: 95, colors: true, repeats: n, bold: true)),
+            ("full", rest(1.0, 0.70), .threshold(.init(slot: 0, from: 0.97, to: 1.0), level: 100, colors: true, repeats: n, bold: true)),
+            ("warn-plain", rest(0.82, 0.70, colors: false), .threshold(.init(slot: 0, from: 0.78, to: 0.82), level: 80, colors: false, repeats: n, bold: true)),
+            ("reset", rest(0.02, 0.70), .reset(.init(slot: 0, from: 0.86, to: 0.02), colors: true, repeats: n, bold: true)),
+            ("shake", rest(0.42, 0.70), .shake(repeats: n, bold: true)),
+            ("done", rest(0.42, 0.70), .done(repeats: n, bold: true)),
+            ("flip", rest(0.42, 0.70), .flip(repeats: n, bold: true)),
+            ("orbit", rest(0.42, 0.70), .orbit(laps: n)),
+        ]
+    }
+
+    @Test func everyClipEndsExactlyAtRest() {
+        for n in IconClip.repeatRange {
+            for (name, rest, clip) in clips(n) {
+                var end = frame(clip, at: clip.duration, from: rest)
+                // Renk geçişinin kalıcı ilerlemesi ayrıca tutulur; görsel katman duran halle birebir aynı olmalı.
+                end.phase = rest.phase
+                #expect(end == rest, "\(name) \(n)×")
+                var late = frame(clip, at: clip.duration + 3, from: rest)
+                late.phase = rest.phase
+                #expect(late == rest, "\(name) \(n)×")
+            }
+        }
+    }
+
+    @Test func valueClipsStartFromTheOldValueWithNothingAdded() {
+        for (name, rest, clip) in clips(2) where ["sweep", "warn", "critical", "full", "reset"].contains(name) {
+            let start = frame(clip, at: 0, from: rest)
+            #expect(start.look.firstNumber == IconLook.Number(), "\(name)")
+            #expect(start.look.zoom == 1 && start.look.halo == nil, "\(name)")
+            #expect(start.first != rest.first, "\(name): eski değerden başlamalı")
+        }
+    }
+
+    @Test func theNumberGetsAStripRollsAndBounces() {
+        let clip = IconClip.sweep([up], colors: true, repeats: 2, bold: true)
+        let rest = rest(0.14, 0.70)
+        // Şerit hareketin neredeyse tamamında görünür.
+        let mid = frame(clip, at: 1.0, from: rest)
+        #expect(mid.look.firstNumber.glow == .blue)
+        #expect(mid.look.firstNumber.glowAlpha == 1)
+        // Rakamlar eski tam sayıdan yenisine döner: 13 → 14, hiç geri gitmeden.
+        var last = 13.0, rolling = 0
+        for i in 0...Int(clip.duration * 30) {
+            guard let roll = frame(clip, at: Double(i) / 30, from: rest).look.firstNumber.roll else { continue }
+            #expect(roll >= last - 1e-9 && roll > 13 && roll < 14)
+            last = roll
+            rolling += 1
+        }
+        #expect(rolling >= 40)                      // en az 1,3 saniye döner: göz yakalayabilsin
+        // Değişmeyen sayıya dokunulmaz.
+        #expect(mid.look.secondNumber == IconLook.Number())
+        // Yerine oturduktan sonra sayı ve halkalar zıplar.
+        let scales = (0...Int(clip.duration * 30)).map { frame(clip, at: Double($0) / 30, from: rest).look }
+        #expect((scales.map(\.firstNumber.scale).max() ?? 1) > 1.2)
+        #expect((scales.map(\.zoom).max() ?? 1) > 1.1)
+    }
+
+    @Test func bouncesRepeatAsManyTimesAsAsked() {
+        for n in IconClip.repeatRange {
+            let clip = IconClip.sweep([up], colors: true, repeats: n, bold: true)
+            let rest = rest(0.14, 0.70)
+            var peaks = 0, rising = false, previous = 1.0
+            for i in 0...Int(clip.duration * 60) {
+                let s = frame(clip, at: Double(i) / 60, from: rest).look.firstNumber.scale
+                if s > previous + 1e-9 { rising = true } else if s < previous - 1e-9, rising { peaks += 1; rising = false }
+                previous = s
+            }
+            #expect(peaks == n)
+        }
+    }
+
+    @Test func aOnePointChangeGetsTheSameShowAsABigOne() {
+        // İnce vurgunun sorunu buydu: küçük değişimde hareket de küçüktü.
+        let small = IconClip.sweep([up], colors: true, repeats: 2, bold: true)
+        let big = IconClip.sweep([.init(slot: 0, from: 0.08, to: 0.47)], colors: true, repeats: 2, bold: true)
+        #expect(small.duration == big.duration)
+        #expect(small.frameCount(from: rest(0.14, 0.70)) >= 50)
+        // Halka tam bir tur atan ışıkla baştan dolar: değer %14 olsa da ışık halkanın tamamını dolaşır.
+        let angles = (0...Int(small.duration * 30)).compactMap { frame(small, at: Double($0) / 30, from: rest(0.14, 0.70)).look.first.orbit }
+        #expect((angles.max() ?? 0) > 2 * Double.pi)
+        let arcs = (0...Int(small.duration * 30)).compactMap { frame(small, at: Double($0) / 30, from: rest(0.14, 0.70)).look.first.arc }
+        #expect((arcs.min() ?? 1) < 0.01 && (arcs.max() ?? 0) <= 0.14 + 1e-9)
+    }
+
+    @Test func stripColorFollowsTheMeaning() {
+        func tint(_ clip: IconClip, _ rest: IconFrame) -> IconTint? { frame(clip, at: 1.0, from: rest).look.firstNumber.glow }
+        #expect(tint(.sweep([up], colors: true, bold: true), rest(0.14, 0.70)) == .blue)
+        #expect(tint(.sweep([.init(slot: 0, from: 0.30, to: 0.28)], colors: true, bold: true), rest(0.28, 0.70)) == .green)
+        #expect(tint(.sweep([.init(slot: 0, from: 0.83, to: 0.85)], colors: true, bold: true), rest(0.85, 0.70)) == .amber)
+        #expect(tint(.sweep([.init(slot: 0, from: 0.83, to: 0.85)], colors: false, bold: true), rest(0.85, 0.70, colors: false)) == .blue)
+        #expect(tint(.threshold(.init(slot: 0, from: 0.93, to: 0.96), level: 95, colors: true, bold: true), rest(0.96, 0.70)) == .red)
+        #expect(tint(.reset(.init(slot: 0, from: 0.86, to: 0.02), colors: true, bold: true), rest(0.02, 0.70)) == .green)
+    }
+
+    @Test func resetRollsTheDigitsDown() {
+        let clip = IconClip.reset(.init(slot: 0, from: 0.86, to: 0.02), colors: true, bold: true)
+        let rolls = (0...Int(clip.duration * 30)).compactMap { frame(clip, at: Double($0) / 30, from: rest(0.02, 0.70)).look.firstNumber.roll }
+        #expect(rolls.first! > 80 && rolls.last! < 3)
+        #expect(zip(rolls, rolls.dropFirst()).allSatisfy { $0 >= $1 })
+    }
+
+    @Test func doneShowsASolidDiscWithACheck() {
+        for n in IconClip.repeatRange {
+            let clip = IconClip.done(repeats: n, bold: true)
+            let looks = (0...Int(clip.duration * 60)).map { frame(clip, at: Double($0) / 60, from: rest(0.42, 0.70)).look }
+            #expect((looks.map(\.disc).max() ?? 0) > 1 && (looks.map(\.disc).max() ?? 9) <= 1.2)   // menü çubuğuna sığar
+            // İşaret her gösterimde baştan çizilir.
+            var draws = 0, previous = 0.0
+            for look in looks {
+                if look.check >= 0.999, previous < 0.999 { draws += 1 }
+                previous = look.check
+            }
+            #expect(draws == n)
+        }
+    }
+
+    @Test func durationsAreLongEnoughToSeeAndBounded() {
+        for (name, _, clip) in clips(2) where name != "orbit" {
+            #expect(clip.duration >= 2 && clip.duration <= 5.6, "\(name): \(clip.duration)")
+        }
+        for (name, rest, clip) in clips(3) {
+            #expect(clip.frameCount(from: rest) <= 110, "\(name)")
+        }
+    }
+
+    @Test func nothingIsDrawnOutsideTheMenuBar() {
+        // Büyüyen halka (zıplama × kalınlaşma) 22 puntoluk çubuğa sığmalı: yarıçap 9, çubuğun yarısı 11.
+        for n in IconClip.repeatRange {
+            for (name, rest, clip) in clips(n) {
+                for i in 0...Int(clip.duration * 30) {
+                    let look = frame(clip, at: Double(i) / 30, from: rest).look
+                    let swell = max(look.first.swell, look.second.swell)
+                    #expect((9 + 1.2 * (swell - 1)) * look.zoom <= 11, "\(name)")
+                    #expect(abs(look.shift) <= 2, "\(name)")
+                }
+            }
+        }
+    }
+
+    @Test func eventsUseTheBoldClipsWhenAsked() {
+        var options = IconEvents.Options()
+        let events: [IconEvents.Event] = [.moved(up)]
+        let subtle = IconEvents.clip(for: events, options: options)
+        options.bold = true
+        let bold = IconEvents.clip(for: events, options: options)
+        #expect(subtle?.kind == .sweep && bold?.kind == .sweep)
+        #expect((bold?.duration ?? 0) > (subtle?.duration ?? 9))
+    }
+
+    @Test func labelKeepsItsWidthWhileANumberAnimates() {
+        let clip = IconClip.sweep([up, week], colors: true, repeats: 2, bold: true)
+        let rest = rest(0.14, 0.71)
+        func width(_ f: IconFrame) -> CGFloat {
+            RingImage.label(outer: f.first, inner: f.second, style: .color(phase: f.phase, dark: true), look: f.look).size.width
+        }
+        let still = width(rest)
+        for i in 0...Int(clip.duration * 15) {
+            #expect(width(frame(clip, at: Double(i) / 15, from: rest)) == still)
+        }
+        // Tek renk görünümde de aynı genişlik (animasyon katmanı yok sayılır).
+        var busy = rest
+        busy.look.firstNumber = IconLook.Number(glow: .blue, glowAlpha: 1, scale: 1.2, roll: 13.5)
+        #expect(RingImage.label(outer: busy.first, inner: busy.second, style: .template, look: busy.look).size.width == still)
+    }
+
+    @Test func numbersBelongToTheRightLimit() {
+        #expect(MenuBarLabel.Content.both.slots(single: false) == [0, 1])
+        #expect(MenuBarLabel.Content.both.slots(single: true) == [0])
+        #expect(MenuBarLabel.Content.first.slots(single: false) == [0])
+        #expect(MenuBarLabel.Content.second.slots(single: false) == [1])
+        #expect(MenuBarLabel.Content.second.slots(single: true) == [0])
+        #expect(MenuBarLabel.Content.rings.slots(single: false).isEmpty)
+        for content in MenuBarLabel.Content.allCases {
+            for single in [false, true] {
+                #expect(content.slots(single: single).count == content.numbers(first: 0.1, second: 0.2, single: single).count)
+            }
+        }
+    }
+
+    @Test func workingLightRunsOneLapThenWaits() {
+        #expect(MenuBarAnimator.workOrbit(at: 0) == 0)
+        let lap = (1..<10).map { MenuBarAnimator.workOrbit(at: Double($0) / 10 * MenuBarAnimator.workLap) ?? -1 }
+        #expect(zip(lap, lap.dropFirst()).allSatisfy { $0 < $1 } && lap.last! < 2 * Double.pi)
+        #expect(MenuBarAnimator.workOrbit(at: MenuBarAnimator.workLap + 0.01) == nil)
+        #expect(MenuBarAnimator.workOrbit(at: MenuBarAnimator.workEvery - 0.5) == nil)
+        #expect(MenuBarAnimator.workOrbit(at: MenuBarAnimator.workEvery + 0.5) != nil)
+        // Işığın açık olduğu süre toplamın küçük bir parçası: sürekli dönen ışık işlemcinin üçte birini harcardı.
+        #expect(MenuBarAnimator.workLap / MenuBarAnimator.workEvery <= 0.1)
+    }
+}
+
+/// Kareler ekrana nasıl ulaşıyor: her değişen kare SwiftUI üzerinden yayınlanır. 1.25–1.27'de kareler düğmeye
+/// doğrudan yazılıyordu ve birden çok ekranda SwiftUI bunları 20 ms içinde eski görüntüyle eziyordu.
+@MainActor @Suite struct FramePublishingTests {
+    private final class Clock { var t: TimeInterval = 1_000 }
+
+    @Test func everyChangedFrameIsPublished() {
+        let clock = Clock()
+        let a = MenuBarAnimator(observing: false)
+        a.allowed = { true }
+        a.clock = { clock.t }
+        a.attach(rest: IconFrame(first: 0.14, second: 0.70))
+        let clip = IconClip.sweep([.init(slot: 0, from: 0.13, to: 0.14)], colors: true, repeats: 2, bold: true)
+        let before = a.tick
+        a.play(clip)
+        var changed = 0, previous = a.current()
+        for _ in 0..<Int(clip.duration * 15) {
+            clock.t += 1.0 / 15
+            let ticked = a.tick
+            a.step()
+            let now = a.current()
+            if now != previous {
+                changed += 1
+                #expect(a.tick != ticked)           // değişen kare yayınlandı
+            } else {
+                #expect(a.tick == ticked)           // değişmeyen kare yayınlanmadı (bekleme anları bedava)
+            }
+            previous = now
+        }
+        #expect(changed >= 50)
+        #expect(a.tick != before)
     }
 }

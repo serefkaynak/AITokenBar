@@ -116,7 +116,7 @@ import Testing
             for (key, value) in MenuBarAnimator.defaults { d.set(value, forKey: key) }
             defer { for key in MenuBarAnimator.defaults.keys { d.removeObject(forKey: key) } }
             let section = Form { IconAnimationSection() }.formStyle(.grouped)
-                .frame(width: 480, height: 1010)
+                .frame(width: 480, height: 1220)
                 .environment(\.colorScheme, .dark)
             try snapshot(section, to: "\(extra)/anim-\(lang).png")
         }

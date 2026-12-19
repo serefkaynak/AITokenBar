@@ -15,6 +15,7 @@ struct IconAnimationSection: View {
     @AppStorage(MenuBarAnimator.doneKey) private var done = false
     @AppStorage(MenuBarAnimator.modelKey) private var model = false
     @AppStorage(MenuBarAnimator.repeatKey) private var repeats = IconClip.defaultRepeats
+    @AppStorage(MenuBarAnimator.styleKey) private var style = MenuBarAnimator.styleBold
 
     private var monochrome: Bool { motion == MenuBarAnimator.Mode.off.rawValue }
 
@@ -29,26 +30,39 @@ struct IconAnimationSection: View {
                        zh: "选择“单色”图标时不会播放动画，只显示角标。要使用动画，请在上方选择彩色图标。"))
             }
 
+            Picker(L("Görünüm", "Look", es: "Aspecto", fr: "Apparence", de: "Darstellung", zh: "外观"), selection: $style) {
+                Text(L("Belirgin", "Bold", es: "Llamativo", fr: "Marqué", de: "Auffällig", zh: "醒目")).tag(MenuBarAnimator.styleBold)
+                Text(L("Sade", "Subtle", es: "Discreto", fr: "Discret", de: "Dezent", zh: "低调")).tag(MenuBarAnimator.styleSubtle)
+            }
+            .pickerStyle(.segmented)
+            .disabled(monochrome)
+            note(L("Belirgin: sayılar da canlanır. Değişen sayının arkasında renkli bir şerit belirir, rakamlar sayaç gibi döner, halka boşalıp bir ışıkla baştan dolar, sonra sayı ve ikon zıplar; AI durduğunda ikonun yerini yeşil bir onay dairesi alır. Sade: yalnızca halkalar hareket eder (yay kayar, halka nabız atar).",
+                   "Bold: the numbers animate too. A colored strip appears behind the number that changed, the digits roll like a counter, the ring empties and a light fills it up again, then the number and the icon bounce; when the AI tool stops, a green check disc takes the icon's place. Subtle: only the rings move (the arc glides, the ring pulses).",
+                   es: "Llamativo: los números también se animan. Aparece una franja de color detrás del número que cambió, las cifras giran como un contador, el anillo se vacía y una luz lo vuelve a llenar, y después el número y el icono rebotan; cuando la herramienta de IA se detiene, un disco verde con una marca ocupa el lugar del icono. Discreto: solo se mueven los anillos (el arco se desliza, el anillo late).",
+                   fr: "Marqué : les nombres s'animent aussi. Une bande colorée apparaît derrière le nombre qui a changé, les chiffres défilent comme un compteur, l'anneau se vide puis une lumière le remplit à nouveau, ensuite le nombre et l'icône rebondissent ; quand l'outil d'IA s'arrête, un disque vert avec une coche remplace l'icône. Discret : seuls les anneaux bougent (l'arc glisse, l'anneau pulse).",
+                   de: "Auffällig: Auch die Zahlen bewegen sich. Hinter der geänderten Zahl erscheint ein farbiger Streifen, die Ziffern rollen wie bei einem Zählwerk, der Ring leert sich und ein Licht füllt ihn neu, danach hüpfen Zahl und Symbol; stoppt das KI-Werkzeug, tritt eine grüne Scheibe mit Häkchen an die Stelle des Symbols. Dezent: Nur die Ringe bewegen sich (der Bogen gleitet, der Ring pulsiert).",
+                   zh: "醒目：数字也会动。发生变化的数字后面会出现彩色底条，数字像计数器一样滚动，圆环先清空再由一道光重新填满，随后数字和图标弹跳；AI 工具停止时，图标位置会出现带对勾的绿色圆盘。低调：只有圆环在动（圆弧滑动、圆环跳动）。"))
+
             Picker(L("Tekrar sayısı", "Repeats", es: "Repeticiones", fr: "Répétitions", de: "Wiederholungen", zh: "重复次数"), selection: $repeats) {
                 ForEach(Array(IconClip.repeatRange), id: \.self) { n in Text("\(n)×").tag(n) }
             }
             .pickerStyle(.segmented)
             .disabled(monochrome)
-            note(L("Her animasyonun vurgusu (nabız, parıltı, sarsıntı, onay işareti) art arda kaç kez oynar. Çok tekrar daha kolay fark edilir ama daha uzun sürer ve biraz daha çok işlemci kullanır: 1× yaklaşık 1–3 saniye, 2× 2–4 saniye, 3× 3–5 saniye.",
-                   "How many times in a row each animation plays its emphasis (pulse, sparkle, shake, check mark). More repeats are easier to notice but take longer and use a little more CPU: 1× about 1–3 seconds, 2× 2–4 seconds, 3× 3–5 seconds.",
-                   es: "Cuántas veces seguidas reproduce cada animación su énfasis (latido, destello, sacudida, marca de verificación). Más repeticiones se notan mejor, pero duran más y usan algo más de CPU: 1× unos 1–3 segundos, 2× 2–4 segundos, 3× 3–5 segundos.",
-                   fr: "Combien de fois de suite chaque animation joue son accent (pulsation, étincelle, secousse, coche). Plus de répétitions se remarquent mieux, mais durent plus longtemps et utilisent un peu plus le processeur : 1× environ 1 à 3 secondes, 2× 2 à 4 secondes, 3× 3 à 5 secondes.",
-                   de: "Wie oft hintereinander jede Animation ihre Betonung (Puls, Funkeln, Schütteln, Häkchen) abspielt. Mehr Wiederholungen fallen eher auf, dauern aber länger und brauchen etwas mehr CPU: 1× etwa 1–3 Sekunden, 2× 2–4 Sekunden, 3× 3–5 Sekunden.",
-                   zh: "每个动画的强调部分（跳动、闪烁、抖动、对勾）连续播放的次数。次数越多越容易注意到，但时间更长、占用处理器略多：1× 约 1–3 秒，2× 2–4 秒，3× 3–5 秒。"))
+            note(L("Her animasyonun vurgusu (nabız, parıltı, sarsıntı, onay işareti) art arda kaç kez oynar. Çok tekrar daha kolay fark edilir ama daha uzun sürer ve biraz daha çok işlemci kullanır. 2× seçiliyken bir animasyon belirgin görünümde yaklaşık 2–5 saniye, sade görünümde 2–4 saniye sürer.",
+                   "How many times in a row each animation plays its emphasis (pulse, sparkle, shake, check mark). More repeats are easier to notice but take longer and use a little more CPU. At 2× an animation lasts about 2–5 seconds in the Bold look and 2–4 seconds in the Subtle look.",
+                   es: "Cuántas veces seguidas reproduce cada animación su énfasis (latido, destello, sacudida, marca de verificación). Más repeticiones se notan mejor, pero duran más y usan algo más de CPU. Con 2×, una animación dura unos 2–5 segundos en el aspecto llamativo y 2–4 segundos en el discreto.",
+                   fr: "Combien de fois de suite chaque animation joue son accent (pulsation, étincelle, secousse, coche). Plus de répétitions se remarquent mieux, mais durent plus longtemps et utilisent un peu plus le processeur. Avec 2×, une animation dure environ 2 à 5 secondes en apparence marquée et 2 à 4 secondes en apparence discrète.",
+                   de: "Wie oft hintereinander jede Animation ihre Betonung (Puls, Funkeln, Schütteln, Häkchen) abspielt. Mehr Wiederholungen fallen eher auf, dauern aber länger und brauchen etwas mehr CPU. Bei 2× dauert eine Animation in der auffälligen Darstellung etwa 2–5 Sekunden, in der dezenten 2–4 Sekunden.",
+                   zh: "每个动画的强调部分（跳动、闪烁、抖动、对勾）连续播放的次数。次数越多越容易注意到，但时间更长、占用处理器略多。选择 2× 时，一个动画在醒目外观下约 2–5 秒，在低调外观下约 2–4 秒。"))
 
             row($change, .change,
                 L("Veri değişince", "When the data changes", es: "Cuando cambian los datos", fr: "Quand les données changent", de: "Wenn sich die Daten ändern", zh: "数据变化时"),
-                L("Yüzde değişince yay yeni değere yavaşça kayar ve değişen halka nabız atar; yalnızca yeni kullanım geldiyse renkler bir kez döner. Değişen bir şey yoksa ikon kıpırdamaz.",
-                  "When a percentage changes the arc slowly glides to the new value and the changed ring pulses; if only new usage arrived the colors turn once. If nothing changed the icon stays still.",
-                  es: "Cuando cambia un porcentaje, el arco se desliza lentamente al nuevo valor y el anillo que cambió late; si solo llegó uso nuevo, los colores giran una vez. Si nada cambió, el icono no se mueve.",
-                  fr: "Quand un pourcentage change, l'arc glisse lentement vers la nouvelle valeur et l'anneau concerné pulse ; si seule une nouvelle utilisation est arrivée, les couleurs tournent une fois. Sans changement, l'icône reste immobile.",
-                  de: "Ändert sich ein Prozentwert, gleitet der Bogen langsam zum neuen Wert und der betroffene Ring pulsiert; kam nur neue Nutzung hinzu, drehen sich die Farben einmal. Ohne Änderung bleibt das Symbol ruhig.",
-                  zh: "百分比变化时圆弧缓慢滑到新值，变化的圆环随之跳动；只有新用量时颜色转动一次。没有变化时图标保持不动。"))
+                L("Bir yüzde değiştiğinde oynar: değişen sayı ve halkası canlanır. Yalnızca yeni kullanım geldiyse renkler bir kez döner. Değişen bir şey yoksa ikon kıpırdamaz.",
+                  "Plays when a percentage changes: the number that changed and its ring come alive. If only new usage arrived the colors turn once. If nothing changed the icon stays still.",
+                  es: "Se reproduce cuando cambia un porcentaje: el número que cambió y su anillo cobran vida. Si solo llegó uso nuevo, los colores giran una vez. Si nada cambió, el icono no se mueve.",
+                  fr: "Se joue quand un pourcentage change : le nombre concerné et son anneau s'animent. Si seule une nouvelle utilisation est arrivée, les couleurs tournent une fois. Sans changement, l'icône reste immobile.",
+                  de: "Wird abgespielt, wenn sich ein Prozentwert ändert: Die betroffene Zahl und ihr Ring werden lebendig. Kam nur neue Nutzung hinzu, drehen sich die Farben einmal. Ohne Änderung bleibt das Symbol ruhig.",
+                  zh: "百分比变化时播放：发生变化的数字和它的圆环会动起来。只有新用量时颜色转动一次。没有变化时图标保持不动。"))
 
             row($levels, .levels,
                 L("Limit eşiklerinde uyar (%80, %95, %100)", "Warn at limit thresholds (80%, 95%, 100%)", es: "Avisar en los umbrales (80 %, 95 %, 100 %)", fr: "Alerter aux seuils (80 %, 95 %, 100 %)", de: "An Schwellen warnen (80 %, 95 %, 100 %)", zh: "到达阈值时提醒（80%、95%、100%）"),
@@ -105,13 +119,13 @@ struct IconAnimationSection: View {
                   zh: "红色：某个来源不再正常 · 琥珀色：服务故障 · 蓝色：有新版本。问题解决后自动消失。"))
 
             row($working, .working,
-                L("AI çalışırken soluk al", "Breathe while an AI tool is working", es: "Respirar mientras una herramienta de IA trabaja", fr: "Respirer pendant qu'un outil d'IA travaille", de: "Atmen, während ein KI-Tool arbeitet", zh: "AI 工具运行时呼吸"),
-                L("Claude Code, Codex, Gemini gibi bir araç işlemci kullanırken halkalar yavaşça soluklaşıp geri gelir (8 saniyede bir tur, iki saniyede bir kare). Araç çalıştığı sürece yaklaşık %2,5 işlemci kullanır; araçlar 10 saniyede bir yoklanır.",
-                  "While a tool such as Claude Code, Codex or Gemini is using the CPU the rings slowly fade and return (one cycle every 8 seconds, one frame every two seconds). It uses about 2.5% CPU while a tool is working; tools are checked every 10 seconds.",
-                  es: "Mientras una herramienta como Claude Code, Codex o Gemini usa la CPU, los anillos se atenúan y vuelven lentamente (un ciclo cada 8 segundos, un fotograma cada dos segundos). Usa alrededor de un 2,5 % de CPU mientras la herramienta trabaja; se comprueba cada 10 segundos.",
-                  fr: "Pendant qu'un outil comme Claude Code, Codex ou Gemini utilise le processeur, les anneaux s'estompent et reviennent lentement (un cycle toutes les 8 secondes, une image toutes les deux secondes). Environ 2,5 % du processeur tant que l'outil travaille ; vérification toutes les 10 secondes.",
-                  de: "Während ein Tool wie Claude Code, Codex oder Gemini die CPU nutzt, verblassen die Ringe langsam und kehren zurück (ein Durchgang alle 8 Sekunden, ein Bild alle zwei Sekunden). Braucht etwa 2,5 % CPU, solange das Tool arbeitet; geprüft wird alle 10 Sekunden.",
-                  zh: "Claude Code、Codex、Gemini 等工具占用处理器时，圆环缓慢变淡再恢复（每 8 秒一个循环，每两秒一帧）。工具运行期间约占用 2.5% 的处理器；每 10 秒检查一次。"))
+                L("AI çalışırken göster", "Show while an AI tool is working", es: "Mostrar mientras una herramienta de IA trabaja", fr: "Montrer quand un outil d'IA travaille", de: "Anzeigen, während ein KI-Tool arbeitet", zh: "AI 工具运行时提示"),
+                L("Claude Code, Codex, Gemini gibi bir araç işlemci kullanırken: belirgin görünümde dış halkada 15 saniyede bir ışık bir tur atar; sade görünümde halkalar yavaşça soluklaşıp geri gelir. Araç çalıştığı sürece yaklaşık %3 işlemci kullanır; araçlar 10 saniyede bir yoklanır.",
+                  "While a tool such as Claude Code, Codex or Gemini is using the CPU: in the Bold look a light runs once around the outer ring every 15 seconds; in the Subtle look the rings slowly fade and return. It uses about 3% CPU while a tool is working; tools are checked every 10 seconds.",
+                  es: "Mientras una herramienta como Claude Code, Codex o Gemini usa la CPU: en el aspecto llamativo, una luz da una vuelta al anillo exterior cada 15 segundos; en el discreto, los anillos se atenúan y vuelven lentamente. Usa alrededor de un 3 % de CPU mientras la herramienta trabaja; se comprueba cada 10 segundos.",
+                  fr: "Pendant qu'un outil comme Claude Code, Codex ou Gemini utilise le processeur : en apparence marquée, une lumière fait un tour de l'anneau extérieur toutes les 15 secondes ; en apparence discrète, les anneaux s'estompent et reviennent lentement. Environ 3 % du processeur tant que l'outil travaille ; vérification toutes les 10 secondes.",
+                  de: "Während ein Tool wie Claude Code, Codex oder Gemini die CPU nutzt: In der auffälligen Darstellung läuft alle 15 Sekunden ein Licht einmal um den äußeren Ring; in der dezenten verblassen die Ringe langsam und kehren zurück. Braucht etwa 3 % CPU, solange das Tool arbeitet; geprüft wird alle 10 Sekunden.",
+                  zh: "Claude Code、Codex、Gemini 等工具占用处理器时：醒目外观下，每 15 秒有一道光绕外圈一周；低调外观下，圆环缓慢变淡再恢复。工具运行期间约占用 3% 的处理器；每 10 秒检查一次。"))
                 .onChange(of: working) { _, _ in KeepAwake.shared.apply() }
 
             row($done, .done,
