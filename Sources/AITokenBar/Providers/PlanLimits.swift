@@ -203,8 +203,10 @@ enum PlanLimits {
             let result = run(name)
             switch result.status {
             case 0: return result.output.isEmpty ? (nil, errSecItemNotFound) : (result.output, errSecSuccess)
-            case 44: return (nil, errSecItemNotFound)   // security: kayıt bulunamadı
-            default: return (nil, errSecAuthFailed)     // reddedildi, pencere gösterilemedi ya da zaman aşımı
+            // security, OSStatus'un son 8 bitini çıkış kodu yapar: -25300 → 44, -25308 → 36.
+            case 44: return (nil, errSecItemNotFound)            // kayıt bulunamadı
+            case 36: return (nil, errSecInteractionNotAllowed)   // pencere gösterilemedi: sonra yeniden denenir
+            default: return (nil, errSecAuthFailed)              // reddedildi ya da yanıtsız kaldı (zaman aşımı)
             }
         }
         let direct = read(service)
@@ -352,7 +354,8 @@ final class PlanSession: @unchecked Sendable {
                 throw ProviderError.notFound(PlanLimits.SessionProblem.denied.message)
             }
             // Reddedilen belirteçten beri kayıt değişmemiş: yeniden okumak aynı belirteci verir.
-            if state.1 != nil, now == state.2 { throw PlanLimits.expired }
+            // Tarih okunamıyorsa (kayıt yok) değişip değişmediği bilinemez: okumayı dene, pencere çıkarmaz.
+            if state.1 != nil, let now, now == state.2 { throw PlanLimits.expired }
         }
         let (blob, status) = record()
         if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {

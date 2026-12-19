@@ -529,6 +529,23 @@ private func usageLine(id: String, input: Int, at date: Date, cwd: String? = nil
         #expect(s.reads == 2)
     }
 
+    @Test func unknownRecordDateDoesNotBlockRecovery() async throws {
+        let s = PlanSession(), w = World()
+        w.stamp = nil                               // kaydın tarihi okunamıyor
+        w.valid = []
+        await #expect(throws: (any Error).self) { try await self.fetch(s, w) }
+        w.record = (Data(#"{"claudeAiOauth":{"accessToken":"t2"}}"#.utf8), errSecSuccess)
+        w.valid = ["t2"]
+        #expect(try await fetch(s, w) == "ok:t2")   // "değişmedi" sayılıp sonsuza dek beklenmez
+    }
+
+    @Test func toolReportsADialogThatCouldNotBeShownAsBlocked() {
+        let blocked = PlanLimits.toolBlob(run: { _ in (36, Data()) }, listed: { [] })
+        #expect(blocked.1 == errSecInteractionNotAllowed)
+        let refused = PlanLimits.toolBlob(run: { _ in (128, Data()) }, listed: { [] })
+        #expect(PlanLimits.problem(keychainStatus: refused.1, foundRecord: false) == .denied)
+    }
+
     @Test func missingRecordIsNotARefusal() async throws {
         let s = PlanSession(), w = World()
         w.record = (nil, errSecItemNotFound)        // Claude Code'da hiç giriş yapılmamış: pencere çıkmaz, denemek serbest

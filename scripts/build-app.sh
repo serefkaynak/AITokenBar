@@ -32,17 +32,27 @@ cp Support/Info.plist "$APP/Contents/Info.plist"
 cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 # Proje iCloud ile eşitlenen bir klasördeyse macOS pakete com.apple.FinderInfo ekler; imzalama bunu reddeder.
-xattr -cr "$APP"
+# Öznitelik temizlendikten hemen sonra yeniden eklenebildiği için imzalama birkaç kez denenir.
+sign() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    xattr -cr "$APP"
+    if codesign "$@" "$APP"; then return 0; fi
+    echo "  imzalama başarısız (deneme $attempt/5), yeniden deneniyor…" >&2
+    sleep 1
+  done
+  return 1
+}
 # Anahtar Zinciri'nde "Developer ID Application" kimliği varsa onunla (hardened runtime, zaman damgası)
 # imzalanır; yoksa (ör. CI) ad-hoc. Elle seçmek için: SIGN_IDENTITY="…" ya da SIGN_IDENTITY=- (ad-hoc).
 IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)}"
 if [[ -n "$IDENTITY" && "$IDENTITY" != "-" ]]; then
   echo "▸ Developer ID ile imzalanıyor…"
-  codesign --force --options runtime --timestamp \
-    --entitlements Support/AITokenBar.entitlements --sign "$IDENTITY" "$APP"
+  sign --force --options runtime --timestamp \
+    --entitlements Support/AITokenBar.entitlements --sign "$IDENTITY"
 else
   echo "▸ Ad-hoc imzalanıyor…"
-  codesign --force --deep --sign - "$APP"
+  sign --force --deep --sign -
 fi
 
 echo "✓ Hazır: $APP"
