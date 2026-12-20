@@ -43,6 +43,30 @@ import Testing
         #expect(ServiceStatus.answer(Data(#"{"status":{}}"#.utf8)) == .unreachable)
     }
 
+    /// Yalnızca izlenen araçları ilgilendiren bileşenler sayılır; açıklama olayın başlığıdır.
+    @Test func onlyRelevantComponentsCount() {
+        let relevant = ServiceStatus.relevant["Claude"] ?? []
+        func json(_ components: String, _ incidents: String = "[]") -> Data {
+            Data(#"{"status":{"indicator":"minor","description":"Partially Degraded Service"},"components":\#(components),"incidents":\#(incidents)}"#.utf8)
+        }
+        // Gerçek örnek: yalnızca claude.ai etkilenmiş (iOS girişi) → Claude Code kullanıcısı için sorun yok.
+        let other = json(#"[{"name":"claude.ai","status":"degraded_performance"},{"name":"Claude Code","status":"operational"},{"name":"Claude API (api.anthropic.com)","status":"operational"}]"#,
+                         #"[{"name":"Some users unable to sign in with Apple","components":[{"name":"claude.ai"}]}]"#)
+        #expect(ServiceStatus.summary(other, relevant: relevant) == .fine)
+        // Claude Code etkilenmiş ve olayı var → olayın başlığı.
+        let code = json(#"[{"name":"claude.ai","status":"degraded_performance"},{"name":"Claude Code","status":"partial_outage"}]"#,
+                        #"[{"name":"iOS sign-in","components":[{"name":"claude.ai"}]},{"name":"Elevated errors in Claude Code","components":[{"name":"Claude Code"}]}]"#)
+        #expect(ServiceStatus.summary(code, relevant: relevant) == .issue("Elevated errors in Claude Code"))
+        // Olay listesi yoksa bileşenin adı ve durumu.
+        let api = Data(#"{"components":[{"name":"Claude API (api.anthropic.com)","status":"major_outage"}]}"#.utf8)
+        #expect(ServiceStatus.summary(api, relevant: relevant) == .issue("Claude API (api.anthropic.com) (major outage)"))
+        #expect(ServiceStatus.summary(json("[]"), relevant: relevant) == .fine)
+        #expect(ServiceStatus.summary(Data("oops".utf8), relevant: relevant) == .unreachable)
+        #expect(ServiceStatus.summary(Data(#"{"status":{"indicator":"none"}}"#.utf8), relevant: relevant) == .unreachable)
+        let codex = Data(#"{"components":[{"name":"Images","status":"partial_outage"},{"name":"Codex in ChatGPT Desktop","status":"degraded_performance"}]}"#.utf8)
+        #expect(ServiceStatus.summary(codex, relevant: ServiceStatus.relevant["OpenAI"] ?? []) == .issue("Codex in ChatGPT Desktop (degraded performance)"))
+    }
+
     @Test func mergeShowsNewIssuesAndClearsSolvedOnes() {
         let keep = ServiceStatus.keep(interval: 300)
         let found = ServiceStatus.merge(known: [], answers: ["OpenAI": .issue("Elevated error rates"), "Claude": .issue("Partially Degraded Service")],
