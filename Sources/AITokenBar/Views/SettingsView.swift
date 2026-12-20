@@ -463,12 +463,12 @@ struct ServiceStatusRows: View {
                 ForEach(ServiceStatus.choices, id: \.self) { n in Text(SettingsView.minutes(n)).tag(n) }
             }
             .onChange(of: statusMinutes) { _, _ in store.scheduleStatusTimer() }
-            Text(L("Claude ve OpenAI'ın herkese açık durum sayfaları bu aralıkla sorulur; yenileme aralığından bağımsızdır. Kimlik bilgisi gönderilmez. Sorun bildirilince menü çubuğu ikonunda turuncu nokta, açılır pencerede açıklaması görünür.",
-                   "The public status pages of Claude and OpenAI are checked at this interval, independently of the refresh interval. No credentials are sent. When a problem is reported, the menu bar icon gets an amber dot and the popover says what it is.",
-                   es: "Las páginas de estado públicas de Claude y OpenAI se consultan con este intervalo, independiente del de actualización. No se envían credenciales. Cuando se comunica un problema, el icono de la barra de menús muestra un punto ámbar y la ventana lo explica.",
-                   fr: "Les pages d'état publiques de Claude et d'OpenAI sont consultées à cet intervalle, indépendamment de l'intervalle d'actualisation. Aucun identifiant n'est envoyé. Quand un problème est signalé, l'icône de la barre des menus affiche une pastille ambre et la fenêtre l'explique.",
-                   de: "Die öffentlichen Statusseiten von Claude und OpenAI werden in diesem Abstand abgefragt, unabhängig vom Aktualisierungsintervall. Es werden keine Zugangsdaten gesendet. Wird ein Problem gemeldet, zeigt das Menüleistensymbol einen gelben Punkt und das Fenster erklärt es.",
-                   zh: "按此间隔查询 Claude 和 OpenAI 的公开状态页，与刷新间隔无关。不会发送任何凭据。有问题时，菜单栏图标出现琥珀色圆点，弹出窗口说明原因。"))
+            Text(L("Claude ve OpenAI'ın herkese açık durum sayfaları bu aralıkla sorulur; yenileme aralığından bağımsızdır. Kimlik bilgisi gönderilmez. Yalnızca Claude Code, Codex ve API'leri etkileyen sorunlar sayılır; bildirilince menü çubuğu ikonunda turuncu nokta, açılır pencerede açıklaması görünür.",
+                   "The public status pages of Claude and OpenAI are checked at this interval, independently of the refresh interval. No credentials are sent. Only problems that affect Claude Code, Codex or the APIs count; when one is reported, the menu bar icon gets an amber dot and the popover says what it is.",
+                   es: "Las páginas de estado públicas de Claude y OpenAI se consultan con este intervalo, independiente del de actualización. No se envían credenciales. Solo cuentan los problemas que afectan a Claude Code, Codex o las API; cuando se comunica uno, el icono de la barra de menús muestra un punto ámbar y la ventana lo explica.",
+                   fr: "Les pages d'état publiques de Claude et d'OpenAI sont consultées à cet intervalle, indépendamment de l'intervalle d'actualisation. Aucun identifiant n'est envoyé. Seuls comptent les problèmes touchant Claude Code, Codex ou les API ; quand il y en a un, l'icône de la barre des menus affiche une pastille ambre et la fenêtre l'explique.",
+                   de: "Die öffentlichen Statusseiten von Claude und OpenAI werden in diesem Abstand abgefragt, unabhängig vom Aktualisierungsintervall. Es werden keine Zugangsdaten gesendet. Es zählen nur Probleme, die Claude Code, Codex oder die APIs betreffen; wird eines gemeldet, zeigt das Menüleistensymbol einen gelben Punkt und das Fenster erklärt es.",
+                   zh: "按此间隔查询 Claude 和 OpenAI 的公开状态页，与刷新间隔无关。不会发送任何凭据。只统计影响 Claude Code、Codex 或 API 的问题；出现时，菜单栏图标出现琥珀色圆点，弹出窗口说明原因。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

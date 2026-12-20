@@ -26,8 +26,8 @@ enum ServiceStatus {
     /// Durum sayfası bildirilen servisler, gösterim sırasıyla.
     static let services = ["Claude", "OpenAI"]
     private static let pages: [String: URL] = [
-        "Claude": URL(string: "https://status.claude.com/api/v2/status.json")!,
-        "OpenAI": URL(string: "https://status.openai.com/api/v2/status.json")!,
+        "Claude": URL(string: "https://status.claude.com/api/v2/summary.json")!,
+        "OpenAI": URL(string: "https://status.openai.com/api/v2/summary.json")!,
     ]
 
     /// Bir durum sayfasından alınan yanıt.
@@ -63,7 +63,33 @@ enum ServiceStatus {
 
     private static func ask(_ name: String) async -> Answer {
         guard let url = pages[name], let data = try? await HTTP.get(url, headers: ["Accept": "application/json"]) else { return .unreachable }
-        return answer(data)
+        return summary(data, relevant: relevant[name] ?? [])
+    }
+
+    /// Bu uygulamanın izlediği araçları ilgilendiren bileşenler (adında bu parçalardan biri geçenler).
+    /// Başka bir bileşendeki sorun (ör. claude.ai'de iOS girişi) rozeti yakmaz.
+    static let relevant: [String: [String]] = [
+        "Claude": ["Claude Code", "Claude API"],
+        "OpenAI": ["Codex", "Responses", "Chat Completions"],
+    ]
+
+    /// Durum özetini (summary.json) okur: ilgili bileşenlerden biri çalışır durumda değilse sorun vardır.
+    /// Açıklama, o bileşeni etkileyen açık olayın başlığıdır; olay yoksa bileşenin adı ve durumu.
+    static func summary(_ data: Data, relevant: [String]) -> Answer {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let components = root["components"] as? [[String: Any]] else { return .unreachable }
+        func matters(_ c: [String: Any]) -> Bool {
+            guard let name = c["name"] as? String else { return false }
+            return relevant.contains { name.localizedCaseInsensitiveContains($0) }
+        }
+        let broken = components.filter { matters($0) && ($0["status"] as? String ?? "operational") != "operational" }
+        guard let first = broken.first, let name = first["name"] as? String else { return .fine }
+        let incidents = root["incidents"] as? [[String: Any]] ?? []
+        let title = incidents.first { incident in
+            (incident["components"] as? [[String: Any]] ?? []).contains(where: matters)
+        }.flatMap { $0["name"] as? String }
+        let state = (first["status"] as? String ?? "").replacingOccurrences(of: "_", with: " ")
+        return .issue(title ?? "\(name) (\(state))")
     }
 
     /// Ulaşılamayan bir servisin son bilinen sorunu ne kadar geçerli sayılır: üç sorgu aralığı, en az 15 dakika
