@@ -30,7 +30,9 @@ enum ModelRules {
     static let models = ["fable", "opus", "sonnet", "haiku"]
     static let efforts = ["low", "medium", "high", "xhigh"]
     /// `modelSettings` anahtarları tam model adıyla tutulur.
-    static let canonical = ["fable": "claude-fable-5-2", "opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "haiku": "claude-haiku-5-5"]
+    static let canonical = ["fable": "claude-fable-5-2", "opus": "claude-opus-5-6", "sonnet": "claude-sonnet-5-6", "haiku": "claude-haiku-5-5"]
+    /// Model başına effort ayarı eski sürüm adıyla da durabilir; kural onları da günceller.
+    static let older = ["opus": ["claude-opus-5-5"], "sonnet": ["claude-sonnet-5-5"]]
     static let defaults = [ModelRule(threshold: 0, model: "fable", effort: "high"), ModelRule(threshold: 60, model: "opus", effort: "low")]
 
     static var settingsURL: URL {
@@ -74,7 +76,7 @@ enum ModelRules {
         if root["model"] as? String != rule.model { root["model"] = rule.model; changed = true }
         if root["effortLevel"] as? String != rule.effort { root["effortLevel"] = rule.effort; changed = true }
         if var perModel = root["modelSettings"] as? [String: Any] {
-            for key in [rule.model, canonical[rule.model]].compactMap({ $0 }) {
+            for key in ([rule.model, canonical[rule.model]].compactMap({ $0 }) + (older[rule.model] ?? [])) {
                 if var entry = perModel[key] as? [String: Any], entry["effortLevel"] as? String != rule.effort {
                     entry["effortLevel"] = rule.effort
                     perModel[key] = entry

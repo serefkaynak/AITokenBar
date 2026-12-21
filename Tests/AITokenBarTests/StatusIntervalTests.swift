@@ -98,3 +98,21 @@ import Testing
         #expect(labels.allSatisfy { !$0.isEmpty })
     }
 }
+
+@Suite struct Models56Tests {
+    @Test func newModelsAreKnown() {
+        #expect(ModelRules.canonical["opus"] == "claude-opus-5-6")
+        #expect(ModelRules.canonical["sonnet"] == "claude-sonnet-5-6")
+        let opus = ModelRule(threshold: 0, model: "opus", effort: "low")
+        let data = Data(#"{"modelSettings":{"claude-opus-5-5":{"effortLevel":"high"},"claude-opus-5-6":{"effortLevel":"high"}}}"#.utf8)
+        let out = try! ModelRules.applying(opus, to: data)!
+        let root = try! JSONSerialization.jsonObject(with: out) as! [String: Any]
+        let per = root["modelSettings"] as! [String: [String: Any]]
+        #expect(per["claude-opus-5-6"]?["effortLevel"] as? String == "low")
+        #expect(per["claude-opus-5-5"]?["effortLevel"] as? String == "low")
+        #expect(UsageStore.prettyModel("claude-opus-5-6") == "Claude Opus 5.6")
+        #expect(Pricing.rate(for: "claude-opus-5-6")?.input == 4)
+        #expect(Pricing.rate(for: "claude-sonnet-5-6")?.output == 10)
+        #expect(Pricing.rate(for: "claude-fable-5-2")?.input == 8)
+    }
+}
