@@ -17,6 +17,12 @@ enum Pricing {
     static let builtIn: [(match: String, rate: Rate)] = [
         ("opus-4-1", Rate(input: 15, output: 75, cacheWrite: 18.75, cacheRead: 1.5)),
         ("opus-4-2025", Rate(input: 15, output: 75, cacheWrite: 18.75, cacheRead: 1.5)),
+        // 5.6 ve güncel modeller (platform.claude.com fiyat tablosu, Aralık 2026). Haiku 5.5: 100K token altı istem fiyatı.
+        ("opus-5-6", Rate(input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2)),
+        ("sonnet-5-6", Rate(input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1)),
+        ("fable-5-2", Rate(input: 8, output: 40, cacheWrite: 10, cacheRead: 0.2)),
+        ("fable", Rate(input: 10, output: 50, cacheWrite: 12.5, cacheRead: 1)),
+        ("haiku-5-5", Rate(input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01)),
         ("opus", Rate(input: 5, output: 25, cacheWrite: 6.25, cacheRead: 0.5)),
         ("sonnet", Rate(input: 3, output: 15, cacheWrite: 3.75, cacheRead: 0.3)),
         ("haiku-3-5", Rate(input: 0.8, output: 4, cacheWrite: 1, cacheRead: 0.08)),
