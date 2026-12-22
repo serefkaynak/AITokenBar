@@ -116,3 +116,15 @@ import Testing
         #expect(Pricing.rate(for: "claude-fable-5-2")?.input == 8)
     }
 }
+
+@Suite struct ModelLimitLabelTests {
+    @Test func currentModelFindsItsOwnLimit() {
+        let w = PlanUsage.Window(fraction: 0.37, resetsAt: nil)
+        let rows = [PlanUsage.ModelWindow(name: "Opus", window: w), PlanUsage.ModelWindow(name: "Fable", window: .init(fraction: 0.12, resetsAt: nil))]
+        #expect(UsageStore.modelLimit(model: "claude-fable-5-2", in: rows)?.window.fraction == 0.12)
+        #expect(UsageStore.modelLimit(model: "claude-opus-5-6", in: rows)?.name == "Opus")
+        #expect(UsageStore.modelLimit(model: "claude-haiku-5-5", in: rows) == nil)
+        #expect(UsageStore.modelLimit(model: nil, in: rows) == nil)
+        #expect(UsageStore.modelLimit(model: "gpt-5-codex", in: rows) == nil)
+    }
+}

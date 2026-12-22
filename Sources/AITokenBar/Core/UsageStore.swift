@@ -872,6 +872,21 @@ final class UsageStore: ObservableObject {
         return Self.topLabel(name: group.name, model: Self.currentModel(in: records), compact: compact)
     }
 
+    /// Kullanılan modelin ayrı tutulan haftalık limiti (ör. Fable): planın model satırları arasında adı modelin
+    /// ailesiyle eşleşen. Yoksa nil (ortak limit kullanılıyordur).
+    func modelLimit(_ group: LimitGroup) -> PlanUsage.ModelWindow? {
+        guard group.id == Self.claudeGroup, let plan else { return nil }
+        let records = Self.providers(forGroup: group.id).flatMap { snapshots[$0]?.records ?? [] }
+        return Self.modelLimit(model: Self.currentModel(in: records), in: plan.models)
+    }
+
+    nonisolated static func modelLimit(model: String?, in windows: [PlanUsage.ModelWindow]) -> PlanUsage.ModelWindow? {
+        guard let model = model?.lowercased() else { return nil }
+        let families = ["fable", "opus", "sonnet", "haiku"]
+        guard let family = families.first(where: { model.contains($0) }) else { return nil }
+        return windows.first { $0.name.lowercased().split(separator: " ").contains(Substring(family)) }
+    }
+
     nonisolated static func topLabel(name: String, model: String?, compact: Bool = false) -> String {
         guard let model else { return name }
         let pretty = prettyModel(model)
