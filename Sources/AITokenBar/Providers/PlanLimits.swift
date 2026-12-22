@@ -86,6 +86,11 @@ enum PlanLimits {
             let name = key.dropFirst(prefix.count).split(separator: "_").map { $0.capitalized }.joined(separator: " ")
             return PlanUsage.ModelWindow(name: name, window: w)
         }
+        // Sorun giderme: yanıttaki alan adları (değerler değil). Model limitlerinin hangi adla geldiğini görmek için.
+        if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
+            let filled = root.keys.sorted().map { root[$0] is NSNull ? "\($0)(boş)" : $0 }
+            FileHandle.standardError.write(Data("limit alanları: \(filled.joined(separator: ", ")) → model satırları: \(models.map(\.name))\n".utf8))
+        }
         return PlanUsage(fiveHour: window(root["five_hour"]) ?? idle, week: window(root["seven_day"]) ?? idle, models: models + extraUsage(root["extra_usage"]))
     }
 

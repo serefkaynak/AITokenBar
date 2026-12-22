@@ -128,3 +128,61 @@ import Testing
         #expect(UsageStore.modelLimit(model: "gpt-5-codex", in: rows) == nil)
     }
 }
+
+@Suite struct TieredPriceTests {
+    @Test func haikuCostsMoreAboveTheThreshold() {
+        let small = TokenBreakdown(input: 1_000, output: 1_000_000, cacheRead: 50_000, cacheWrite: 0)
+        let big = TokenBreakdown(input: 1_000, output: 1_000_000, cacheRead: 150_000, cacheWrite: 0)
+        let low = Pricing.estimate(model: "claude-haiku-5-5", tokens: small) ?? 0
+        let high = Pricing.estimate(model: "claude-haiku-5-5", tokens: big) ?? 0
+        #expect(abs(low - (0.001 * 0.1 + 0.5 + 0.05 * 0.01)) < 1e-9)
+        #expect(abs(high - (0.001 * 0.5 + 2.5 + 0.15 * 0.05)) < 1e-9)
+        // Tek fiyatlı model etkilenmez.
+        #expect(Pricing.estimate(model: "claude-opus-5-6", tokens: big) == Pricing.estimate(model: "claude-opus-5-6", tokens: small).map { $0 + 0.1 * 0.2 })
+    }
+
+    @Test func liveListTiersAreRead() {
+        let json = #"{"claude-x":{"litellm_provider":"anthropic","input_cost_per_token":0.000003,"output_cost_per_token":0.000015,"input_cost_per_token_above_200k_tokens":0.000006,"output_cost_per_token_above_200k_tokens":0.0000225}}"#
+        let rate = Pricing.parsePriceList(Data(json.utf8))["claude-x"]
+        #expect(rate?.aboveTokens == 200_000)
+        #expect(rate?.applying(prompt: 250_000).input == 6)
+        #expect(rate?.applying(prompt: 250_000).output == 22.5)
+        #expect(rate?.applying(prompt: 10_000).input == 3)
+    }
+
+    @Test func cachedRatesWithoutTiersStillDecode() throws {
+        let old = #"{"input":1,"output":2,"cacheWrite":3,"cacheRead":4}"#
+        let r = try JSONDecoder().decode(Pricing.Rate.self, from: Data(old.utf8))
+        #expect(r.aboveTokens == nil && r.input == 1)
+    }
+}
+
+@Suite struct NewNotificationTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func incidentChangesAreReportedOnce() {
+        let claude = ServiceIssue(service: "Claude", detail: "Elevated errors on Claude Code")
+        var c = ServiceStatus.changes(notified: [], now: [claude])
+        #expect(c.started == [claude] && c.ended.isEmpty)
+        c = ServiceStatus.changes(notified: ["Claude"], now: [claude])          // sürüyor: yeniden yok
+        #expect(c.started.isEmpty && c.ended.isEmpty)
+        c = ServiceStatus.changes(notified: ["Claude"], now: [])                // bitti
+        #expect(c.started.isEmpty && c.ended == ["Claude"])
+    }
+
+    @Test func runOutAlertFiresOncePerWindowWithinTheLead() {
+        let length = Projection.fiveHours
+        let reset = now.addingTimeInterval(2 * 3600)                            // 3 saat geçti
+        // %80'de: 3 saatte %80 → 3,75 saatte dolar → 45 dk sonra: uyarı.
+        let full = Projection.runOutAlert(fraction: 0.8, resetsAt: reset, length: length, alreadyFor: nil, lead: 3600, now: now)
+        #expect(full.map { Int($0.timeIntervalSince(now)) } == 45 * 60)
+        // Aynı pencere için ikinci kez yok; yeni pencerede yine var.
+        #expect(Projection.runOutAlert(fraction: 0.8, resetsAt: reset, length: length, alreadyFor: reset.timeIntervalSince1970, lead: 3600, now: now) == nil)
+        #expect(Projection.runOutAlert(fraction: 0.8, resetsAt: reset, length: length, alreadyFor: reset.timeIntervalSince1970 - length, lead: 3600, now: now) != nil)
+        // %50'de: 6 saatte dolar, pencere 2 saat sonra biter → uyarı yok.
+        #expect(Projection.runOutAlert(fraction: 0.5, resetsAt: reset, length: length, alreadyFor: nil, lead: 3600, now: now) == nil)
+        // %65'te: 4,6 saatte dolar → 1,6 saat sonra: henüz yok.
+        #expect(Projection.runOutAlert(fraction: 0.65, resetsAt: reset, length: length, alreadyFor: nil, lead: 3600, now: now) == nil)
+        #expect(Projection.runOutAlert(fraction: 0.8, resetsAt: reset, length: nil, alreadyFor: nil, lead: 3600, now: now) == nil)
+    }
+}

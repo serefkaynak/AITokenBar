@@ -61,6 +61,8 @@ final class UsageStore: ObservableObject {
             StatusBridge.showInLineKey: true,
             UsageStore.planPriceKey: 0.0,
             Notifier.enabledKey: true,
+            Notifier.incidentsKey: true,
+            Notifier.runOutKey: true,
             UsageStore.balanceAlertKey: 2.0,
             Pricing.liveKey: true,
             Hotkey.key: Hotkey.Preset.off.rawValue,
@@ -210,6 +212,7 @@ final class UsageStore: ObservableObject {
                                         keep: ServiceStatus.keep(interval: ServiceStatus.interval))
         for (name, answer) in answers where answer != .unreachable { statusAnswered[name] = now }
         if issues != found { issues = found }
+        notifyIncidents()
         if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
             let line = ServiceStatus.services.compactMap { name in answers[name].map { "\(name)=\($0)" } }.joined(separator: " ")
             FileHandle.standardError.write(Data("durum sayfası: \(line) aralık=\(Int(ServiceStatus.interval)) sn sorun=\(issues.count) t=\(Int(now.timeIntervalSince1970))\n".utf8))
@@ -699,6 +702,27 @@ final class UsageStore: ObservableObject {
     }
 
     /// Bütün limit grupları (Claude, ChatGPT, Copilot…) için eşik ve sıfırlanma bildirimleri; düşük bakiye uyarısı.
+    /// Servis sorunu başlayınca ve bitince bir kez bildirir (Ayarlar → Bildirimler). Bildirilen sorunlar saklanır:
+    /// uygulama yeniden açılınca süren bir sorun yeniden bildirilmez.
+    private func notifyIncidents() {
+        let defaults = UserDefaults.standard
+        let notified = defaults.stringArray(forKey: Notifier.incidentsStateKey) ?? []
+        let change = ServiceStatus.changes(notified: notified, now: issues)
+        guard !change.started.isEmpty || !change.ended.isEmpty else { return }
+        defaults.set(issues.map(\.service), forKey: Notifier.incidentsStateKey)
+        guard Notifier.enabled, defaults.bool(forKey: Notifier.incidentsKey) else { return }
+        for issue in change.started {
+            Notifier.shared.post(
+                title: L("\(issue.service) servisinde sorun", "\(issue.service) incident", es: "Incidencia en \(issue.service)", fr: "Incident chez \(issue.service)", de: "Störung bei \(issue.service)", zh: "\(issue.service) 服务故障"),
+                body: issue.detail)
+        }
+        for service in change.ended {
+            Notifier.shared.post(
+                title: L("\(service) servisindeki sorun bitti", "\(service) incident is over", es: "La incidencia de \(service) ha terminado", fr: "L'incident chez \(service) est terminé", de: "Störung bei \(service) behoben", zh: "\(service) 服务故障已结束"),
+                body: L("Durum sayfası artık sorun bildirmiyor.", "The status page no longer reports a problem.", es: "La página de estado ya no informa de ningún problema.", fr: "La page d'état ne signale plus de problème.", de: "Die Statusseite meldet kein Problem mehr.", zh: "状态页不再报告问题。"))
+        }
+    }
+
     private func notifyLimits() {
         let defaults = UserDefaults.standard
         for group in limitGroups {
@@ -712,6 +736,17 @@ final class UsageStore: ObservableObject {
                 defaults.set(try? JSONEncoder().encode(state), forKey: key)
                 guard Notifier.enabled else { continue }
                 let what = "\(group.name) · \(item.name)"
+                // Şimdiki hızla 1 saatten kısa sürede dolacaksa: pencere başına bir kez.
+                let soonKey = "notify.runOut.\(legacy)"
+                if defaults.bool(forKey: Notifier.runOutKey),
+                   let full = Projection.runOutAlert(fraction: item.window.fraction, resetsAt: item.window.resetsAt, length: item.length,
+                                                     alreadyFor: defaults.object(forKey: soonKey) as? Double, lead: Notifier.runOutLead) {
+                    defaults.set(item.window.resetsAt?.timeIntervalSince1970, forKey: soonKey)
+                    let at = full.formatted(date: .omitted, time: .shortened)
+                    Notifier.shared.post(
+                        title: L("\(what): bu hızla \(at) civarında dolacak", "\(what): at this pace it runs out around \(at)", es: "\(what): a este ritmo se agota hacia las \(at)", fr: "\(what) : à ce rythme, épuisé vers \(at)", de: "\(what): bei diesem Tempo gegen \(at) aufgebraucht", zh: "\(what)：按此速度约 \(at) 用完"),
+                        body: L("Şu an %\(Int(item.window.fraction * 100)). \(Pct.resetText(until: item.window.resetsAt) ?? "")", "Now at \(Int(item.window.fraction * 100))%. \(Pct.resetText(until: item.window.resetsAt) ?? "")", es: "Ahora al \(Int(item.window.fraction * 100)) %. \(Pct.resetText(until: item.window.resetsAt) ?? "")", fr: "Actuellement \(Int(item.window.fraction * 100)) %. \(Pct.resetText(until: item.window.resetsAt) ?? "")", de: "Aktuell \(Int(item.window.fraction * 100)) %. \(Pct.resetText(until: item.window.resetsAt) ?? "")", zh: "当前 \(Int(item.window.fraction * 100))%。\(Pct.resetText(until: item.window.resetsAt) ?? "")"))
+                }
                 for event in events {
                     switch event {
                     case .threshold(let t):
