@@ -1,0 +1,45 @@
+[package]
+name = "aitokenbar"
+version = "0.1.0"
+description = "AI Token Bar for Windows: AI usage and plan limits in the system tray"
+authors = ["Şeref Kaynak", "Utkan Köktürk"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+# The `_lib` suffix keeps the lib name distinct from the bin name (a cargo issue on Windows).
+name = "aitokenbar_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+walkdir = "2"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
+base64 = "0.22"
+tokio = { version = "1", features = ["time", "sync"] }
+tauri-plugin-autostart = "2"
+tiny-skia = "0.11"
+fontdue = "0.9"
+tauri-plugin-notification = "2"
+tauri-plugin-global-shortcut = "2"
+sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
+sys-locale = "0.3.2"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1,0 +1,2081 @@
+{
+"%": {
+"de": "%",
+"es": "%",
+"fr": "%",
+"tr": "'den itibaren",
+"zh": "% 起"
+},
+"0 = off. The budget is compared with the estimated cost (API equivalent); with a subscription this is not your actual bill. The popover shows how much of the budget is spent; you are notified at 80% and 100%.": {
+"de": "0 = aus. Das Budget wird mit den geschätzten Kosten (API-Gegenwert) verglichen; mit einem Abo ist das nicht deine tatsächliche Rechnung. Das Fenster zeigt den verbrauchten Anteil; Meldung bei 80 % und 100 %.",
+"es": "0 = desactivado. El presupuesto se compara con el coste estimado (equivalente en API); con una suscripción no es tu factura real. La ventana muestra cuánto se ha gastado; se avisa al 80 % y al 100 %.",
+"fr": "0 = désactivé. Le budget est comparé au coût estimé (équivalent API) ; avec un abonnement, ce n'est pas votre facture réelle. La fenêtre montre la part dépensée ; notification à 80 % et 100 %.",
+"tr": "0 = kapalı. Bütçe, tahmini maliyetle (API karşılığı) kıyaslanır; abonelikle kullanımda bu gerçek fatura değildir. Açılır pencerede bütçenin ne kadarının harcandığı görünür; %80 ve %100'de bildirim gelir.",
+"zh": "0 = 关闭。预算与估算费用（按 API 价格）比较；使用订阅时这并非实际账单。弹出窗口会显示预算已用多少；达到 80% 和 100% 时通知。"
+},
+"0 = off. With a price set, the popover shows what this month's Claude Code usage would cost at API prices and how many times your monthly price that is. It is a comparison, not a bill.": {
+"de": "0 = aus. Mit einem Preis zeigt das Fenster, was die Claude-Code-Nutzung dieses Monats zu API-Preisen kosten würde und dem Wievielfachen deines Monatspreises das entspricht. Das ist ein Vergleich, keine Rechnung.",
+"es": "0 = desactivado. Si indicas el precio, la ventana muestra cuánto costaría a precios de API el uso de Claude Code de este mes y cuántas veces supera tu cuota mensual. Es una comparación, no una factura.",
+"fr": "0 = désactivé. Si vous indiquez le prix, la fenêtre affiche ce que coûterait l'usage de Claude Code de ce mois aux tarifs de l'API et combien de fois cela représente votre mensualité. C'est une comparaison, pas une facture.",
+"tr": "0 = kapalı. Ücret girilirse açılır pencerede bu ayki Claude Code kullanımının API fiyatıyla karşılığı ve aylık ücretinin kaç katı olduğu gösterilir. Bu bir fatura değil, karşılaştırmadır.",
+"zh": "0 = 关闭。填写价格后，弹出窗口会显示本月 Claude Code 用量按 API 价格计算的金额，以及它是月费的多少倍。这只是比较，不是账单。"
+},
+"1 minute": {
+"de": "1 Minute",
+"es": "1 minuto",
+"fr": "1 minute",
+"tr": "1 dakika",
+"zh": "1 分钟"
+},
+"1 year": {
+"de": "1 Jahr",
+"es": "1 año",
+"fr": "1 an",
+"tr": "1 yıl",
+"zh": "1 年"
+},
+"15 minutes": {
+"de": "15 Minuten",
+"es": "15 minutos",
+"fr": "15 minutes",
+"tr": "15 dakika",
+"zh": "15 分钟"
+},
+"30 days": {
+"de": "30 Tage",
+"es": "30 días",
+"fr": "30 j",
+"tr": "30 gün",
+"zh": "30 天"
+},
+"30 minutes": {
+"de": "30 Minuten",
+"es": "30 minutos",
+"fr": "30 minutes",
+"tr": "30 dakika",
+"zh": "30 分钟"
+},
+"5 Hours": {
+"de": "5 Std.",
+"es": "5 h",
+"fr": "5 h",
+"tr": "5 Saat",
+"zh": "5 小时"
+},
+"5 minutes": {
+"de": "5 Minuten",
+"es": "5 minutos",
+"fr": "5 minutes",
+"tr": "5 dakika",
+"zh": "5 分钟"
+},
+"5-hour": {
+"de": "5 Stunden",
+"es": "5 horas",
+"fr": "5 heures",
+"tr": "5 saatlik",
+"zh": "5 小时"
+},
+"7 days": {
+"de": "7 Tage",
+"es": "7 días",
+"fr": "7 j",
+"tr": "7 gün",
+"zh": "7 天"
+},
+"90 days": {
+"de": "90 Tage",
+"es": "90 días",
+"fr": "90 j",
+"tr": "90 gün",
+"zh": "90 天"
+},
+"A Claude Code record was found but it holds no login. Run `claude` in a terminal and sign in with `/login`.": {
+"de": "Ein Claude-Code-Eintrag wurde gefunden, enthält aber keine Anmeldung. Führe `claude` aus und melde dich mit `/login` an.",
+"es": "Se encontró un registro de Claude Code, pero no contiene un inicio de sesión. Ejecuta `claude` e inicia sesión con `/login`.",
+"fr": "Un enregistrement Claude Code existe mais ne contient pas de connexion. Lancez `claude` et connectez-vous avec `/login`.",
+"tr": "Claude Code kaydı bulundu ama içinde giriş bilgisi yok. Terminalde `claude` çalıştırıp `/login` ile giriş yap.",
+"zh": "找到了 Claude Code 记录，但其中没有登录信息。请运行 `claude` 并用 `/login` 登录。"
+},
+"A dot of this color on the corner of the menu bar icon means this. {0}": {
+"de": "Ein Punkt dieser Farbe in der Ecke des Menüleistensymbols zeigt dies an. {0}",
+"es": "Un punto de este color en la esquina del icono de la barra de menús indica esto. {0}",
+"fr": "Une pastille de cette couleur dans l'angle de l'icône de la barre des menus indique ceci. {0}",
+"tr": "Menü çubuğu ikonunun köşesindeki nokta bu renkteyken bunu gösterir. {0}",
+"zh": "菜单栏图标角上出现这种颜色的圆点时，表示此状态。{0}"
+},
+"A new version of AI Token Bar has been released.": {
+"de": "Eine neue Version von AI Token Bar ist erschienen.",
+"es": "Se ha publicado una nueva versión de AI Token Bar.",
+"fr": "Une nouvelle version d'AI Token Bar est sortie.",
+"tr": "AI Token Bar'ın yeni bir sürümü yayınlandı.",
+"zh": "AI Token Bar 已发布新版本。"
+},
+"A source that was working could not be read several times in a row. It clears once the source reads again.": {
+"de": "Eine zuvor funktionierende Quelle konnte mehrmals hintereinander nicht gelesen werden. Verschwindet, sobald sie wieder lesbar ist.",
+"es": "Una fuente que funcionaba no pudo leerse varias veces seguidas. Desaparece cuando vuelve a leerse.",
+"fr": "Une source qui fonctionnait n'a pas pu être lue plusieurs fois de suite. Disparaît dès qu'elle est relue.",
+"tr": "Çalışmakta olan bir kaynak art arda okunamadı. Yeniden okununca kaybolur.",
+"zh": "原本正常的来源连续多次无法读取。恢复读取后自动消失。"
+},
+"AI Token Bar is free and open source. If it is useful to you, you can support it through GitHub Sponsors.": {
+"de": "AI Token Bar ist kostenlos und Open Source. Wenn es dir nützt, kannst du es über GitHub Sponsors unterstützen.",
+"es": "AI Token Bar es gratis y de código abierto. Si te resulta útil, puedes apoyarlo en GitHub Sponsors.",
+"fr": "AI Token Bar est gratuit et open source. S'il vous est utile, vous pouvez le soutenir via GitHub Sponsors.",
+"tr": "AI Token Bar ücretsiz ve açık kaynak. İşine yarıyorsa GitHub Sponsors üzerinden destek olabilirsin.",
+"zh": "AI Token Bar 免费且开源。如果它对你有用，可以通过 GitHub Sponsors 支持它。"
+},
+"AI Token Bar picks up the usage on its own once you have run a session in {0}.": {
+"de": "AI Token Bar erkennt die Nutzung von selbst, sobald du {0} benutzt hast.",
+"es": "AI Token Bar verá el uso automáticamente cuando hayas usado {0}.",
+"fr": "AI Token Bar verra l'utilisation automatiquement après une session dans {0}.",
+"tr": "AI Token Bar, {0} ile bir oturum yaptıktan sonra kullanımı kendiliğinden görür.",
+"zh": "在 {0} 中完成一次会话后，AI Token Bar 会自动读取用量。"
+},
+"AI Token Bar — History": {
+"de": "AI Token Bar — Verlauf",
+"es": "AI Token Bar — Historial",
+"fr": "AI Token Bar — Historique",
+"tr": "AI Token Bar — Geçmiş",
+"zh": "AI Token Bar — 历史"
+},
+"AI Token Bar — Settings": {
+"de": "AI Token Bar — Einstellungen",
+"es": "AI Token Bar — Ajustes",
+"fr": "AI Token Bar — Réglages",
+"tr": "AI Token Bar — Ayarlar",
+"zh": "AI Token Bar — 设置"
+},
+"API key (sk-or-…)": {
+"de": "API-Schlüssel (sk-or-…)",
+"es": "Clave de API (sk-or-…)",
+"fr": "Clé API (sk-or-…)",
+"tr": "API anahtarı (sk-or-…)",
+"zh": "API 密钥 (sk-or-…)"
+},
+"API key (sk-…)": {
+"de": "API-Schlüssel (sk-…)",
+"es": "Clave de API (sk-…)",
+"fr": "Clé API (sk-…)",
+"tr": "API anahtarı (sk-…)",
+"zh": "API 密钥 (sk-…)"
+},
+"Add rule": {
+"de": "Regel hinzufügen",
+"es": "Añadir regla",
+"fr": "Ajouter une règle",
+"tr": "Kural ekle",
+"zh": "添加规则"
+},
+"Adds the time left until the first limit (5 hours) resets next to the percentages: \"2:14\" = 2 hours 14 minutes.": {
+"de": "Zeigt neben den Prozentwerten die Zeit bis zum Reset des ersten Limits (5 Stunden): \"2:14\" = 2 Stunden 14 Minuten.",
+"es": "Añade junto a los porcentajes el tiempo que falta para que se reinicie el primer límite (5 horas): \"2:14\" = 2 horas 14 minutos.",
+"fr": "Ajoute à côté des pourcentages le temps restant avant la réinitialisation de la première limite (5 heures) : \"2:14\" = 2 heures 14 minutes.",
+"tr": "Yüzdelerin yanına ilk limitin (5 saat) sıfırlanmasına kalan süre yazılır: \"2:14\" = 2 saat 14 dakika.",
+"zh": "在百分比旁显示第一个限额（5 小时）距重置的时间：\"2:14\" = 2 小时 14 分钟。"
+},
+"Admin API key (sk-admin-…)": {
+"de": "Admin-API-Schlüssel (sk-admin-…)",
+"es": "Clave de API de administrador (sk-admin-…)",
+"fr": "Clé API d'administration (sk-admin-…)",
+"tr": "Admin API anahtarı (sk-admin-…)",
+"zh": "管理员 API 密钥 (sk-admin-…)"
+},
+"Admin API key (sk-ant-admin…)": {
+"de": "Admin-API-Schlüssel (sk-ant-admin…)",
+"es": "Clave de API de administrador (sk-ant-admin…)",
+"fr": "Clé API d'administration (sk-ant-admin…)",
+"tr": "Admin API anahtarı (sk-ant-admin…)",
+"zh": "管理员 API 密钥 (sk-ant-admin…)"
+},
+"Always": {
+"de": "Immer",
+"es": "Siempre",
+"fr": "Toujours",
+"tr": "Her zaman",
+"zh": "始终"
+},
+"Amounts marked ≈ estimate what the usage would cost at API list prices; with a subscription this is not what you pay.": {
+"de": "Mit ≈ markierte Beträge schätzen, was die Nutzung zu API-Listenpreisen kosten würde; mit einem Abo zahlst du das nicht.",
+"es": "Los importes con ≈ estiman lo que costaría el uso a precios de lista de la API; con una suscripción no es lo que pagas.",
+"fr": "Les montants marqués ≈ estiment ce que coûterait l'usage aux tarifs publics de l'API ; avec un abonnement, ce n'est pas ce que vous payez.",
+"tr": "≈ ile gösterilen tutar, kullanımın API liste fiyatıyla tahmini karşılığıdır; abonelikte ödediğin tutar değildir.",
+"zh": "带 ≈ 的金额是按 API 标价估算的用量费用；使用订阅时，这并不是你实际支付的金额。"
+},
+"Anthropic is rate-limiting the limit query. Retrying in {0} min.": {
+"de": "Anthropic drosselt die Limitabfrage vorübergehend. Neuer Versuch in {0} Min.",
+"es": "Anthropic está limitando la consulta de límites. Se reintentará en {0} min.",
+"fr": "Anthropic limite temporairement la requête de limites. Nouvel essai dans {0} min.",
+"tr": "Anthropic limit sorgusunu geçici olarak kısıtladı. {0} dk sonra yeniden denenecek.",
+"zh": "Anthropic 暂时限制了限额查询。{0} 分钟后重试。"
+},
+"Asks the Ollama server on this Mac (127.0.0.1:11434): installed models and those currently loaded. Ollama keeps no token counts; if you use a tool like Qwen Code with Ollama, the tokens appear on that tool's row.": {
+"de": "Fragt den Ollama-Server auf diesem Mac (127.0.0.1:11434): installierte und gerade geladene Modelle. Ollama zählt keine Tokens; mit einem Tool wie Qwen Code erscheinen sie in dessen Zeile.",
+"es": "Consulta el servidor Ollama de este Mac (127.0.0.1:11434): modelos instalados y cargados ahora. Ollama no cuenta tokens; si usas una herramienta como Qwen Code con Ollama, los tokens aparecen en la fila de esa herramienta.",
+"fr": "Interroge le serveur Ollama de ce Mac (127.0.0.1:11434) : modèles installés et actuellement chargés. Ollama ne compte pas les tokens ; avec un outil comme Qwen Code, ils apparaissent sur la ligne de cet outil.",
+"tr": "Bu Mac'teki Ollama sunucusuna (127.0.0.1:11434) sorar: kurulu ve şu an bellekte çalışan modeller. Ollama token sayısı tutmaz; Qwen Code gibi bir aracı Ollama ile kullanıyorsan tokenlar o aracın satırında görünür.",
+"zh": "查询这台 Mac 上的 Ollama 服务 (127.0.0.1:11434)：已安装和当前已加载的模型。Ollama 不统计 Token；若通过 Qwen Code 等工具使用 Ollama，Token 会显示在该工具所在行。"
+},
+"At this pace, runs out: {0}": {
+"de": "Bei diesem Tempo aufgebraucht: {0}",
+"es": "A este ritmo se agota: {0}",
+"fr": "À ce rythme, épuisé : {0}",
+"tr": "Bu hızla tükenir: {0}",
+"zh": "按此速度用完时间：{0}"
+},
+"Auto-start the 5-hour window": {
+"de": "5-Stunden-Fenster automatisch starten",
+"es": "Iniciar automáticamente la ventana de 5 horas",
+"fr": "Démarrer automatiquement la fenêtre de 5 heures",
+"tr": "5 saatlik pencereyi otomatik başlat",
+"zh": "自动开始 5 小时窗口"
+},
+"Bold": {
+"de": "Auffällig",
+"es": "Llamativo",
+"fr": "Marqué",
+"tr": "Belirgin",
+"zh": "醒目"
+},
+"Bold: the numbers animate too. A colored strip appears behind the number that changed, the digits roll like a counter, the ring empties and a light fills it up again, then the number and the icon bounce; when the AI tool stops, a green check disc takes the icon's place. Subtle: only the rings move (the arc glides, the ring pulses).": {
+"de": "Auffällig: Auch die Zahlen bewegen sich. Hinter der geänderten Zahl erscheint ein farbiger Streifen, die Ziffern rollen wie bei einem Zählwerk, der Ring leert sich und ein Licht füllt ihn neu, danach hüpfen Zahl und Symbol; stoppt das KI-Werkzeug, tritt eine grüne Scheibe mit Häkchen an die Stelle des Symbols. Dezent: Nur die Ringe bewegen sich (der Bogen gleitet, der Ring pulsiert).",
+"es": "Llamativo: los números también se animan. Aparece una franja de color detrás del número que cambió, las cifras giran como un contador, el anillo se vacía y una luz lo vuelve a llenar, y después el número y el icono rebotan; cuando la herramienta de IA se detiene, un disco verde con una marca ocupa el lugar del icono. Discreto: solo se mueven los anillos (el arco se desliza, el anillo late).",
+"fr": "Marqué : les nombres s'animent aussi. Une bande colorée apparaît derrière le nombre qui a changé, les chiffres défilent comme un compteur, l'anneau se vide puis une lumière le remplit à nouveau, ensuite le nombre et l'icône rebondissent ; quand l'outil d'IA s'arrête, un disque vert avec une coche remplace l'icône. Discret : seuls les anneaux bougent (l'arc glisse, l'anneau pulse).",
+"tr": "Belirgin: sayılar da canlanır. Değişen sayının arkasında renkli bir şerit belirir, rakamlar sayaç gibi döner, halka boşalıp bir ışıkla baştan dolar, sonra sayı ve ikon zıplar; AI durduğunda ikonun yerini yeşil bir onay dairesi alır. Sade: yalnızca halkalar hareket eder (yay kayar, halka nabız atar).",
+"zh": "醒目：数字也会动。发生变化的数字后面会出现彩色底条，数字像计数器一样滚动，圆环先清空再由一道光重新填满，随后数字和图标弹跳；AI 工具停止时，图标位置会出现带对勾的绿色圆盘。低调：只有圆环在动（圆弧滑动、圆环跳动）。"
+},
+"Both limits": {
+"de": "Beide Limits",
+"es": "Ambos límites",
+"fr": "Les deux limites",
+"tr": "İki limit",
+"zh": "两个限额"
+},
+"Budget": {
+"de": "Budget",
+"es": "Presupuesto",
+"fr": "Budget",
+"tr": "Bütçe",
+"zh": "预算"
+},
+"Cache": {
+"de": "Cache",
+"es": "Caché",
+"fr": "Cache",
+"tr": "Önbellek",
+"zh": "缓存"
+},
+"Cannot write to the folder that contains the app.": {
+"de": "In den Ordner der App kann nicht geschrieben werden.",
+"es": "No se puede escribir en la carpeta que contiene la app.",
+"fr": "Impossible d'écrire dans le dossier qui contient l'app.",
+"tr": "Uygulamanın bulunduğu klasöre yazılamıyor.",
+"zh": "无法写入应用所在的文件夹。"
+},
+"ChatGPT (plan limits)": {
+"de": "ChatGPT (Planlimits)",
+"es": "ChatGPT (límites del plan)",
+"fr": "ChatGPT (limites du forfait)",
+"tr": "ChatGPT (plan limitleri)",
+"zh": "ChatGPT（套餐限额）"
+},
+"Check failed: {0}": {
+"de": "Prüfung fehlgeschlagen: {0}",
+"es": "No se pudo comprobar: {0}",
+"fr": "Vérification impossible : {0}",
+"tr": "Denetlenemedi: {0}",
+"zh": "检查失败：{0}"
+},
+"Check mark when the AI tool stops": {
+"de": "Häkchen, wenn das KI-Tool stoppt",
+"es": "Marca de verificación cuando la IA se detiene",
+"fr": "Coche quand l'outil d'IA s'arrête",
+"tr": "AI durunca onay işareti",
+"zh": "AI 工具停止时显示对勾"
+},
+"Check now": {
+"de": "Jetzt prüfen",
+"es": "Comprobar ahora",
+"fr": "Vérifier maintenant",
+"tr": "Şimdi denetle",
+"zh": "立即检查"
+},
+"Choose the model automatically by limit": {
+"de": "Modell automatisch nach Limit wählen",
+"es": "Elegir el modelo automáticamente según el límite",
+"fr": "Choisir le modèle automatiquement selon la limite",
+"tr": "Modeli limite göre otomatik seç",
+"zh": "根据限额自动选择模型"
+},
+"Claude Code model rules": {
+"de": "Modellregeln für Claude Code",
+"es": "Reglas de modelo de Claude Code",
+"fr": "Règles de modèle Claude Code",
+"tr": "Claude Code model kuralları",
+"zh": "Claude Code 模型规则"
+},
+"Claude Code model: {0} · {1}": {
+"de": "Claude-Code-Modell: {0} · {1}",
+"es": "Modelo de Claude Code: {0} · {1}",
+"fr": "Modèle Claude Code : {0} · {1}",
+"tr": "Claude Code modeli: {0} · {1}",
+"zh": "Claude Code 模型：{0} · {1}"
+},
+"Claude Code status line bridge": {
+"de": "Statuszeilen-Brücke für Claude Code",
+"es": "Puente de la línea de estado de Claude Code",
+"fr": "Pont de la ligne d'état de Claude Code",
+"tr": "Claude Code durum satırı köprüsü",
+"zh": "Claude Code 状态栏桥接"
+},
+"Claude limits": {
+"de": "Claude-Limits",
+"es": "Límites de Claude",
+"fr": "Limites Claude",
+"tr": "Claude limitleri",
+"zh": "Claude 限额"
+},
+"Claude plan limits": {
+"de": "Limits des Claude-Plans",
+"es": "Límites del plan de Claude",
+"fr": "Limites du forfait Claude",
+"tr": "Claude plan limitleri",
+"zh": "Claude 套餐限额"
+},
+"Claude plan price ($/month)": {
+"de": "Preis des Claude-Plans ($/Monat)",
+"es": "Precio del plan Claude ($/mes)",
+"fr": "Prix du forfait Claude ($/mois)",
+"tr": "Claude plan ücreti ($/ay)",
+"zh": "Claude 套餐价格（$/月）"
+},
+"Codex session not found. Sign in to Codex CLI with your ChatGPT account.": {
+"de": "Codex-Sitzung nicht gefunden. Mit dem ChatGPT-Konto bei der Codex CLI anmelden.",
+"es": "No se encontró la sesión de Codex. Inicia sesión en Codex CLI con tu cuenta de ChatGPT.",
+"fr": "Session Codex introuvable. Connectez-vous à Codex CLI avec votre compte ChatGPT.",
+"tr": "Codex oturumu bulunamadı. Codex CLI'a ChatGPT hesabınla giriş yap.",
+"zh": "找不到 Codex 会话。请用 ChatGPT 账户登录 Codex CLI。"
+},
+"Colorful animated rings": {
+"de": "Farbige, animierte Ringe",
+"es": "Anillos animados en color",
+"fr": "Anneaux animés en couleur",
+"tr": "Renkli, hareketli halkalar",
+"zh": "彩色动态圆环"
+},
+"Colorful, always turning": {
+"de": "Farbig, dreht sich ständig",
+"es": "En color, siempre girando",
+"fr": "En couleur, toujours en rotation",
+"tr": "Renkli, sürekli dönen",
+"zh": "彩色，持续转动"
+},
+"Colorful, animates on events": {
+"de": "Farbig, bei Ereignissen animiert",
+"es": "En color, animado en eventos",
+"fr": "En couleur, animé lors d'événements",
+"tr": "Renkli, olaylarda hareketli",
+"zh": "彩色，有事件时播放动画"
+},
+"Console → Settings → Admin Keys. Only available for organization accounts. If you use Claude Code with an API key, the same tokens show up here too (and may be counted twice in the total).": {
+"de": "Console → Settings → Admin Keys. Nur für Organisationskonten verfügbar. Wenn du Claude Code mit einem API-Schlüssel nutzt, erscheinen dieselben Tokens auch hier (und werden in der Summe eventuell doppelt gezählt).",
+"es": "Console → Settings → Admin Keys. Solo disponible para cuentas de organización. Si usas Claude Code con una clave de API, los mismos tokens aparecen también aquí (y pueden contarse dos veces en el total).",
+"fr": "Console → Settings → Admin Keys. Réservé aux comptes d'organisation. Si vous utilisez Claude Code avec une clé API, les mêmes tokens apparaissent aussi ici (et peuvent être comptés deux fois dans le total).",
+"tr": "Console → Settings → Admin Keys. Sadece organizasyon hesaplarında var. Claude Code'u API anahtarıyla kullanıyorsan aynı tokenlar burada da görünür (toplamda çift sayılabilir).",
+"zh": "Console → Settings → Admin Keys。仅适用于组织账户。如果你用 API 密钥使用 Claude Code，相同的 Token 也会出现在这里（总数中可能重复计算）。"
+},
+"Copilot session not found. Sign in to the Copilot plugin in your editor.": {
+"de": "Copilot-Sitzung nicht gefunden. Im Copilot-Plugin des Editors anmelden.",
+"es": "No se encontró la sesión de Copilot. Inicia sesión en el complemento de Copilot de tu editor.",
+"fr": "Session Copilot introuvable. Connectez-vous au module Copilot de votre éditeur.",
+"tr": "Copilot oturumu bulunamadı. Editöründeki Copilot eklentisinde giriş yap.",
+"zh": "找不到 Copilot 会话。请在编辑器的 Copilot 插件中登录。"
+},
+"Corner badge": {
+"de": "Punkt in der Ecke",
+"es": "Distintivo en la esquina",
+"fr": "Pastille d'angle",
+"tr": "Köşe rozeti",
+"zh": "角标"
+},
+"Cost": {
+"de": "Kosten",
+"es": "Coste",
+"fr": "Coût",
+"tr": "Maliyet",
+"zh": "费用"
+},
+"Could not read the OpenCode database; its format may differ from what this version knows.": {
+"de": "Die OpenCode-Datenbank konnte nicht gelesen werden; ihr Format weicht möglicherweise von dem ab, das diese Version kennt.",
+"es": "No se pudo leer la base de datos de OpenCode; su formato puede ser distinto del que conoce esta versión.",
+"fr": "Impossible de lire la base de données OpenCode ; son format diffère peut-être de celui connu par cette version.",
+"tr": "OpenCode veritabanı okunamadı; biçimi bu sürümün tanıdığından farklı olabilir.",
+"zh": "无法读取 OpenCode 数据库；其格式可能与此版本所知的不同。"
+},
+"Could not read the release info.": {
+"de": "Versionsinformationen konnten nicht gelesen werden.",
+"es": "No se pudo leer la información de la versión.",
+"fr": "Impossible de lire les informations de version.",
+"tr": "Sürüm bilgisi okunamadı.",
+"zh": "无法读取版本信息。"
+},
+"Could not read the response: {0}": {
+"de": "Antwort konnte nicht gelesen werden: {0}",
+"es": "No se pudo leer la respuesta: {0}",
+"fr": "Réponse illisible : {0}",
+"tr": "Yanıt okunamadı: {0}",
+"zh": "无法读取响应：{0}"
+},
+"Cursor session not found. Sign in to Cursor or paste the cookie in Settings.": {
+"de": "Cursor-Sitzung nicht gefunden. Bei Cursor anmelden oder das Cookie in den Einstellungen einfügen.",
+"es": "No se encontró la sesión de Cursor. Inicia sesión en Cursor o pega la cookie en Ajustes.",
+"fr": "Session Cursor introuvable. Connectez-vous à Cursor ou collez le cookie dans Réglages.",
+"tr": "Cursor oturumu bulunamadı. Cursor'a giriş yap ya da çerezi Ayarlar'a yapıştır.",
+"zh": "找不到 Cursor 会话。请登录 Cursor，或在设置中粘贴 Cookie。"
+},
+"Daily budget": {
+"de": "Tagesbudget",
+"es": "Presupuesto diario",
+"fr": "Budget quotidien",
+"tr": "Günlük bütçe",
+"zh": "每日预算"
+},
+"Daily budget ($)": {
+"de": "Tagesbudget ($)",
+"es": "Presupuesto diario ($)",
+"fr": "Budget quotidien ($)",
+"tr": "Günlük bütçe ($)",
+"zh": "每日预算 ($)"
+},
+"Download current model prices": {
+"de": "Aktuelle Modellpreise laden",
+"es": "Descargar precios actuales de modelos",
+"fr": "Télécharger les prix actuels des modèles",
+"tr": "Güncel model fiyatlarını indir",
+"zh": "下载最新模型价格"
+},
+"Download failed.": {
+"de": "Download fehlgeschlagen.",
+"es": "La descarga ha fallado.",
+"fr": "Échec du téléchargement.",
+"tr": "İndirme başarısız.",
+"zh": "下载失败。"
+},
+"Downloading…": {
+"de": "Wird geladen…",
+"es": "Descargando…",
+"fr": "Téléchargement…",
+"tr": "İndiriliyor…",
+"zh": "正在下载…"
+},
+"During a manual refresh, starting a window and installing an update; 5 seconds at most.": {
+"de": "Beim manuellen Aktualisieren, beim Starten eines Fensters und bei der Update-Installation; höchstens 5 Sekunden.",
+"es": "Durante una actualización manual, al iniciar una ventana y al instalar una actualización; 5 segundos como máximo.",
+"fr": "Pendant une actualisation manuelle, le démarrage d'une fenêtre et l'installation d'une mise à jour ; 5 secondes au plus.",
+"tr": "Elle yenileme, pencere başlatma ve güncelleme kurulumu sırasında; en çok 5 saniye.",
+"zh": "在手动刷新、启动窗口和安装更新期间显示；最多 5 秒。"
+},
+"Each ring gets a small notch showing how much of the window has passed. If the colored arc is ahead of the notch, you are using the limit faster than it resets.": {
+"de": "Jeder Ring erhält eine kleine Marke, die zeigt, wie viel des Zeitfensters vergangen ist. Liegt der farbige Bogen vor der Marke, verbrauchst du das Limit schneller, als es zurückgesetzt wird.",
+"es": "Cada anillo muestra una pequeña marca con la parte del periodo ya transcurrida. Si el arco de color va por delante de la marca, consumes el límite más rápido de lo que se reinicia.",
+"fr": "Chaque anneau affiche un petit repère indiquant la part de la période écoulée. Si l'arc coloré dépasse le repère, vous consommez la limite plus vite qu'elle ne se réinitialise.",
+"tr": "Her halkada, sürenin ne kadarının geçtiğini gösteren küçük bir çentik çıkar. Renkli yay çentiğin ilerisindeyse limit sıfırlanmadan dolacak hızda kullanıyorsun demektir.",
+"zh": "每个圆环上会出现一个小标记，表示时间窗口已过去多少。彩色弧线超过标记，说明用量消耗得比重置更快。"
+},
+"Enabled": {
+"de": "Aktiviert",
+"es": "Activado",
+"fr": "Activé",
+"tr": "Etkin",
+"zh": "启用"
+},
+"Estimated API equivalent ≈ {0}": {
+"de": "Geschätzter API-Gegenwert ≈ {0}",
+"es": "Equivalente estimado en API ≈ {0}",
+"fr": "Équivalent API estimé ≈ {0}",
+"tr": "Tahmini API karşılığı ≈ {0}",
+"zh": "按 API 价格估算 ≈ {0}"
+},
+"Every animation is tied to an event and plays once per event; it is slow on purpose so you can notice it, and its emphasis repeats as many times as chosen above. None play while the display sleeps, in Low Power Mode or with \"Reduce motion\" on in macOS; the color and badge still show the right state.": {
+"de": "Jede Animation gehört zu einem Ereignis und läuft einmal pro Ereignis; sie ist absichtlich langsam, damit man sie bemerkt, und ihre Betonung wiederholt sich so oft wie oben gewählt. Keine läuft bei ruhendem Display, im Stromsparmodus oder mit „Bewegung reduzieren“ in macOS; Farbe und Punkt zeigen trotzdem den richtigen Zustand.",
+"es": "Cada animación va ligada a un evento y se reproduce una vez por evento; es lenta a propósito para que se note, y su énfasis se repite tantas veces como se elija arriba. Ninguna se reproduce con la pantalla en reposo, en modo de bajo consumo o con \"Reducir movimiento\" activado en macOS; el color y el distintivo siguen mostrando el estado correcto.",
+"fr": "Chaque animation est liée à un événement et joue une fois par événement ; elle est volontairement lente pour être remarquée, et son accent se répète autant de fois que choisi ci-dessus. Aucune ne joue quand l'écran est en veille, en mode économie d'énergie ou avec « Réduire les animations » dans macOS ; la couleur et la pastille indiquent toujours le bon état.",
+"tr": "Her animasyon bir olaya bağlıdır ve olay başına bir kez oynar; fark edilsin diye yavaştır ve vurgusu yukarıda seçilen sayıda tekrarlanır. Ekran uyurken, düşük güç modunda ve macOS'ta \"Hareketi azalt\" açıkken hiçbiri oynamaz; renk ve rozet yine de doğru durumu gösterir.",
+"zh": "每个动画都对应一个事件，每个事件播放一次；动画特意放慢以便看清，强调部分按上方选择的次数重复。显示器休眠、低电量模式或 macOS 开启“减弱动态效果”时都不会播放；颜色和角标仍显示正确状态。"
+},
+"Extra usage": {
+"de": "Zusatznutzung",
+"es": "Uso adicional",
+"fr": "Usage supplémentaire",
+"tr": "Ek kullanım",
+"zh": "额外用量"
+},
+"First limit only (5 hours)": {
+"de": "Nur erstes Limit (5 Std.)",
+"es": "Solo el primer límite (5 h)",
+"fr": "Première limite seulement (5 h)",
+"tr": "Yalnızca ilk limit (5 saat)",
+"zh": "仅第一个限额（5 小时）"
+},
+"Flip when the model changes": {
+"de": "Drehen, wenn das Modell wechselt",
+"es": "Girar cuando cambia el modelo",
+"fr": "Pivoter quand le modèle change",
+"tr": "Model değişince dön",
+"zh": "模型切换时翻转"
+},
+"For cost estimates, a public price list (the LiteLLM file on GitHub) is downloaded every few days. Only the file is requested; none of your usage is sent. When off, only the built-in, older prices are used.": {
+"de": "Für Kostenschätzungen wird alle paar Tage eine öffentliche Preisliste (die LiteLLM-Datei auf GitHub) geladen. Es wird nur die Datei abgerufen; deine Nutzung wird nicht gesendet. Ausgeschaltet gelten nur die eingebauten, älteren Preise.",
+"es": "Para estimar costes se descarga cada pocos días una lista pública de precios (el archivo de LiteLLM en GitHub). Solo se solicita el archivo; no se envía tu uso. Desactivado, solo se usan los precios integrados, más antiguos.",
+"fr": "Pour estimer les coûts, une liste publique de prix (le fichier LiteLLM sur GitHub) est téléchargée tous les quelques jours. Seul le fichier est demandé ; votre utilisation n'est pas envoyée. Désactivé, seuls les prix intégrés, plus anciens, sont utilisés.",
+"tr": "Tahmini maliyet için herkese açık bir fiyat listesi (GitHub'daki LiteLLM dosyası) birkaç günde bir indirilir. Yalnızca dosya istenir; kullanım verin gönderilmez. Kapalıyken yalnızca yerleşik, daha eski fiyatlar kullanılır.",
+"zh": "为估算费用，每隔几天会下载一份公开的价格表（GitHub 上的 LiteLLM 文件）。仅请求该文件，不会发送你的用量。关闭后只使用内置的较旧价格。"
+},
+"General": {
+"de": "Allgemein",
+"es": "General",
+"fr": "Général",
+"tr": "Genel",
+"zh": "通用"
+},
+"History": {
+"de": "Verlauf",
+"es": "Historial",
+"fr": "Historique",
+"tr": "Geçmiş",
+"zh": "历史"
+},
+"History is still building up; as the app runs, this shows how your limits move over time.": {
+"de": "Der Verlauf baut sich noch auf; mit der Zeit erscheint hier die Entwicklung deiner Limits.",
+"es": "El historial se está acumulando; con el uso de la app aquí verás la evolución de tus límites.",
+"fr": "L'historique se constitue ; au fil du temps, l'évolution de vos limites s'affichera ici.",
+"tr": "Geçmiş birikiyor; uygulama çalıştıkça burada limitlerin zaman içindeki seyri görünecek.",
+"zh": "历史记录正在积累；应用运行一段时间后，这里会显示限额的变化。"
+},
+"How many times in a row each animation plays its emphasis (pulse, sparkle, shake, check mark). More repeats are easier to notice but take longer and use a little more CPU. At 2× an animation lasts about 2–5 seconds in the Bold look and 2–4 seconds in the Subtle look.": {
+"de": "Wie oft hintereinander jede Animation ihre Betonung (Puls, Funkeln, Schütteln, Häkchen) abspielt. Mehr Wiederholungen fallen eher auf, dauern aber länger und brauchen etwas mehr CPU. Bei 2× dauert eine Animation in der auffälligen Darstellung etwa 2–5 Sekunden, in der dezenten 2–4 Sekunden.",
+"es": "Cuántas veces seguidas reproduce cada animación su énfasis (latido, destello, sacudida, marca de verificación). Más repeticiones se notan mejor, pero duran más y usan algo más de CPU. Con 2×, una animación dura unos 2–5 segundos en el aspecto llamativo y 2–4 segundos en el discreto.",
+"fr": "Combien de fois de suite chaque animation joue son accent (pulsation, étincelle, secousse, coche). Plus de répétitions se remarquent mieux, mais durent plus longtemps et utilisent un peu plus le processeur. Avec 2×, une animation dure environ 2 à 5 secondes en apparence marquée et 2 à 4 secondes en apparence discrète.",
+"tr": "Her animasyonun vurgusu (nabız, parıltı, sarsıntı, onay işareti) art arda kaç kez oynar. Çok tekrar daha kolay fark edilir ama daha uzun sürer ve biraz daha çok işlemci kullanır. 2× seçiliyken bir animasyon belirgin görünümde yaklaşık 2–5 saniye, sade görünümde 2–4 saniye sürer.",
+"zh": "每个动画的强调部分（跳动、闪烁、抖动、对勾）连续播放的次数。次数越多越容易注意到，但时间更长、占用处理器略多。选择 2× 时，一个动画在醒目外观下约 2–5 秒，在低调外观下约 2–4 秒。"
+},
+"If a source that was working cannot be read on two refreshes in a row (or on a manual refresh) the icon shakes. It does not play again while the same error lasts; sources that were never set up do not count.": {
+"de": "Kann eine zuvor funktionierende Quelle bei zwei Aktualisierungen hintereinander (oder bei einer manuellen) nicht gelesen werden, schüttelt sich das Symbol. Es läuft nicht erneut, solange der Fehler anhält; nie eingerichtete Quellen zählen nicht.",
+"es": "Si una fuente que funcionaba no puede leerse en dos actualizaciones seguidas (o en una manual), el icono se sacude. No vuelve a reproducirse mientras dure el mismo error; las fuentes nunca configuradas no cuentan.",
+"fr": "Si une source qui fonctionnait est illisible lors de deux actualisations de suite (ou d'une actualisation manuelle), l'icône se secoue. Elle ne rejoue pas tant que l'erreur dure ; les sources jamais configurées ne comptent pas.",
+"tr": "Çalışmakta olan bir kaynak art arda iki yenilemede (ya da elle yenilemede) okunamazsa ikon sarsılır. Aynı hata sürdükçe yeniden oynamaz; hiç kurulmamış kaynaklar sayılmaz.",
+"zh": "原本正常的来源连续两次刷新（或手动刷新）都无法读取时，图标抖动。同一错误持续期间不会再次播放；从未设置好的来源不计入。"
+},
+"If it keeps happening, switch to the status line bridge in Settings → Sources; it never touches the Keychain.": {
+"de": "Wenn es weiter passiert, wechsle unter Einstellungen → Quellen zur Statuszeilen-Brücke; sie rührt den Schlüsselbund nie an.",
+"es": "Si sigue ocurriendo, cambia al puente de la línea de estado en Ajustes → Fuentes; nunca toca el llavero.",
+"fr": "Si cela persiste, passez au pont de la ligne d'état dans Réglages → Sources ; il ne touche jamais au trousseau.",
+"tr": "Sorun sürerse Ayarlar → Kaynaklar'da durum satırı köprüsüne geçebilirsin; o Keychain'e hiç dokunmaz.",
+"zh": "如果仍然出现，请在“设置 → 来源”中改用状态栏桥接；它完全不接触钥匙串。"
+},
+"If the dialog keeps coming back, turn on \"Read with Claude Code's own tool\" in Settings → Sources, or switch to the status line bridge.": {
+"de": "Wenn der Dialog immer wieder erscheint, aktiviere „Mit dem Werkzeug von Claude Code lesen“ unter Einstellungen → Quellen oder wechsle zur Statuszeilen-Brücke.",
+"es": "Si el aviso vuelve a aparecer a menudo, activa \"Leer con la herramienta de Claude Code\" en Ajustes → Fuentes o cambia al puente de la línea de estado.",
+"fr": "Si la fenêtre revient souvent, activez « Lire avec l'outil de Claude Code » dans Réglages → Sources ou passez au pont de la ligne d'état.",
+"tr": "Pencere sık sık yeniden çıkıyorsa Ayarlar → Kaynaklar'da \"Claude Code'un kendi aracıyla oku\" seçeneğini aç ya da durum satırı köprüsüne geç.",
+"zh": "如果该窗口反复出现，请在“设置 → 来源”中打开“用 Claude Code 自己的工具读取”，或改用状态栏桥接。"
+},
+"If you use Codex with your ChatGPT account, the ChatGPT plan limits (5-hour / weekly) from the latest session are shown too.": {
+"de": "Wenn du Codex mit deinem ChatGPT-Konto nutzt, werden auch die ChatGPT-Planlimits (5 Stunden / Woche) der letzten Sitzung angezeigt.",
+"es": "Si usas Codex con tu cuenta de ChatGPT, también se muestran los límites del plan de ChatGPT (5 horas / semanal) de la última sesión.",
+"fr": "Si vous utilisez Codex avec votre compte ChatGPT, les limites du forfait ChatGPT (5 heures / hebdomadaire) de la dernière session sont aussi affichées.",
+"tr": "Codex'i ChatGPT hesabınla kullanıyorsan, son oturumdaki ChatGPT plan limitleri de (5 saat / hafta) gösterilir.",
+"zh": "如果你用 ChatGPT 账户使用 Codex，还会显示最近一次会话中的 ChatGPT 套餐限额（5 小时 / 每周）。"
+},
+"Input": {
+"de": "Eingabe",
+"es": "Entrada",
+"fr": "Entrée",
+"tr": "Girdi",
+"zh": "输入"
+},
+"Install bridge": {
+"de": "Brücke installieren",
+"es": "Instalar puente",
+"fr": "Installer le pont",
+"tr": "Köprüyü kur",
+"zh": "安装桥接"
+},
+"Install it now? [y/n] ": {
+"de": "Jetzt installieren? [y/n] ",
+"es": "¿Instalar ahora? [y/n] ",
+"fr": "L'installer maintenant ? [y/n] ",
+"tr": "Şimdi kurulsun mu? [e/h] ",
+"zh": "现在安装吗？[y/n] "
+},
+"Install updates automatically": {
+"de": "Updates automatisch installieren",
+"es": "Instalar actualizaciones automáticamente",
+"fr": "Installer les mises à jour automatiquement",
+"tr": "Güncellemeleri otomatik yükle",
+"zh": "自动安装更新"
+},
+"Installed": {
+"de": "Installiert",
+"es": "Instalado",
+"fr": "Installé",
+"tr": "Kurulu",
+"zh": "已安装"
+},
+"Installing it needs Node.js 20 or later: https://nodejs.org — after installing, press this button again.": {
+"de": "Für die Installation wird Node.js 20 oder neuer benötigt: https://nodejs.org — danach diese Taste erneut drücken.",
+"es": "Para instalarlo hace falta Node.js 20 o posterior: https://nodejs.org — después, pulsa este botón otra vez.",
+"fr": "L'installation nécessite Node.js 20 ou plus : https://nodejs.org — ensuite, appuyez de nouveau sur ce bouton.",
+"tr": "Kurmak için Node.js 20 ya da üstü gerekiyor: https://nodejs.org — kurduktan sonra bu düğmeye yeniden bas.",
+"zh": "安装需要 Node.js 20 或更高版本：https://nodejs.org — 安装后请再次点击此按钮。"
+},
+"Keep Mac awake": {
+"de": "Mac wach halten",
+"es": "Mantener el Mac activo",
+"fr": "Garder le Mac éveillé",
+"tr": "Mac'i uyanık tut",
+"zh": "保持 Mac 唤醒"
+},
+"Keep the display on too": {
+"de": "Auch den Bildschirm anlassen",
+"es": "Mantener también la pantalla encendida",
+"fr": "Garder aussi l'écran allumé",
+"tr": "Ekranı da açık tut",
+"zh": "同时保持显示器开启"
+},
+"Keeping the Mac awake": {
+"de": "Mac wird wach gehalten",
+"es": "Manteniendo el Mac activo",
+"fr": "Le Mac est gardé éveillé",
+"tr": "Mac uyanık tutuluyor",
+"zh": "正在保持 Mac 唤醒"
+},
+"Language": {
+"de": "Sprache",
+"es": "Idioma",
+"fr": "Langue",
+"tr": "Dil",
+"zh": "语言"
+},
+"Last attempt {0} — {1}": {
+"de": "Letzter Versuch {0} – {1}",
+"es": "Último intento {0}: {1}",
+"fr": "Dernière tentative {0} — {1}",
+"tr": "Son deneme {0} — {1}",
+"zh": "上次尝试 {0}——{1}"
+},
+"Last message {0} — sent.": {
+"de": "Letzte Nachricht {0} – gesendet.",
+"es": "Último mensaje {0}: enviado.",
+"fr": "Dernier message {0} — envoyé.",
+"tr": "Son mesaj {0} — gönderildi.",
+"zh": "上次消息 {0}——已发送。"
+},
+"Launch at login": {
+"de": "Bei der Anmeldung öffnen",
+"es": "Abrir al iniciar sesión",
+"fr": "Ouvrir à la connexion",
+"tr": "Girişte otomatik başlat",
+"zh": "登录时启动"
+},
+"Leave empty to read the Cursor app's local session (state.vscdb) automatically. If that fails, paste the WorkosCursorSessionToken value from cursor.com → DevTools → Cookies. Unofficial endpoint, may break.": {
+"de": "Leer lassen, um die lokale Sitzung der Cursor-App (state.vscdb) automatisch zu lesen. Falls das nicht klappt, den Wert von WorkosCursorSessionToken aus cursor.com → DevTools → Cookies einfügen. Inoffizieller Endpunkt, kann ausfallen.",
+"es": "Déjalo vacío para leer automáticamente la sesión local de la app Cursor (state.vscdb). Si no funciona, pega el valor de WorkosCursorSessionToken desde cursor.com → DevTools → Cookies. Endpoint no oficial, puede dejar de funcionar.",
+"fr": "Laissez vide pour lire automatiquement la session locale de l'app Cursor (state.vscdb). Si cela échoue, collez la valeur de WorkosCursorSessionToken depuis cursor.com → DevTools → Cookies. Point d'accès non officiel, peut cesser de fonctionner.",
+"tr": "Boş bırakırsan Cursor uygulamasının yerel oturumu (state.vscdb) otomatik okunur. Olmazsa cursor.com → DevTools → Cookies'ten WorkosCursorSessionToken değerini yapıştır. Resmi olmayan uç nokta, bozulabilir.",
+"zh": "留空则自动读取 Cursor 应用的本地会话 (state.vscdb)。如果失败，请从 cursor.com → DevTools → Cookies 粘贴 WorkosCursorSessionToken 的值。非官方接口，可能失效。"
+},
+"Limit at {0}%. New sessions start with this; in an open session type /model {1}.": {
+"de": "Limit bei {0} %. Neue Sitzungen starten so; in einer offenen Sitzung /model {1} eingeben.",
+"es": "Límite al {0} %. Las sesiones nuevas empiezan así; en una sesión abierta escribe /model {1}.",
+"fr": "Limite à {0} %. Les nouvelles sessions démarrent ainsi ; dans une session ouverte, tapez /model {1}.",
+"tr": "Limit %{0}. Yeni oturumlar bu ayarla başlar; açık oturumda /model {1} yaz.",
+"zh": "限额 {0}%。新会话将使用此设置；在已打开的会话中输入 /model {1}。"
+},
+"Limit history · last 7 days": {
+"de": "Limitverlauf · letzte 7 Tage",
+"es": "Historial de límites · últimos 7 días",
+"fr": "Historique des limites · 7 derniers jours",
+"tr": "Limit geçmişi · son 7 gün",
+"zh": "限额历史 · 最近 7 天"
+},
+"Limit source": {
+"de": "Quelle der Limits",
+"es": "Fuente de los límites",
+"fr": "Source des limites",
+"tr": "Limit kaynağı",
+"zh": "限额来源"
+},
+"Limit to watch": {
+"de": "Beobachtetes Limit",
+"es": "Límite observado",
+"fr": "Limite surveillée",
+"tr": "Bakılan limit",
+"zh": "参考限额"
+},
+"Limits apply to the whole plan; the model shown is the one in use now.": {
+"de": "Die Limits gelten für den ganzen Plan; angezeigt wird das aktuell verwendete Modell.",
+"es": "Los límites son de todo el plan; el modelo mostrado es el que se usa ahora.",
+"fr": "Les limites concernent tout le forfait ; le modèle affiché est celui utilisé actuellement.",
+"tr": "Limitler planın tamamı içindir; yazan model şu an kullanılan modeldir.",
+"zh": "限额针对整个套餐；显示的是当前使用的模型。"
+},
+"Limits are read from the official data Claude Code hands to its status line: the Keychain and the session token are not touched and no network request is made. They update only as you send messages in Claude Code; per-model weekly limits, extra usage and auto-starting the window are not available from this source. Install the bridge below.": {
+"de": "Die Limits werden aus den offiziellen Daten gelesen, die Claude Code an seine Statuszeile übergibt: Schlüsselbund und Sitzungstoken werden nicht angerührt, es gibt keine Netzwerkanfrage. Sie aktualisieren sich nur, wenn du in Claude Code Nachrichten sendest; Wochenlimits pro Modell, Zusatznutzung und der automatische Fensterstart stehen mit dieser Quelle nicht zur Verfügung. Installiere die Brücke unten.",
+"es": "Los límites se leen de los datos oficiales que Claude Code entrega a su línea de estado: no se toca el llavero ni el token de sesión y no se hace ninguna petición de red. Solo se actualizan cuando envías mensajes en Claude Code; los límites semanales por modelo, el uso adicional y el inicio automático de la ventana no están disponibles con esta fuente. Instala el puente más abajo.",
+"fr": "Les limites sont lues dans les données officielles que Claude Code fournit à sa ligne d'état : ni le trousseau ni le jeton de session ne sont touchés et aucune requête réseau n'est faite. Elles ne se mettent à jour que lorsque vous envoyez des messages dans Claude Code ; les limites hebdomadaires par modèle, l'usage supplémentaire et le démarrage automatique de la fenêtre ne sont pas disponibles avec cette source. Installez le pont ci-dessous.",
+"tr": "Limitler, Claude Code'un durum satırına verdiği resmî veriden okunur: Keychain'e ve oturum belirtecine dokunulmaz, ağ isteği yapılmaz. Limitler yalnızca Claude Code'da mesaj gönderdikçe güncellenir; model bazlı haftalık limitler, ek kullanım ve otomatik pencere başlatma bu kaynakta yoktur. Köprüyü aşağıdan kur.",
+"zh": "限额读取自 Claude Code 交给其状态栏的官方数据：不接触钥匙串和会话令牌，也不发出网络请求。只有在 Claude Code 中发送消息时才会更新；此来源不提供按模型的每周限额、额外用量和自动开启窗口。请在下方安装桥接。"
+},
+"Limits were updated {0} ago; they refresh when you send a message in Claude Code.": {
+"de": "Die Limits wurden vor {0} aktualisiert; sie erneuern sich, wenn du in Claude Code eine Nachricht sendest.",
+"es": "Los límites se actualizaron hace {0}; se renuevan cuando envías un mensaje en Claude Code.",
+"fr": "Limites mises à jour il y a {0} ; elles se rafraîchissent quand vous envoyez un message dans Claude Code.",
+"tr": "Limitler {0} önce güncellendi; Claude Code'da mesaj gönderilince yenilenir.",
+"zh": "限额更新于 {0} 前；在 Claude Code 中发送消息后会刷新。"
+},
+"Look": {
+"de": "Darstellung",
+"es": "Aspecto",
+"fr": "Apparence",
+"tr": "Görünüm",
+"zh": "外观"
+},
+"Menu bar animations": {
+"de": "Animationen in der Menüleiste",
+"es": "Animaciones de la barra de menús",
+"fr": "Animations de la barre des menus",
+"tr": "Menü çubuğu animasyonları",
+"zh": "菜单栏动画"
+},
+"Menu bar icon": {
+"de": "Menüleistensymbol",
+"es": "Icono de la barra de menús",
+"fr": "Icône de la barre des menus",
+"tr": "Menü çubuğu ikonu",
+"zh": "菜单栏图标"
+},
+"Message to send": {
+"de": "Zu sendende Nachricht",
+"es": "Mensaje que se enviará",
+"fr": "Message à envoyer",
+"tr": "Gönderilecek mesaj",
+"zh": "要发送的消息"
+},
+"Model": {
+"de": "Modell",
+"es": "Modelo",
+"fr": "Modèle",
+"tr": "Model",
+"zh": "模型"
+},
+"Model currently in use": {
+"de": "Aktuell verwendetes Modell",
+"es": "Modelo en uso",
+"fr": "Modèle utilisé actuellement",
+"tr": "Şu an kullanılan model",
+"zh": "当前使用的模型"
+},
+"Monochrome": {
+"de": "Einfarbig",
+"es": "Monocromo",
+"fr": "Monochrome",
+"tr": "Tek renk",
+"zh": "单色"
+},
+"Month": {
+"de": "Monat",
+"es": "Mes",
+"fr": "Mois",
+"tr": "Ay",
+"zh": "本月"
+},
+"Monthly budget": {
+"de": "Monatsbudget",
+"es": "Presupuesto mensual",
+"fr": "Budget mensuel",
+"tr": "Aylık bütçe",
+"zh": "每月预算"
+},
+"Monthly budget ($)": {
+"de": "Monatsbudget ($)",
+"es": "Presupuesto mensual ($)",
+"fr": "Budget mensuel ($)",
+"tr": "Aylık bütçe ($)",
+"zh": "每月预算 ($)"
+},
+"Move the app to the Applications folder first; the bridge uses the app's path.": {
+"de": "Verschiebe die App zuerst in den Ordner „Programme“; die Brücke verwendet den Pfad der App.",
+"es": "Mueve primero la app a la carpeta Aplicaciones; el puente usa la ruta de la app.",
+"fr": "Déplacez d'abord l'app dans le dossier Applications ; le pont utilise le chemin de l'app.",
+"tr": "Önce uygulamayı Uygulamalar klasörüne taşı; köprü uygulamanın yolunu kullanır.",
+"zh": "请先将应用移到“应用程序”文件夹；桥接使用应用的路径。"
+},
+"New version: {0}": {
+"de": "Neue Version: {0}",
+"es": "Nueva versión: {0}",
+"fr": "Nouvelle version : {0}",
+"tr": "Yeni sürüm: {0}",
+"zh": "新版本：{0}"
+},
+"No Claude Code session found. Run `claude` in a terminal and sign in, then refresh.": {
+"de": "Keine Claude-Code-Sitzung gefunden. Führe `claude` im Terminal aus, melde dich an und aktualisiere.",
+"es": "No se encontró ninguna sesión de Claude Code. Ejecuta `claude` en un terminal, inicia sesión y actualiza.",
+"fr": "Aucune session Claude Code trouvée. Lancez `claude` dans un terminal, connectez-vous, puis actualisez.",
+"tr": "Claude Code oturumu bulunamadı. Terminalde `claude` çalıştırıp giriş yap, sonra yenile.",
+"zh": "未找到 Claude Code 会话。请在终端运行 `claude` 并登录，然后刷新。"
+},
+"No key entered (Settings).": {
+"de": "Kein Schlüssel eingegeben (Einstellungen).",
+"es": "No se ha introducido ninguna clave (Ajustes).",
+"fr": "Aucune clé saisie (Réglages).",
+"tr": "Anahtar girilmemiş (Ayarlar).",
+"zh": "未输入密钥（设置）。"
+},
+"No records in this range.": {
+"de": "Keine Einträge in diesem Zeitraum.",
+"es": "No hay registros en este intervalo.",
+"fr": "Aucun enregistrement sur cette période.",
+"tr": "Bu aralıkta kayıt yok.",
+"zh": "此时间段内没有记录。"
+},
+"Not installed": {
+"de": "Nicht installiert",
+"es": "No instalado",
+"fr": "Non installé",
+"tr": "Kurulu değil",
+"zh": "未安装"
+},
+"Not installed. You can run the command above yourself whenever you like.": {
+"de": "Nicht installiert. Du kannst den Befehl oben jederzeit selbst ausführen.",
+"es": "No se instaló. Puedes ejecutar el comando de arriba cuando quieras.",
+"fr": "Non installé. Vous pouvez lancer la commande ci-dessus quand vous voulez.",
+"tr": "Kurulmadı. İstediğinde yukarıdaki komutu kendin çalıştırabilirsin.",
+"zh": "未安装。你可以随时自行运行上面的命令。"
+},
+"Notifications": {
+"de": "Mitteilungen",
+"es": "Notificaciones",
+"fr": "Notifications",
+"tr": "Bildirimler",
+"zh": "通知"
+},
+"Notifications & budget": {
+"de": "Mitteilungen & Budget",
+"es": "Avisos y presupuesto",
+"fr": "Notifications et budget",
+"tr": "Bildirimler ve bütçe",
+"zh": "通知与预算"
+},
+"Notifications are working.": {
+"de": "Mitteilungen funktionieren.",
+"es": "Las notificaciones funcionan.",
+"fr": "Les notifications fonctionnent.",
+"tr": "Bildirimler çalışıyor.",
+"zh": "通知工作正常。"
+},
+"Notify when a balance drops below": {
+"de": "Melden, wenn ein Guthaben fällt unter",
+"es": "Avisar cuando un saldo baje de",
+"fr": "Notifier quand un solde passe sous",
+"tr": "Bakiye şunun altına inince bildir",
+"zh": "余额低于以下金额时通知"
+},
+"Notify when a limit is almost used up": {
+"de": "Benachrichtigen, wenn ein Limit fast aufgebraucht ist",
+"es": "Avisar cuando un límite esté a punto de agotarse",
+"fr": "Prévenir quand une limite est presque épuisée",
+"tr": "Limit dolmak üzereyken bildir",
+"zh": "限额即将用完时通知"
+},
+"Notify when a limit will run out within an hour at this pace": {
+"de": "Melden, wenn ein Limit bei diesem Tempo binnen einer Stunde aufgebraucht ist",
+"es": "Avisar si un límite se agotará en menos de una hora a este ritmo",
+"fr": "Prévenir si une limite sera épuisée dans l'heure à ce rythme",
+"tr": "Bu hızla 1 saat içinde dolacaksa bildir",
+"zh": "按当前速度一小时内用完时通知"
+},
+"Notify when a service incident starts and ends": {
+"de": "Melden, wenn eine Dienststörung beginnt und endet",
+"es": "Avisar cuando empiece y termine una incidencia del servicio",
+"fr": "Prévenir au début et à la fin d'un incident de service",
+"tr": "Servis sorunu başlayınca ve bitince bildir",
+"zh": "服务故障开始和结束时通知"
+},
+"Now: AI is idle, the Mac can sleep normally.": {
+"de": "Jetzt: KI ist inaktiv, der Mac kann normal schlafen.",
+"es": "Ahora: la IA está inactiva, el Mac puede entrar en reposo.",
+"fr": "Maintenant : l'IA est inactive, le Mac peut se mettre en veille.",
+"tr": "Şu an: AI boşta, Mac normal şekilde uyuyabilir.",
+"zh": "当前：AI 空闲，Mac 可正常睡眠。"
+},
+"Now: AI is working, keeping the Mac awake.": {
+"de": "Jetzt: KI arbeitet, Mac wird wach gehalten.",
+"es": "Ahora: la IA trabaja, el Mac se mantiene activo.",
+"fr": "Maintenant : l'IA travaille, le Mac est gardé éveillé.",
+"tr": "Şu an: AI çalışıyor, Mac uyanık tutuluyor.",
+"zh": "当前：AI 正在工作，保持 Mac 唤醒。"
+},
+"Now: {0}% → {1} · {2}": {
+"de": "Jetzt: {0} % → {1} · {2}",
+"es": "Ahora: {0} % → {1} · {2}",
+"fr": "Maintenant : {0} % → {1} · {2}",
+"tr": "Şu an: %{0} → {1} · {2}",
+"zh": "当前：{0}% → {1} · {2}"
+},
+"Off": {
+"de": "Aus",
+"es": "Desactivado",
+"fr": "Désactivé",
+"tr": "Kapalı",
+"zh": "关闭"
+},
+"Ollama (local models)": {
+"de": "Ollama (lokale Modelle)",
+"es": "Ollama (modelos locales)",
+"fr": "Ollama (modèles locaux)",
+"tr": "Ollama (yerel modeller)",
+"zh": "Ollama（本地模型）"
+},
+"Ollama is not running (127.0.0.1:11434 does not respond).": {
+"de": "Ollama läuft nicht (127.0.0.1:11434 antwortet nicht).",
+"es": "Ollama no está en ejecución (127.0.0.1:11434 no responde).",
+"fr": "Ollama n'est pas lancé (127.0.0.1:11434 ne répond pas).",
+"tr": "Ollama çalışmıyor (127.0.0.1:11434 yanıt vermiyor).",
+"zh": "Ollama 未运行（127.0.0.1:11434 无响应）。"
+},
+"Ollama returned an unexpected response": {
+"de": "Ollama hat unerwartet geantwortet",
+"es": "Ollama devolvió una respuesta inesperada",
+"fr": "Ollama a renvoyé une réponse inattendue",
+"tr": "Ollama beklenmeyen bir yanıt verdi",
+"zh": "Ollama 返回了意外的响应"
+},
+"Only while AI is working": {
+"de": "Nur während die KI arbeitet",
+"es": "Solo mientras la IA trabaja",
+"fr": "Seulement quand l'IA travaille",
+"tr": "Yalnızca AI çalışırken",
+"zh": "仅在 AI 工作时"
+},
+"Open Copilot settings": {
+"de": "Copilot-Einstellungen öffnen",
+"es": "Abrir ajustes de Copilot",
+"fr": "Ouvrir les réglages Copilot",
+"tr": "Copilot ayarlarını aç",
+"zh": "打开 Copilot 设置"
+},
+"Open Settings": {
+"de": "Einstellungen öffnen",
+"es": "Abrir Ajustes",
+"fr": "Ouvrir les réglages",
+"tr": "Ayarlar'ı aç",
+"zh": "打开设置"
+},
+"Open or install {0} in Terminal": {
+"de": "{0} im Terminal öffnen oder installieren",
+"es": "Abrir o instalar {0} en Terminal",
+"fr": "Ouvrir ou installer {0} dans Terminal",
+"tr": "{0} aracını Terminal'de aç ya da kur",
+"zh": "在终端中打开或安装 {0}"
+},
+"Open the key page": {
+"de": "Schlüsselseite öffnen",
+"es": "Abrir la página de claves",
+"fr": "Ouvrir la page des clés",
+"tr": "Anahtar sayfasını aç",
+"zh": "打开密钥页面"
+},
+"Open {0}": {
+"de": "{0} öffnen",
+"es": "Abrir {0}",
+"fr": "Ouvrir {0}",
+"tr": "{0} uygulamasını aç",
+"zh": "打开 {0}"
+},
+"OpenCode database not found (~/.local/share/opencode). Is OpenCode installed?": {
+"de": "OpenCode-Datenbank nicht gefunden (~/.local/share/opencode). Ist OpenCode installiert?",
+"es": "No se encontró la base de datos de OpenCode (~/.local/share/opencode). ¿Está instalado OpenCode?",
+"fr": "Base de données OpenCode introuvable (~/.local/share/opencode). OpenCode est-il installé ?",
+"tr": "OpenCode veritabanı bulunamadı (~/.local/share/opencode). OpenCode kurulu mu?",
+"zh": "未找到 OpenCode 数据库 (~/.local/share/opencode)。是否已安装 OpenCode？"
+},
+"Opens OpenCode's local database (~/.local/share/opencode/opencode.db) read-only: token counts per reply and the cost OpenCode calculated. No key needed; message content is not read.": {
+"de": "Öffnet die lokale OpenCode-Datenbank (~/.local/share/opencode/opencode.db) nur lesend: Tokens pro Antwort und die von OpenCode berechneten Kosten. Kein Schlüssel nötig; Nachrichteninhalte werden nicht gelesen.",
+"es": "Abre la base de datos local de OpenCode (~/.local/share/opencode/opencode.db) en modo de solo lectura: tokens por respuesta y el coste calculado por OpenCode. No necesita clave; no se lee el contenido de los mensajes.",
+"fr": "Ouvre la base de données locale d'OpenCode (~/.local/share/opencode/opencode.db) en lecture seule : tokens par réponse et coût calculé par OpenCode. Aucune clé requise ; le contenu des messages n'est pas lu.",
+"tr": "OpenCode'un yerel veritabanını (~/.local/share/opencode/opencode.db) salt okunur açar: her yanıtın token sayısı ve OpenCode'un hesapladığı maliyet. Anahtar gerekmez; mesaj içeriği okunmaz.",
+"zh": "以只读方式打开 OpenCode 的本地数据库 (~/.local/share/opencode/opencode.db)：每次回复的 Token 数和 OpenCode 计算的费用。无需密钥；不读取消息内容。"
+},
+"Output": {
+"de": "Ausgabe",
+"es": "Salida",
+"fr": "Sortie",
+"tr": "Çıktı",
+"zh": "输出"
+},
+"Pace marker on the rings": {
+"de": "Tempomarke auf den Ringen",
+"es": "Marca de ritmo en los anillos",
+"fr": "Repère de rythme sur les anneaux",
+"tr": "Halkalarda tempo işareti",
+"zh": "圆环上的进度标记"
+},
+"Plan value (this month)": {
+"de": "Planwert (dieser Monat)",
+"es": "Valor del plan (este mes)",
+"fr": "Valeur du forfait (ce mois-ci)",
+"tr": "Plan karşılığı (bu ay)",
+"zh": "套餐价值（本月）"
+},
+"Plays when a percentage changes: the number that changed and its ring come alive. If only new usage arrived the colors turn once. If nothing changed the icon stays still.": {
+"de": "Wird abgespielt, wenn sich ein Prozentwert ändert: Die betroffene Zahl und ihr Ring werden lebendig. Kam nur neue Nutzung hinzu, drehen sich die Farben einmal. Ohne Änderung bleibt das Symbol ruhig.",
+"es": "Se reproduce cuando cambia un porcentaje: el número que cambió y su anillo cobran vida. Si solo llegó uso nuevo, los colores giran una vez. Si nada cambió, el icono no se mueve.",
+"fr": "Se joue quand un pourcentage change : le nombre concerné et son anneau s'animent. Si seule une nouvelle utilisation est arrivée, les couleurs tournent une fois. Sans changement, l'icône reste immobile.",
+"tr": "Bir yüzde değiştiğinde oynar: değişen sayı ve halkası canlanır. Yalnızca yeni kullanım geldiyse renkler bir kez döner. Değişen bir şey yoksa ikon kıpırdamaz.",
+"zh": "百分比变化时播放：发生变化的数字和它的圆环会动起来。只有新用量时颜色转动一次。没有变化时图标保持不动。"
+},
+"Preview in the menu bar": {
+"de": "Vorschau in der Menüleiste",
+"es": "Vista previa en la barra de menús",
+"fr": "Aperçu dans la barre des menus",
+"tr": "Menü çubuğunda önizle",
+"zh": "在菜单栏中预览"
+},
+"Preview: {0}": {
+"de": "Vorschau: {0}",
+"es": "Vista previa: {0}",
+"fr": "Aperçu : {0}",
+"tr": "Önizle: {0}",
+"zh": "预览：{0}"
+},
+"Project": {
+"de": "Projekt",
+"es": "Proyecto",
+"fr": "Projet",
+"tr": "Proje",
+"zh": "项目"
+},
+"Queries Copilot's monthly premium request quota live. The editor plugin's session on this Mac (~/.config/github-copilot) is read and sent only to api.github.com. Unofficial endpoint, may break.": {
+"de": "Fragt das monatliche Kontingent an Premium-Anfragen von Copilot live ab. Die Sitzung des Editor-Plugins auf diesem Mac (~/.config/github-copilot) wird gelesen und nur an api.github.com gesendet. Inoffizieller Endpunkt, kann ausfallen.",
+"es": "Consulta en vivo la cuota mensual de solicitudes premium de Copilot. Se lee la sesión del complemento del editor en este Mac (~/.config/github-copilot) y solo se envía a api.github.com. Endpoint no oficial, puede dejar de funcionar.",
+"fr": "Interroge en direct le quota mensuel de requêtes premium de Copilot. La session du module de l'éditeur sur ce Mac (~/.config/github-copilot) est lue et envoyée uniquement à api.github.com. Point d'accès non officiel, peut cesser de fonctionner.",
+"tr": "Copilot'un aylık premium istek kotasını canlı sorar. Editör eklentisinin bu Mac'teki oturumu (~/.config/github-copilot) okunur ve yalnızca api.github.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
+"zh": "实时查询 Copilot 每月的高级请求配额。会读取这台 Mac 上编辑器插件的会话 (~/.config/github-copilot)，并且只发送到 api.github.com。非官方接口，可能失效。"
+},
+"Queries your ChatGPT plan's 5-hour and weekly limits live. Codex CLI's session on this Mac (~/.codex/auth.json) is read and sent only to chatgpt.com. Unofficial endpoint, may break. The session is not refreshed; if it expires, run Codex once.": {
+"de": "Fragt das 5-Stunden- und das Wochenlimit deines ChatGPT-Plans live ab. Die Sitzung der Codex CLI auf diesem Mac (~/.codex/auth.json) wird gelesen und nur an chatgpt.com gesendet. Inoffizieller Endpunkt, kann ausfallen. Die Sitzung wird nicht erneuert; läuft sie ab, Codex einmal starten.",
+"es": "Consulta en vivo los límites de 5 horas y semanal de tu plan de ChatGPT. Se lee la sesión de Codex CLI en este Mac (~/.codex/auth.json) y solo se envía a chatgpt.com. Endpoint no oficial, puede dejar de funcionar. La sesión no se renueva; si caduca, ejecuta Codex una vez.",
+"fr": "Interroge en direct les limites de 5 heures et hebdomadaire de votre forfait ChatGPT. La session de Codex CLI sur ce Mac (~/.codex/auth.json) est lue et envoyée uniquement à chatgpt.com. Point d'accès non officiel, peut cesser de fonctionner. La session n'est pas renouvelée ; si elle expire, lancez Codex une fois.",
+"tr": "ChatGPT planının 5 saatlik ve haftalık limitini canlı sorar. Codex CLI'ın bu Mac'teki oturumu (~/.codex/auth.json) okunur ve yalnızca chatgpt.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir. Oturum yenilenmez; süresi dolarsa Codex'i bir kez çalıştır.",
+"zh": "实时查询 ChatGPT 套餐的 5 小时限额和每周限额。会读取这台 Mac 上 Codex CLI 的会话 (~/.codex/auth.json)，并且只发送到 chatgpt.com。非官方接口，可能失效。会话不会自动续期；过期后请运行一次 Codex。"
+},
+"Query with the session (full detail)": {
+"de": "Abfrage mit der Sitzung (volle Details)",
+"es": "Consulta con la sesión (detalle completo)",
+"fr": "Requête avec la session (détail complet)",
+"tr": "Oturumla sorgu (tam ayrıntı)",
+"zh": "用会话查询（完整明细）"
+},
+"Quit": {
+"de": "Beenden",
+"es": "Salir",
+"fr": "Quitter",
+"tr": "Çık",
+"zh": "退出"
+},
+"Rate limited — try again in a moment.": {
+"de": "Ratenlimit – gleich noch einmal versuchen.",
+"es": "Límite de solicitudes: inténtalo de nuevo en un momento.",
+"fr": "Limite de débit — réessayez dans un instant.",
+"tr": "Hız sınırı — biraz sonra tekrar dene.",
+"zh": "请求过于频繁——请稍后重试。"
+},
+"Read the session with Claude Code's own tool": {
+"de": "Sitzung mit dem Werkzeug von Claude Code lesen",
+"es": "Leer la sesión con la herramienta de Claude Code",
+"fr": "Lire la session avec l'outil de Claude Code",
+"tr": "Oturumu Claude Code'un kendi aracıyla oku",
+"zh": "用 Claude Code 自己的工具读取会话"
+},
+"Reads the Codex CLI session logs under ~/.codex/sessions. No key needed. Cost is not shown.": {
+"de": "Liest die Sitzungsprotokolle der Codex CLI unter ~/.codex/sessions. Kein Schlüssel nötig. Kosten werden nicht angezeigt.",
+"es": "Lee los registros de sesión de Codex CLI en ~/.codex/sessions. No necesita clave. No se muestra el coste.",
+"fr": "Lit les journaux de session de Codex CLI dans ~/.codex/sessions. Aucune clé requise. Le coût n'est pas affiché.",
+"tr": "~/.codex/sessions altındaki Codex CLI oturum loglarını okur. Anahtar gerekmez. Maliyet gösterilmez.",
+"zh": "读取 ~/.codex/sessions 下的 Codex CLI 会话日志。无需密钥。不显示费用。"
+},
+"Reads the Gemini CLI session files under ~/.gemini/tmp. No key needed. It only sees Gemini CLI usage; gemini.google.com and Antigravity usage cannot be read.": {
+"de": "Liest die Sitzungsdateien der Gemini CLI unter ~/.gemini/tmp. Kein Schlüssel nötig. Erfasst nur die Nutzung der Gemini CLI; gemini.google.com und Antigravity können nicht gelesen werden.",
+"es": "Lee los archivos de sesión de Gemini CLI en ~/.gemini/tmp. No necesita clave. Solo ve el uso de Gemini CLI; el uso de gemini.google.com y Antigravity no se puede leer.",
+"fr": "Lit les fichiers de session de Gemini CLI dans ~/.gemini/tmp. Aucune clé requise. Seule l'utilisation de Gemini CLI est visible ; celle de gemini.google.com et d'Antigravity ne peut pas être lue.",
+"tr": "~/.gemini/tmp altındaki Gemini CLI oturum dosyalarını okur. Anahtar gerekmez. Yalnızca Gemini CLI kullanımını görür; gemini.google.com ve Antigravity kullanımı okunamaz.",
+"zh": "读取 ~/.gemini/tmp 下的 Gemini CLI 会话文件。无需密钥。只能看到 Gemini CLI 的用量，无法读取 gemini.google.com 和 Antigravity 的用量。"
+},
+"Reads the JSONL logs under ~/.claude/projects and ~/.config/claude/projects. No key needed. Cost is an estimate from the model price table.": {
+"de": "Liest die JSONL-Protokolle unter ~/.claude/projects und ~/.config/claude/projects. Kein Schlüssel nötig. Die Kosten sind eine Schätzung anhand der Modellpreistabelle.",
+"es": "Lee los registros JSONL de ~/.claude/projects y ~/.config/claude/projects. No necesita clave. El coste es una estimación basada en la tabla de precios de los modelos.",
+"fr": "Lit les journaux JSONL dans ~/.claude/projects et ~/.config/claude/projects. Aucune clé requise. Le coût est une estimation d'après la grille tarifaire des modèles.",
+"tr": "~/.claude/projects ve ~/.config/claude/projects altındaki JSONL loglarını okur. Anahtar gerekmez. Maliyet, model fiyat tablosundan tahminidir.",
+"zh": "读取 ~/.claude/projects 和 ~/.config/claude/projects 下的 JSONL 日志。无需密钥。费用根据模型价格表估算。"
+},
+"Reads the Qwen Code chat logs under ~/.qwen/projects. No key needed. It only sees Qwen Code usage; chat.qwen.ai usage cannot be read.": {
+"de": "Liest die Chatprotokolle von Qwen Code unter ~/.qwen/projects. Kein Schlüssel nötig. Erfasst nur die Nutzung von Qwen Code; chat.qwen.ai kann nicht gelesen werden.",
+"es": "Lee los registros de chat de Qwen Code en ~/.qwen/projects. No necesita clave. Solo ve el uso de Qwen Code; el uso de chat.qwen.ai no se puede leer.",
+"fr": "Lit les journaux de discussion de Qwen Code dans ~/.qwen/projects. Aucune clé requise. Seule l'utilisation de Qwen Code est visible ; celle de chat.qwen.ai ne peut pas être lue.",
+"tr": "~/.qwen/projects altındaki Qwen Code sohbet kayıtlarını okur. Anahtar gerekmez. Yalnızca Qwen Code kullanımını görür; chat.qwen.ai kullanımı okunamaz.",
+"zh": "读取 ~/.qwen/projects 下的 Qwen Code 聊天记录。无需密钥。只能看到 Qwen Code 的用量，无法读取 chat.qwen.ai 的用量。"
+},
+"Records start on {0}. Claude Code deletes old session files after 30 days; AI Token Bar keeps the daily totals from here on, so this view fills up over time.": {
+"de": "Die Einträge beginnen am {0}. Claude Code löscht alte Sitzungsdateien nach 30 Tagen; AI Token Bar bewahrt die Tagessummen ab jetzt auf, die Ansicht füllt sich also mit der Zeit.",
+"es": "Los registros empiezan el {0}. Claude Code borra los archivos de sesión antiguos a los 30 días; AI Token Bar guarda los totales diarios a partir de ahora, así que esta vista se irá llenando.",
+"fr": "Les enregistrements commencent le {0}. Claude Code supprime les anciens fichiers de session après 30 jours ; AI Token Bar conserve désormais les totaux quotidiens, cette vue se remplira donc avec le temps.",
+"tr": "Kayıtlar {0} tarihinden başlıyor. Claude Code eski oturum dosyalarını 30 gün sonra siler; AI Token Bar bundan sonraki günlerin toplamlarını saklar, bu görünüm zamanla dolar.",
+"zh": "记录始于 {0}。Claude Code 会在 30 天后删除旧的会话文件；AI Token Bar 从现在起保存每日合计，此视图会随时间逐渐填满。"
+},
+"Red: a source stopped working · amber: service incident · blue: an update is available. The popover names it next to a dot of the same color; it disappears on its own when the issue is over.": {
+"de": "Rot: eine Quelle funktioniert nicht mehr · gelb: Störung beim Dienst · blau: Update verfügbar. Das Fenster erklärt es neben einem Punkt in derselben Farbe; er verschwindet von selbst, wenn das Problem vorbei ist.",
+"es": "Rojo: una fuente dejó de funcionar · ámbar: incidencia del servicio · azul: hay una actualización. La ventana lo explica junto a un punto del mismo color; desaparece solo cuando el problema termina.",
+"fr": "Rouge : une source ne fonctionne plus · ambre : incident de service · bleu : mise à jour disponible. La fenêtre l'explique à côté d'une pastille de la même couleur ; elle disparaît d'elle-même une fois le problème réglé.",
+"tr": "Kırmızı: çalışan bir kaynak bozuldu · turuncu: servis sorunu · mavi: yeni sürüm var. Ne olduğu açılır pencerede aynı renkli noktanın yanında yazar; sorun geçince kendiliğinden kaybolur.",
+"zh": "红色：某个来源不再正常 · 琥珀色：服务故障 · 蓝色：有新版本。弹出窗口会在同色圆点旁说明原因；问题解决后自动消失。"
+},
+"Refresh": {
+"de": "Neu laden",
+"es": "Actualizar",
+"fr": "Actualiser",
+"tr": "Yenile",
+"zh": "刷新"
+},
+"Refresh interval": {
+"de": "Aktualisierungsintervall",
+"es": "Intervalo de actualización",
+"fr": "Intervalle d'actualisation",
+"tr": "Yenileme aralığı",
+"zh": "刷新间隔"
+},
+"Refreshing": {
+"de": "Lädt",
+"es": "Actualizando",
+"fr": "Actualisation",
+"tr": "Yenileniyor",
+"zh": "正在刷新"
+},
+"Remaining: {0}": {
+"de": "Verbleibend: {0}",
+"es": "Restante: {0}",
+"fr": "Restant : {0}",
+"tr": "Kalan: {0}",
+"zh": "剩余：{0}"
+},
+"Remind running sessions": {
+"de": "In offenen Sitzungen erinnern",
+"es": "Avisar en las sesiones abiertas",
+"fr": "Rappeler dans les sessions ouvertes",
+"tr": "Açık oturumlarda hatırlat",
+"zh": "在已打开的会话中提醒"
+},
+"Remove bridge": {
+"de": "Brücke entfernen",
+"es": "Quitar puente",
+"fr": "Retirer le pont",
+"tr": "Köprüyü kaldır",
+"zh": "移除桥接"
+},
+"Remove rule": {
+"de": "Regel entfernen",
+"es": "Eliminar regla",
+"fr": "Supprimer la règle",
+"tr": "Kuralı sil",
+"zh": "删除规则"
+},
+"Repeats": {
+"de": "Wiederholungen",
+"es": "Repeticiones",
+"fr": "Répétitions",
+"tr": "Tekrar sayısı",
+"zh": "重复次数"
+},
+"Reported on the service's own status page. It clears when the incident is closed.": {
+"de": "Auf der Statusseite des Dienstes gemeldet. Verschwindet, wenn die Störung behoben ist.",
+"es": "Comunicada en la página de estado del propio servicio. Desaparece cuando la incidencia se cierra.",
+"fr": "Signalé sur la page d'état du service. Disparaît à la clôture de l'incident.",
+"tr": "Servisin kendi durum sayfasında bildirilen sorun. Sorun kapanınca kaybolur.",
+"zh": "来自该服务自己的状态页。故障结束后自动消失。"
+},
+"Rings only": {
+"de": "Nur Ringe",
+"es": "Solo los anillos",
+"fr": "Anneaux seulement",
+"tr": "Yalnızca halkalar",
+"zh": "仅圆环"
+},
+"Save": {
+"de": "Sichern",
+"es": "Guardar",
+"fr": "Enregistrer",
+"tr": "Kaydet",
+"zh": "保存"
+},
+"Saved": {
+"de": "Gesichert",
+"es": "Guardado",
+"fr": "Enregistré",
+"tr": "Kaydedildi",
+"zh": "已保存"
+},
+"Second limit only (week)": {
+"de": "Nur zweites Limit (Woche)",
+"es": "Solo el segundo límite (semana)",
+"fr": "Deuxième limite seulement (semaine)",
+"tr": "Yalnızca ikinci limit (hafta)",
+"zh": "仅第二个限额（本周）"
+},
+"Send a test notification": {
+"de": "Testmitteilung senden",
+"es": "Enviar notificación de prueba",
+"fr": "Envoyer une notification de test",
+"tr": "Deneme bildirimi gönder",
+"zh": "发送测试通知"
+},
+"Send now": {
+"de": "Jetzt senden",
+"es": "Enviar ahora",
+"fr": "Envoyer maintenant",
+"tr": "Şimdi gönder",
+"zh": "立即发送"
+},
+"Sending…": {
+"de": "Wird gesendet…",
+"es": "Enviando…",
+"fr": "Envoi…",
+"tr": "Gönderiliyor…",
+"zh": "正在发送…"
+},
+"Service incident": {
+"de": "Störung beim Dienst",
+"es": "Incidencia del servicio",
+"fr": "Incident de service",
+"tr": "Servis sorunu",
+"zh": "服务故障"
+},
+"Settings": {
+"de": "Einstellungen",
+"es": "Ajustes",
+"fr": "Réglages",
+"tr": "Ayarlar",
+"zh": "设置"
+},
+"Shake on an error": {
+"de": "Bei einem Fehler schütteln",
+"es": "Sacudir ante un error",
+"fr": "Secouer en cas d'erreur",
+"tr": "Hata olunca sarsıl",
+"zh": "出错时抖动"
+},
+"Shortcut to open the popover": {
+"de": "Kurzbefehl zum Öffnen",
+"es": "Atajo para abrir la ventana",
+"fr": "Raccourci pour ouvrir la fenêtre",
+"tr": "Pencereyi açan kısayol",
+"zh": "打开窗口的快捷键"
+},
+"Show at the top of the popover": {
+"de": "Oben im Fenster anzeigen",
+"es": "Mostrar arriba en la ventana",
+"fr": "Afficher en haut de la fenêtre",
+"tr": "Açılır pencerede en üstte göster",
+"zh": "在弹出窗口顶部显示"
+},
+"Show in the menu bar": {
+"de": "In der Menüleiste anzeigen",
+"es": "Mostrar en la barra de menús",
+"fr": "Afficher dans la barre des menus",
+"tr": "Menü çubuğunda göster",
+"zh": "在菜单栏显示"
+},
+"Show service incidents": {
+"de": "Dienststörungen anzeigen",
+"es": "Mostrar incidencias del servicio",
+"fr": "Afficher les incidents de service",
+"tr": "Servis sorunlarını göster",
+"zh": "显示服务故障"
+},
+"Show the limits in Claude Code's status line": {
+"de": "Limits in der Statuszeile von Claude Code anzeigen",
+"es": "Mostrar los límites en la línea de estado de Claude Code",
+"fr": "Afficher les limites dans la ligne d'état de Claude Code",
+"tr": "Limitleri Claude Code'un durum satırında göster",
+"zh": "在 Claude Code 状态栏中显示限额"
+},
+"Show while an AI tool is working": {
+"de": "Anzeigen, während ein KI-Tool arbeitet",
+"es": "Mostrar mientras una herramienta de IA trabaja",
+"fr": "Montrer quand un outil d'IA travaille",
+"tr": "AI çalışırken göster",
+"zh": "AI 工具运行时提示"
+},
+"Shown after a tool has worked for at least half a minute and then stops; it lags by 10–20 seconds. It means the tool stopped, not that the job is finished (it may be waiting for your answer).": {
+"de": "Erscheint, wenn ein Tool mindestens eine halbe Minute gearbeitet hat und dann stoppt; 10–20 Sekunden verzögert. Es bedeutet „gestoppt“, nicht „fertig“ (vielleicht wartet es auf deine Antwort).",
+"es": "Se muestra cuando una herramienta ha trabajado al menos medio minuto y se detiene; tarda 10–20 segundos. Indica que se detuvo, no que terminó (puede estar esperando tu respuesta).",
+"fr": "Affichée quand un outil a travaillé au moins une demi-minute puis s'arrête ; avec 10 à 20 secondes de retard. Elle signale l'arrêt, pas la fin du travail (l'outil attend peut-être votre réponse).",
+"tr": "Araç en az yarım dakika çalışıp durduğunda gösterilir; 10–20 saniye gecikir. Aracın işi bitirdiğini değil, durduğunu gösterir (soru sormak için de durmuş olabilir).",
+"zh": "工具至少运行半分钟后停止时显示；有 10–20 秒延迟。它表示工具已停止，而不是任务已完成（也可能在等待你的回答）。"
+},
+"Source": {
+"de": "Quelle",
+"es": "Fuente",
+"fr": "Source",
+"tr": "Kaynak",
+"zh": "来源"
+},
+"Source error": {
+"de": "Fehler bei einer Quelle",
+"es": "Error de una fuente",
+"fr": "Erreur d'une source",
+"tr": "Kaynak hatası",
+"zh": "来源出错"
+},
+"Sources": {
+"de": "Quellen",
+"es": "Fuentes",
+"fr": "Sources",
+"tr": "Kaynaklar",
+"zh": "来源"
+},
+"Spinner while something is in progress": {
+"de": "Laufanzeige, während etwas läuft",
+"es": "Indicador giratorio mientras algo está en curso",
+"fr": "Indicateur tournant pendant une opération",
+"tr": "İş sürerken dönen ışık",
+"zh": "操作进行时显示转动光点"
+},
+"Start a new window when the time runs out": {
+"de": "Neues Fenster starten, wenn die Zeit abgelaufen ist",
+"es": "Iniciar una nueva ventana cuando se acabe el tiempo",
+"fr": "Démarrer une nouvelle fenêtre à la fin du délai",
+"tr": "Süre dolunca yeni pencereyi başlat",
+"zh": "时间用完后开始新窗口"
+},
+"Status check interval": {
+"de": "Prüfintervall für den Status",
+"es": "Intervalo de comprobación del estado",
+"fr": "Intervalle de vérification de l'état",
+"tr": "Durum kontrol aralığı",
+"zh": "状态检查间隔"
+},
+"Status line bridge (does not touch the session)": {
+"de": "Statuszeilen-Brücke (rührt die Sitzung nicht an)",
+"es": "Puente de la línea de estado (no toca la sesión)",
+"fr": "Pont de la ligne d'état (ne touche pas à la session)",
+"tr": "Durum satırı köprüsü (oturuma dokunmaz)",
+"zh": "状态栏桥接（不接触会话）"
+},
+"Stay awake with the lid closed": {
+"de": "Auch bei geschlossenem Deckel wach bleiben",
+"es": "Seguir activo con la tapa cerrada",
+"fr": "Rester éveillé capot fermé",
+"tr": "Kapak kapalıyken de uyanık kal",
+"zh": "合上盖子时也保持唤醒"
+},
+"Stays amber from 80% and red from 95%; faded red once the limit is used up. Not an animation, just how the icon rests.": {
+"de": "Bleibt ab 80 % gelb und ab 95 % rot; blasses Rot, wenn das Limit aufgebraucht ist. Keine Animation, sondern der Ruhezustand.",
+"es": "Queda ámbar desde el 80 % y rojo desde el 95 %; rojo apagado cuando el límite se agota. No es una animación, sino el aspecto en reposo.",
+"fr": "Reste ambre à partir de 80 % et rouge à partir de 95 % ; rouge estompé quand la limite est épuisée. Pas une animation, juste l'aspect au repos.",
+"tr": "%80'den sonra turuncu, %95'ten sonra kırmızı kalır; limit dolunca soluk kırmızı olur. Animasyon değil, ikonun duran hali.",
+"zh": "80% 起保持琥珀色，95% 起保持红色；限额用完后变为淡红色。这不是动画，而是图标的静止外观。"
+},
+"Subtle": {
+"de": "Dezent",
+"es": "Discreto",
+"fr": "Discret",
+"tr": "Sade",
+"zh": "低调"
+},
+"Support development": {
+"de": "Entwicklung unterstützen",
+"es": "Apoyar el desarrollo",
+"fr": "Soutenir le développement",
+"tr": "Geliştirmeyi destekle",
+"zh": "支持开发"
+},
+"Switch running iTerm2 sessions automatically (experimental)": {
+"de": "Offene iTerm2-Sitzungen automatisch umschalten (experimentell)",
+"es": "Cambiar automáticamente las sesiones abiertas de iTerm2 (experimental)",
+"fr": "Basculer automatiquement les sessions iTerm2 ouvertes (expérimental)",
+"tr": "Açık iTerm2 oturumlarını otomatik geçir (deneysel)",
+"zh": "自动切换已打开的 iTerm2 会话（实验性）"
+},
+"System": {
+"de": "System",
+"es": "Sistema",
+"fr": "Système",
+"tr": "Sistem",
+"zh": "跟随系统"
+},
+"The ChatGPT session has expired. Run Codex once, then refresh.": {
+"de": "Die ChatGPT-Sitzung ist abgelaufen. Codex einmal starten, dann aktualisieren.",
+"es": "La sesión de ChatGPT ha caducado. Ejecuta Codex una vez y luego actualiza.",
+"fr": "La session ChatGPT a expiré. Lancez Codex une fois, puis actualisez.",
+"tr": "ChatGPT oturumunun süresi dolmuş. Codex'i bir kez çalıştır, sonra yenile.",
+"zh": "ChatGPT 会话已过期。请运行一次 Codex，然后刷新。"
+},
+"The Copilot session on this Mac is invalid or outdated. Sign out and back in to the Copilot plugin in your editor.": {
+"de": "Die Copilot-Sitzung auf diesem Mac ist ungültig oder veraltet. Im Copilot-Plugin des Editors ab- und wieder anmelden.",
+"es": "La sesión de Copilot en este Mac no es válida o está caducada. Cierra sesión y vuelve a iniciarla en el complemento de Copilot de tu editor.",
+"fr": "La session Copilot sur ce Mac est invalide ou périmée. Déconnectez-vous puis reconnectez-vous au module Copilot de votre éditeur.",
+"tr": "Bu Mac'teki Copilot oturumu geçersiz ya da eski. Editöründeki Copilot eklentisinde çıkış yapıp yeniden giriş yap.",
+"zh": "这台 Mac 上的 Copilot 会话无效或已过期。请在编辑器的 Copilot 插件中退出后重新登录。"
+},
+"The app is not running as an .app bundle.": {
+"de": "Die App läuft nicht als .app-Paket.",
+"es": "La app no se está ejecutando como paquete .app.",
+"fr": "L'app ne s'exécute pas en tant que paquet .app.",
+"tr": "Uygulama .app paketi olarak çalışmıyor.",
+"zh": "应用未以 .app 包的形式运行。"
+},
+"The arc slowly unwinds, then sparkles. Only once per window, and only after the reset time has really passed.": {
+"de": "Der Bogen spult langsam zurück und funkelt dann. Nur einmal pro Fenster und nur, wenn die Rücksetzzeit wirklich vorbei ist.",
+"es": "El arco se rebobina lentamente y luego destella. Solo una vez por ventana, y solo cuando la hora de reinicio ya pasó de verdad.",
+"fr": "L'arc se rembobine lentement, puis scintille. Une seule fois par fenêtre, et seulement quand l'heure de réinitialisation est vraiment passée.",
+"tr": "Yay yavaşça geri sarılır, ardından parıltı çıkar. Her pencere için yalnızca bir kez, sıfırlanma saati gerçekten geçtiyse.",
+"zh": "圆弧缓慢回卷，然后闪烁。每个窗口只播放一次，且仅在重置时间确实已过时。"
+},
+"The bridge is installed. Your limits show up here once you send a message in Claude Code.": {
+"de": "Die Brücke ist installiert. Die Limits erscheinen hier, sobald du in Claude Code eine Nachricht sendest.",
+"es": "El puente está instalado. Los límites aparecerán aquí cuando envíes un mensaje en Claude Code.",
+"fr": "Le pont est installé. Vos limites apparaîtront ici dès que vous enverrez un message dans Claude Code.",
+"tr": "Köprü kurulu. Claude Code'da bir mesaj gönderdiğinde limitler burada görünür.",
+"zh": "桥接已安装。在 Claude Code 中发送一条消息后，限额会显示在这里。"
+},
+"The bridge points the statusLine command in ~/.claude/settings.json at this app. If you already have a status line it is kept and keeps running as before; a backup of the file is made before the first change (settings.json.aitokenbar-backup). \"Remove\" restores it. Remove the bridge before deleting the app.": {
+"de": "Die Brücke leitet den statusLine-Befehl in ~/.claude/settings.json an diese App. Eine vorhandene Statuszeile bleibt erhalten und läuft weiter wie bisher; vor der ersten Änderung wird die Datei gesichert (settings.json.aitokenbar-backup). „Entfernen“ stellt sie wieder her. Entferne die Brücke, bevor du die App löschst.",
+"es": "El puente dirige el comando statusLine de ~/.claude/settings.json a esta app. Si ya tienes una línea de estado, se conserva y sigue funcionando igual; antes del primer cambio se hace una copia del archivo (settings.json.aitokenbar-backup). \"Quitar\" lo restaura. Quita el puente antes de eliminar la app.",
+"fr": "Le pont dirige la commande statusLine de ~/.claude/settings.json vers cette app. Si vous avez déjà une ligne d'état, elle est conservée et continue de fonctionner ; une copie du fichier est faite avant la première modification (settings.json.aitokenbar-backup). « Retirer » la rétablit. Retirez le pont avant de supprimer l'app.",
+"tr": "Köprü, ~/.claude/settings.json dosyasındaki statusLine komutunu bu uygulamaya yönlendirir. Mevcut durum satırın varsa saklanır ve aynen çalışmaya devam eder; ilk değişiklikten önce dosyanın yedeği alınır (settings.json.aitokenbar-backup). \"Kaldır\" eski haline döndürür. Uygulamayı silmeden önce köprüyü kaldır.",
+"zh": "桥接会把 ~/.claude/settings.json 中的 statusLine 命令指向本应用。如果你已有状态栏，它会被保留并照常运行；首次修改前会备份该文件 (settings.json.aitokenbar-backup)。“移除”可恢复原状。删除应用前请先移除桥接。"
+},
+"The downloaded package is not the expected app.": {
+"de": "Das geladene Paket ist nicht die erwartete App.",
+"es": "El paquete descargado no es la app esperada.",
+"fr": "Le paquet téléchargé n'est pas l'app attendue.",
+"tr": "İndirilen paket beklenen uygulama değil.",
+"zh": "下载的安装包不是预期的应用。"
+},
+"The installation did not complete; see the error above.": {
+"de": "Die Installation wurde nicht abgeschlossen; siehe Fehler oben.",
+"es": "La instalación no se completó; revisa el error de arriba.",
+"fr": "L'installation n'a pas abouti ; voir l'erreur ci-dessus.",
+"tr": "Kurulum tamamlanamadı; yukarıdaki hataya bak.",
+"zh": "安装未完成；请查看上面的错误。"
+},
+"The limits shown are from {0} ago.": {
+"de": "Die angezeigten Limits sind {0} alt.",
+"es": "Los límites mostrados son de hace {0}.",
+"fr": "Les limites affichées datent d'il y a {0}.",
+"tr": "Gösterilen limit verisi {0} önceye ait.",
+"zh": "显示的限额数据来自 {0}前。"
+},
+"The public status pages of Claude and OpenAI are checked at this interval, independently of the refresh interval. No credentials are sent. Only problems that affect Claude Code, Codex or the APIs count; when one is reported, the menu bar icon gets an amber dot and the popover says what it is.": {
+"de": "Die öffentlichen Statusseiten von Claude und OpenAI werden in diesem Abstand abgefragt, unabhängig vom Aktualisierungsintervall. Es werden keine Zugangsdaten gesendet. Es zählen nur Probleme, die Claude Code, Codex oder die APIs betreffen; wird eines gemeldet, zeigt das Menüleistensymbol einen gelben Punkt und das Fenster erklärt es.",
+"es": "Las páginas de estado públicas de Claude y OpenAI se consultan con este intervalo, independiente del de actualización. No se envían credenciales. Solo cuentan los problemas que afectan a Claude Code, Codex o las API; cuando se comunica uno, el icono de la barra de menús muestra un punto ámbar y la ventana lo explica.",
+"fr": "Les pages d'état publiques de Claude et d'OpenAI sont consultées à cet intervalle, indépendamment de l'intervalle d'actualisation. Aucun identifiant n'est envoyé. Seuls comptent les problèmes touchant Claude Code, Codex ou les API ; quand il y en a un, l'icône de la barre des menus affiche une pastille ambre et la fenêtre l'explique.",
+"tr": "Claude ve OpenAI'ın herkese açık durum sayfaları bu aralıkla sorulur; yenileme aralığından bağımsızdır. Kimlik bilgisi gönderilmez. Yalnızca Claude Code, Codex ve API'leri etkileyen sorunlar sayılır; bildirilince menü çubuğu ikonunda turuncu nokta, açılır pencerede açıklaması görünür.",
+"zh": "按此间隔查询 Claude 和 OpenAI 的公开状态页，与刷新间隔无关。不会发送任何凭据。只统计影响 Claude Code、Codex 或 API 的问题；出现时，菜单栏图标出现琥珀色圆点，弹出窗口说明原因。"
+},
+"The session has expired. Run Claude Code once; the limits come back on their own.": {
+"de": "Die Sitzung ist abgelaufen. Claude Code einmal starten; die Limits kommen von selbst zurück.",
+"es": "La sesión ha caducado. Ejecuta Claude Code una vez; los límites vuelven solos.",
+"fr": "La session a expiré. Lancez Claude Code une fois ; les limites reviennent d'elles-mêmes.",
+"tr": "Oturum süresi dolmuş. Claude Code'u bir kez çalıştır; limitler kendiliğinden geri gelir.",
+"zh": "会话已过期。请运行一次 Claude Code，限额会自动恢复。"
+},
+"The source of the menu bar rings: how much of the 5-hour and weekly limits has been used. The Claude Code session in the Keychain is read and sent only to api.anthropic.com. Unofficial endpoint, may break.": {
+"de": "Die Quelle der Ringe in der Menüleiste: wie viel vom 5-Stunden- und vom Wochenlimit verbraucht ist. Die Claude-Code-Sitzung im Schlüsselbund wird gelesen und nur an api.anthropic.com gesendet. Inoffizieller Endpunkt, kann ausfallen.",
+"es": "El origen de los anillos de la barra de menús: qué porcentaje de los límites de 5 horas y semanal se ha usado. Se lee la sesión de Claude Code del llavero y solo se envía a api.anthropic.com. Endpoint no oficial, puede dejar de funcionar.",
+"fr": "La source des anneaux de la barre des menus : la part utilisée des limites de 5 heures et hebdomadaire. La session Claude Code du trousseau est lue et envoyée uniquement à api.anthropic.com. Point d'accès non officiel, peut cesser de fonctionner.",
+"tr": "Menü çubuğundaki halkaların kaynağı: 5 saatlik ve haftalık limitin yüzde kaçı kullanıldı. Claude Code'un Keychain'deki oturumu okunur ve yalnızca api.anthropic.com'a gönderilir. Resmi olmayan uç nokta, bozulabilir.",
+"zh": "菜单栏圆环的数据来源：5 小时限额和每周限额已使用的百分比。会读取钥匙串中的 Claude Code 会话，并且只发送到 api.anthropic.com。非官方接口，可能失效。"
+},
+"The status line bridge is not installed: Settings → Sources → \"Install bridge\".": {
+"de": "Die Statuszeilen-Brücke ist nicht installiert: Einstellungen → Quellen → „Brücke installieren“.",
+"es": "El puente de la línea de estado no está instalado: Ajustes → Fuentes → \"Instalar puente\".",
+"fr": "Le pont de la ligne d'état n'est pas installé : Réglages → Sources → « Installer le pont ».",
+"tr": "Durum satırı köprüsü kurulu değil: Ayarlar → Kaynaklar → \"Köprüyü kur\".",
+"zh": "状态栏桥接尚未安装：设置 → 来源 → “安装桥接”。"
+},
+"The status page no longer reports a problem.": {
+"de": "Die Statusseite meldet kein Problem mehr.",
+"es": "La página de estado ya no informa de ningún problema.",
+"fr": "La page d'état ne signale plus de problème.",
+"tr": "Durum sayfası artık sorun bildirmiyor.",
+"zh": "状态页不再报告问题。"
+},
+"This month": {
+"de": "Dieser Monat",
+"es": "Este mes",
+"fr": "Ce mois-ci",
+"tr": "Bu ay",
+"zh": "本月"
+},
+"Time until reset in the menu bar": {
+"de": "Zeit bis zum Reset in der Menüleiste",
+"es": "Tiempo hasta el reinicio en la barra de menús",
+"fr": "Temps avant réinitialisation dans la barre des menus",
+"tr": "Menü çubuğunda sıfırlanmaya kalan süre",
+"zh": "在菜单栏显示距重置的时间"
+},
+"Tint a ring as it fills up": {
+"de": "Ring beim Füllen einfärben",
+"es": "Teñir el anillo al llenarse",
+"fr": "Teinter l'anneau qui se remplit",
+"tr": "Dolan halkayı renklendir",
+"zh": "圆环变满时着色"
+},
+"To install: https://ollama.com/download": {
+"de": "Zum Installieren: https://ollama.com/download",
+"es": "Para instalar: https://ollama.com/download",
+"fr": "Pour installer : https://ollama.com/download",
+"tr": "Kurmak için: https://ollama.com/download",
+"zh": "安装地址：https://ollama.com/download"
+},
+"Today": {
+"de": "Heute",
+"es": "Hoy",
+"fr": "Aujourd'hui",
+"tr": "Bugün",
+"zh": "今天"
+},
+"Tokens": {
+"de": "Tokens",
+"es": "Tokens",
+"fr": "Tokens",
+"tr": "Token",
+"zh": "Token"
+},
+"Unauthorized — check the key.": {
+"de": "Nicht autorisiert – Schlüssel prüfen.",
+"es": "No autorizado: revisa la clave.",
+"fr": "Non autorisé — vérifiez la clé.",
+"tr": "Yetkisiz — anahtarı kontrol et.",
+"zh": "未授权——请检查密钥。"
+},
+"Up to date ({0}).": {
+"de": "Aktuell ({0}).",
+"es": "Actualizado ({0}).",
+"fr": "À jour ({0}).",
+"tr": "Güncel ({0}).",
+"zh": "已是最新版本 ({0})。"
+},
+"Update": {
+"de": "Update",
+"es": "Instalar",
+"fr": "Mettre à jour",
+"tr": "Güncelle",
+"zh": "更新"
+},
+"Update ({0})": {
+"de": "Aktualisieren ({0})",
+"es": "Actualizar ({0})",
+"fr": "Mettre à jour ({0})",
+"tr": "Güncelle ({0})",
+"zh": "更新 ({0})"
+},
+"Update available": {
+"de": "Update verfügbar",
+"es": "Actualización disponible",
+"fr": "Mise à jour disponible",
+"tr": "Güncelleme var",
+"zh": "有新版本"
+},
+"Update failed: {0}": {
+"de": "Aktualisierung fehlgeschlagen: {0}",
+"es": "No se pudo actualizar: {0}",
+"fr": "Échec de la mise à jour : {0}",
+"tr": "Güncellenemedi: {0}",
+"zh": "更新失败：{0}"
+},
+"Updates": {
+"de": "Updates",
+"es": "Actualizaciones",
+"fr": "Mises à jour",
+"tr": "Güncelleme",
+"zh": "更新"
+},
+"Used share of the separate weekly limit for {0}.": {
+"de": "Genutzter Anteil des eigenen Wochenlimits für {0}.",
+"es": "Parte usada del límite semanal propio de {0}.",
+"fr": "Part utilisée de la limite hebdomadaire propre à {0}.",
+"tr": "{0} modelinin ayrı tutulan haftalık limitinin kullanılan kısmı.",
+"zh": "{0} 单独周限额的已用比例。"
+},
+"Version {0}": {
+"de": "Version {0}",
+"es": "Versión {0}",
+"fr": "Version {0}",
+"tr": "Sürüm {0}",
+"zh": "版本 {0}"
+},
+"Version {0} · install it with \"Update\" below": {
+"de": "Version {0} · mit „Update“ unten installieren",
+"es": "Versión {0} · se instala con «Instalar», abajo",
+"fr": "Version {0} · à installer avec « Mettre à jour », ci-dessous",
+"tr": "Sürüm {0} · aşağıdaki \"Güncelle\" ile kurulur",
+"zh": "版本 {0} · 点下方“更新”安装"
+},
+"Warn at limit thresholds (80%, 95%, 100%)": {
+"de": "An Schwellen warnen (80 %, 95 %, 100 %)",
+"es": "Avisar en los umbrales (80 %, 95 %, 100 %)",
+"fr": "Alerter aux seuils (80 %, 95 %, 100 %)",
+"tr": "Limit eşiklerinde uyar (%80, %95, %100)",
+"zh": "到达阈值时提醒（80%、95%、100%）"
+},
+"Watches the CPU use of Claude Code, Codex, Gemini, Qwen, Copilot and Ollama processes; lets go 2 minutes after work stops.": {
+"de": "Beobachtet die CPU-Nutzung der Prozesse von Claude Code, Codex, Gemini, Qwen, Copilot und Ollama; gibt 2 Minuten nach Arbeitsende frei.",
+"es": "Observa el uso de CPU de los procesos de Claude Code, Codex, Gemini, Qwen, Copilot y Ollama; se libera 2 minutos después de que termine el trabajo.",
+"fr": "Surveille l'utilisation du processeur par Claude Code, Codex, Gemini, Qwen, Copilot et Ollama ; relâche 2 minutes après la fin du travail.",
+"tr": "Claude Code, Codex, Gemini, Qwen, Copilot ve Ollama süreçlerinin işlemci kullanımına bakar; iş bittikten 2 dakika sonra bırakır.",
+"zh": "监测 Claude Code、Codex、Gemini、Qwen、Copilot 和 Ollama 进程的 CPU 使用；工作停止 2 分钟后释放。"
+},
+"Week": {
+"de": "Woche",
+"es": "Semana",
+"fr": "Semaine",
+"tr": "Hafta",
+"zh": "本周"
+},
+"Weekly": {
+"de": "Wöchentlich",
+"es": "Semanal",
+"fr": "Hebdomadaire",
+"tr": "Haftalık",
+"zh": "每周"
+},
+"What this month's Claude Code usage would cost at API list prices, and how many times your monthly subscription price that is. Not a bill.": {
+"de": "Was die Claude-Code-Nutzung dieses Monats zu API-Listenpreisen kosten würde und dem Wievielfachen deines Monatspreises das entspricht. Keine Rechnung.",
+"es": "Lo que costaría a precios de lista de la API el uso de Claude Code de este mes y cuántas veces supera tu cuota mensual. No es una factura.",
+"fr": "Ce que coûterait l'usage de Claude Code de ce mois aux tarifs publics de l'API, et combien de fois cela représente votre mensualité. Ce n'est pas une facture.",
+"tr": "Bu ayki Claude Code kullanımının API liste fiyatıyla karşılığı ve aylık abonelik ücretinin kaç katı olduğu. Fatura değildir.",
+"zh": "本月 Claude Code 用量按 API 标价计算的金额，以及它是月订阅费的多少倍。这不是账单。"
+},
+"When": {
+"de": "Wann",
+"es": "Cuándo",
+"fr": "Quand",
+"tr": "Ne zaman",
+"zh": "何时"
+},
+"When a limit crosses a threshold its ring pulses several times. The preview button cycles through the three thresholds.": {
+"de": "Überschreitet ein Limit eine Schwelle, pulsiert sein Ring mehrmals. Die Vorschau zeigt die drei Schwellen nacheinander.",
+"es": "Cuando un límite cruza un umbral, su anillo late varias veces. El botón de vista previa recorre los tres umbrales.",
+"fr": "Quand une limite franchit un seuil, son anneau pulse plusieurs fois. Le bouton d'aperçu parcourt les trois seuils.",
+"tr": "Bir limit eşiği aştığında halkası art arda nabız atar. Önizleme düğmesi sırayla üç eşiği gösterir.",
+"zh": "限额越过阈值时，对应圆环连续跳动几次。预览按钮依次演示三个阈值。"
+},
+"When a limit resets": {
+"de": "Wenn ein Limit zurückgesetzt wird",
+"es": "Cuando un límite se reinicia",
+"fr": "Quand une limite se réinitialise",
+"tr": "Limit sıfırlanınca",
+"zh": "限额重置时"
+},
+"When on (the default), the item is read through the macOS `security` tool that Claude Code itself uses, and no macOS permission dialog appears. If you turn it off, the item is read directly and macOS asks for permission; because Claude Code rewrites the item each time it renews its session, which drops that permission, the dialog returns every few hours. Either way the token is sent only to api.anthropic.com and is never stored.": {
+"de": "Eingeschaltet (Standard) wird der Eintrag über das macOS-Werkzeug `security` gelesen, das auch Claude Code benutzt, und es erscheint kein Dialog. Schaltest du die Option aus, wird der Eintrag direkt gelesen und macOS fragt nach Erlaubnis; weil Claude Code den Eintrag bei jeder Sitzungserneuerung neu schreibt und diese Erlaubnis dabei verloren geht, erscheint der Dialog alle paar Stunden wieder. In beiden Fällen wird das Token nur an api.anthropic.com gesendet und nie gespeichert.",
+"es": "Activada (por defecto), el elemento se lee mediante la herramienta `security` de macOS, la misma que usa Claude Code, y no aparece ningún aviso de permiso. Si la desactivas, el elemento se lee directamente y macOS pide permiso; como Claude Code reescribe el elemento cada vez que renueva su sesión y ese permiso se pierde, el aviso vuelve cada pocas horas. En ambos casos el token solo se envía a api.anthropic.com y nunca se guarda.",
+"fr": "Activée (par défaut), l'élément est lu via l'outil `security` de macOS, celui qu'utilise Claude Code, et aucune fenêtre d'autorisation n'apparaît. Si vous la désactivez, l'élément est lu directement et macOS demande l'autorisation ; comme Claude Code réécrit l'élément à chaque renouvellement de session, ce qui supprime cette autorisation, la fenêtre revient toutes les quelques heures. Dans les deux cas, le jeton n'est envoyé qu'à api.anthropic.com et n'est jamais stocké.",
+"tr": "Açıkken (varsayılan) kayıt, Claude Code'un da kullandığı macOS `security` aracıyla okunur ve macOS izin penceresi çıkmaz. Kapatırsan kayıt doğrudan okunur ve macOS izin ister; Claude Code oturumunu her yenilediğinde kaydı yeniden yazdığı ve bu izin silindiği için pencere birkaç saatte bir geri gelir. Belirteç iki durumda da yalnızca api.anthropic.com'a gönderilir, hiçbir yere yazılmaz.",
+"zh": "开启时（默认），将通过 Claude Code 自己也在使用的 macOS `security` 工具读取该条目，不会弹出 macOS 授权窗口。关闭后会直接读取条目，macOS 会请求许可；由于 Claude Code 每次续期会话都会重写该条目并清除这项许可，授权窗口每隔几小时又会出现。两种情况下令牌都只发送到 api.anthropic.com，且不会被保存。"
+},
+"When the 5-hour window ends, this short message is sent to Claude Code (claude -p, Haiku model) so the next 5 hours start counting right away. Each message uses a tiny share of your limit. It cannot be sent while the Mac is asleep; it is sent on wake. Plan limits must be enabled.": {
+"de": "Wenn das 5-Stunden-Fenster endet, wird diese kurze Nachricht an Claude Code gesendet (claude -p, Haiku-Modell), damit die nächsten 5 Stunden sofort zu laufen beginnen. Jede Nachricht verbraucht einen winzigen Teil deines Limits. Im Ruhezustand des Mac kann nicht gesendet werden; das geschieht beim Aufwachen. Die Plan-Limits müssen aktiviert sein.",
+"es": "Cuando termina la ventana de 5 horas, se envía este mensaje breve a Claude Code (claude -p, modelo Haiku) para que las siguientes 5 horas empiecen a contar enseguida. Cada mensaje consume una parte mínima de tu límite. No se puede enviar con el Mac en reposo; se envía al reactivarse. Los límites del plan deben estar activados.",
+"fr": "À la fin de la fenêtre de 5 heures, ce court message est envoyé à Claude Code (claude -p, modèle Haiku) afin que les 5 heures suivantes commencent à compter aussitôt. Chaque message consomme une part infime de votre limite. Il ne peut pas être envoyé pendant la veille du Mac ; il l'est au réveil. Les limites du forfait doivent être activées.",
+"tr": "5 saatlik süre dolduğunda Claude Code'a (claude -p, Haiku modeli) bu kısa mesaj gönderilir; böylece yeni 5 saat hemen saymaya başlar. Her mesaj limitinden çok az bir pay harcar. Mac uyurken gönderilemez; uyanınca gönderilir. Plan limitleri açık olmalı.",
+"zh": "5 小时窗口结束时，会向 Claude Code（claude -p，Haiku 模型）发送这条简短消息，让下一个 5 小时立即开始计时。每条消息只占用极少的限额。Mac 睡眠时无法发送，唤醒后会发送。必须启用套餐限额。"
+},
+"When the data changes": {
+"de": "Wenn sich die Daten ändern",
+"es": "Cuando cambian los datos",
+"fr": "Quand les données changent",
+"tr": "Veri değişince",
+"zh": "数据变化时"
+},
+"When the limit passes a threshold, model and effortLevel in ~/.claude/settings.json are changed (a settings.json.aitokenbar-backup copy is made before the first change); when the limit resets, the first rule applies again. Claude Code reads this only when a session starts: new sessions switch by themselves, in an open session you have to type /model and /effort. \"Remind running sessions\" shows that inside the session on your next message (it adds a UserPromptSubmit hook to Claude Code).": {
+"de": "Überschreitet das Limit eine Schwelle, werden model und effortLevel in ~/.claude/settings.json geändert (vor der ersten Änderung wird settings.json.aitokenbar-backup angelegt); nach dem Zurücksetzen gilt wieder die erste Regel. Claude Code liest dies nur beim Start einer Sitzung: Neue Sitzungen wechseln von selbst, in einer offenen musst du /model und /effort eingeben. „In offenen Sitzungen erinnern“ zeigt das bei deiner nächsten Nachricht in der Sitzung an (fügt Claude Code einen UserPromptSubmit-Hook hinzu).",
+"es": "Cuando el límite supera un umbral, se cambian model y effortLevel en ~/.claude/settings.json (antes del primer cambio se guarda una copia settings.json.aitokenbar-backup); al reiniciarse el límite vuelve la primera regla. Claude Code solo lo lee al iniciar una sesión: las sesiones nuevas cambian solas; en una abierta debes escribir /model y /effort. \"Avisar en las sesiones abiertas\" lo muestra dentro de la sesión en tu siguiente mensaje (añade un hook UserPromptSubmit a Claude Code).",
+"fr": "Quand la limite dépasse un seuil, model et effortLevel sont modifiés dans ~/.claude/settings.json (une copie settings.json.aitokenbar-backup est faite avant le premier changement) ; à la réinitialisation, la première règle revient. Claude Code ne lit ce réglage qu'au démarrage d'une session : les nouvelles sessions basculent seules, dans une session ouverte il faut taper /model et /effort. « Rappeler dans les sessions ouvertes » l'affiche dans la session à votre prochain message (ajoute un hook UserPromptSubmit à Claude Code).",
+"tr": "Limit eşiği geçince ~/.claude/settings.json içindeki model ve effortLevel değiştirilir (ilk değişiklikten önce settings.json.aitokenbar-backup yedeği alınır); limit sıfırlanınca ilk kurala dönülür. Claude Code bu ayarı yalnızca oturum başlarken okur: yeni oturumlar kendiliğinden geçer, açık oturumda /model ve /effort yazman gerekir. \"Açık oturumlarda hatırlat\" bunu bir sonraki mesajında oturumun içinde gösterir (Claude Code'a bir UserPromptSubmit hook'u eklenir).",
+"zh": "限额超过阈值时，会修改 ~/.claude/settings.json 中的 model 和 effortLevel（首次修改前会备份为 settings.json.aitokenbar-backup）；限额重置后恢复第一条规则。Claude Code 仅在会话启动时读取该设置：新会话会自动切换，已打开的会话需要手动输入 /model 和 /effort。“在已打开的会话中提醒”会在你下一条消息时于会话内显示提示（会向 Claude Code 添加一个 UserPromptSubmit hook）。"
+},
+"When the model rules switch Claude Code's model the rings flip around their axis.": {
+"de": "Wenn die Modellregeln das Modell von Claude Code wechseln, drehen sich die Ringe um ihre Achse.",
+"es": "Cuando las reglas de modelo cambian el modelo de Claude Code, los anillos giran sobre su eje.",
+"fr": "Quand les règles de modèle changent le modèle de Claude Code, les anneaux pivotent sur leur axe.",
+"tr": "Model kuralları Claude Code'un modelini değiştirdiğinde halkalar kendi ekseninde döner.",
+"zh": "模型规则切换 Claude Code 的模型时，圆环绕自身轴翻转。"
+},
+"When the rule changes, /model and /effort are typed into the Claude Code sessions open at that moment, through iTerm2. It only types while a session is idle and its input line is empty; if it is busy or you are typing it waits up to 30 minutes, then gives up. macOS asks for permission to control iTerm2 the first time. It decides by looking at the text on screen, so it can be wrong; it works in iTerm2 only.": {
+"de": "Ändert sich die Regel, werden /model und /effort über iTerm2 in die gerade offenen Claude-Code-Sitzungen getippt. Nur wenn eine Sitzung untätig und die Eingabezeile leer ist; ist sie beschäftigt oder tippst du gerade, wird bis zu 30 Minuten gewartet und dann aufgegeben. macOS fragt beim ersten Mal nach der Erlaubnis, iTerm2 zu steuern. Die Entscheidung beruht auf dem Bildschirmtext und kann falsch sein; funktioniert nur in iTerm2.",
+"es": "Cuando cambia la regla, se escribe /model y /effort en las sesiones de Claude Code abiertas en ese momento, a través de iTerm2. Solo escribe si la sesión está inactiva y la línea de entrada vacía; si está ocupada o estás escribiendo espera hasta 30 minutos y luego desiste. macOS pide permiso para controlar iTerm2 la primera vez. Decide mirando el texto en pantalla, así que puede equivocarse; solo funciona en iTerm2.",
+"fr": "Quand la règle change, /model et /effort sont saisis dans les sessions Claude Code ouvertes à ce moment-là, via iTerm2. La saisie n'a lieu que si la session est inactive et la ligne de saisie vide ; si elle est occupée ou si vous tapez, l'app attend jusqu'à 30 minutes puis abandonne. macOS demande l'autorisation de contrôler iTerm2 la première fois. La décision repose sur le texte à l'écran et peut donc être erronée ; iTerm2 uniquement.",
+"tr": "Kural değişince, o an açık olan Claude Code oturumlarına iTerm2 üzerinden /model ve /effort yazılır. Yalnızca oturum boştayken ve giriş satırı boşken yazar; meşgulse ya da bir şey yazıyorsan 30 dakikaya kadar bekler, sonra vazgeçer. macOS ilk seferde iTerm2'yi denetleme izni sorar. Ekrandaki metne bakarak karar verdiği için yanılabilir; yalnızca iTerm2'de çalışır.",
+"zh": "规则变化时，会通过 iTerm2 向当时已打开的 Claude Code 会话输入 /model 和 /effort。仅在会话空闲且输入行为空时输入；若会话忙碌或你正在输入，则最多等待 30 分钟后放弃。macOS 首次会请求控制 iTerm2 的权限。它根据屏幕文字判断，可能出错；仅支持 iTerm2。"
+},
+"While a tool such as Claude Code, Codex or Gemini is using the CPU: in the Bold look a light runs once around the outer ring every 15 seconds; in the Subtle look the rings slowly fade and return. It uses about 3% CPU while a tool is working; tools are checked every 10 seconds.": {
+"de": "Während ein Tool wie Claude Code, Codex oder Gemini die CPU nutzt: In der auffälligen Darstellung läuft alle 15 Sekunden ein Licht einmal um den äußeren Ring; in der dezenten verblassen die Ringe langsam und kehren zurück. Braucht etwa 3 % CPU, solange das Tool arbeitet; geprüft wird alle 10 Sekunden.",
+"es": "Mientras una herramienta como Claude Code, Codex o Gemini usa la CPU: en el aspecto llamativo, una luz da una vuelta al anillo exterior cada 15 segundos; en el discreto, los anillos se atenúan y vuelven lentamente. Usa alrededor de un 3 % de CPU mientras la herramienta trabaja; se comprueba cada 10 segundos.",
+"fr": "Pendant qu'un outil comme Claude Code, Codex ou Gemini utilise le processeur : en apparence marquée, une lumière fait un tour de l'anneau extérieur toutes les 15 secondes ; en apparence discrète, les anneaux s'estompent et reviennent lentement. Environ 3 % du processeur tant que l'outil travaille ; vérification toutes les 10 secondes.",
+"tr": "Claude Code, Codex, Gemini gibi bir araç işlemci kullanırken: belirgin görünümde dış halkada 15 saniyede bir ışık bir tur atar; sade görünümde halkalar yavaşça soluklaşıp geri gelir. Araç çalıştığı sürece yaklaşık %3 işlemci kullanır; araçlar 10 saniyede bir yoklanır.",
+"zh": "Claude Code、Codex、Gemini 等工具占用处理器时：醒目外观下，每 15 秒有一道光绕外圈一周；低调外观下，圆环缓慢变淡再恢复。工具运行期间约占用 3% 的处理器；每 10 秒检查一次。"
+},
+"While on, the Mac does not go to sleep when idle (like caffeinate), so long-running AI command-line jobs keep going. It only applies while AI Token Bar is running; on battery it drains faster.": {
+"de": "Solange aktiv, geht der Mac bei Inaktivität nicht in den Ruhezustand (wie caffeinate); lange KI-Kommandozeilenjobs laufen weiter. Gilt nur, solange AI Token Bar läuft; im Akkubetrieb entlädt er sich schneller.",
+"es": "Mientras esté activado, el Mac no entra en reposo por inactividad (como caffeinate), así que los trabajos largos de las herramientas de IA siguen en marcha. Solo se aplica mientras AI Token Bar está abierto; con batería se gasta más rápido.",
+"fr": "Lorsque c'est activé, le Mac ne se met pas en veille par inactivité (comme caffeinate) ; les longues tâches des outils IA continuent. Valable uniquement tant qu'AI Token Bar est ouvert ; sur batterie, elle se vide plus vite.",
+"tr": "Açıkken Mac boşta kalınca uyumaz (caffeinate gibi); uzun süren AI komut satırı işleri yarıda kalmaz. Yalnızca AI Token Bar çalışırken geçerlidir; pilde şarjı daha çabuk bitirir.",
+"zh": "开启后，Mac 空闲时不会进入睡眠（类似 caffeinate），长时间运行的 AI 命令行任务不会中断。仅在 AI Token Bar 运行时有效；使用电池时耗电更快。"
+},
+"With \"on events\" the icon only plays a short animation when something happens (choose which under \"Menu bar animations\" below). \"Always turning\" keeps rotating the colors and uses about 4% CPU.": {
+"de": "Bei „bei Ereignissen“ spielt das Symbol nur dann eine kurze Animation, wenn etwas passiert (Auswahl unten unter „Animationen in der Menüleiste“). „Dreht sich ständig“ lässt die Farben dauerhaft rotieren und braucht etwa 4 % CPU.",
+"es": "Con \"en eventos\", el icono solo reproduce una animación breve cuando ocurre algo (elige cuáles en \"Animaciones de la barra de menús\", más abajo). \"Siempre girando\" rota los colores sin parar y usa alrededor de un 4 % de CPU.",
+"fr": "Avec « lors d'événements », l'icône ne joue une courte animation que lorsqu'il se passe quelque chose (à choisir dans « Animations de la barre des menus » ci-dessous). « Toujours en rotation » fait tourner les couleurs en continu et utilise environ 4 % du processeur.",
+"tr": "\"Olaylarda\" seçeneğinde ikon yalnızca bir şey olduğunda kısa bir animasyon oynatır (aşağıdaki \"Menü çubuğu animasyonları\" bölümünden seçilir). \"Sürekli dönen\" renkleri hiç durmadan çevirir ve yaklaşık %4 işlemci kullanır.",
+"zh": "选择“有事件时”，图标只在发生事情时播放短动画（可在下方“菜单栏动画”中选择）。“持续转动”会一直旋转颜色，约占用 4% 的处理器。"
+},
+"With the \"Monochrome\" icon nothing animates; only the corner badge is shown. Choose a colorful icon above to use animations.": {
+"de": "Beim Symbol „Einfarbig“ wird nichts animiert; nur der Punkt in der Ecke erscheint. Wähle oben ein farbiges Symbol, um Animationen zu nutzen.",
+"es": "Con el icono \"Monocromo\" no hay animaciones; solo se muestra el distintivo de la esquina. Elige arriba un icono en color para usarlas.",
+"fr": "Avec l'icône « Monochrome », rien n'est animé ; seule la pastille d'angle s'affiche. Choisissez une icône en couleur ci-dessus pour les animations.",
+"tr": "İkon \"Tek renk\" seçiliyken animasyon oynamaz; yalnızca köşe rozeti gösterilir. Animasyonlar için yukarıdan renkli ikonu seç.",
+"zh": "选择“单色”图标时不会播放动画，只显示角标。要使用动画，请在上方选择彩色图标。"
+},
+"WorkosCursorSessionToken (optional)": {
+"de": "WorkosCursorSessionToken (optional)",
+"es": "WorkosCursorSessionToken (opcional)",
+"fr": "WorkosCursorSessionToken (facultatif)",
+"tr": "WorkosCursorSessionToken (opsiyonel)",
+"zh": "WorkosCursorSessionToken（可选）"
+},
+"You get a notification when any enabled limit (Claude, ChatGPT, Copilot) reaches 80% and 95%, and when a limit you were warned about resets. The balance alert applies to DeepSeek and OpenRouter. macOS asks for permission the first time.": {
+"de": "Du wirst benachrichtigt, wenn ein aktives Limit (Claude, ChatGPT, Copilot) 80 % und 95 % erreicht und wenn ein gemeldetes Limit zurückgesetzt wird. Die Guthabenwarnung gilt für DeepSeek und OpenRouter. macOS fragt beim ersten Mal nach der Erlaubnis.",
+"es": "Recibirás un aviso cuando cualquier límite activo (Claude, ChatGPT, Copilot) llegue al 80 % y al 95 %, y cuando se reinicie un límite del que se te avisó. El aviso de saldo se aplica a DeepSeek y OpenRouter. macOS pide permiso la primera vez.",
+"fr": "Vous êtes notifié quand une limite active (Claude, ChatGPT, Copilot) atteint 80 % et 95 %, et quand une limite signalée est réinitialisée. L'alerte de solde concerne DeepSeek et OpenRouter. macOS demande l'autorisation la première fois.",
+"tr": "Açık olan her limit (Claude, ChatGPT, Copilot) %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca bildirim gelir. Bakiye uyarısı DeepSeek ve OpenRouter için geçerlidir. İlk seferde macOS izin ister.",
+"zh": "任何已启用的限额（Claude、ChatGPT、Copilot）达到 80% 和 95% 时，以及已提醒过的限额重置时，会发送通知。余额提醒适用于 DeepSeek 和 OpenRouter。首次使用时 macOS 会请求权限。"
+},
+"You have full capacity again.": {
+"de": "Die volle Kapazität steht wieder bereit.",
+"es": "Vuelves a tener toda la capacidad.",
+"fr": "Vous disposez à nouveau de toute la capacité.",
+"tr": "Yeniden tam kapasite kullanabilirsin.",
+"zh": "已恢复全部额度。"
+},
+"balance data is not in the expected format": {
+"de": "Guthabendaten haben nicht das erwartete Format",
+"es": "los datos de saldo no tienen el formato esperado",
+"fr": "les données de solde n'ont pas le format attendu",
+"tr": "bakiye verisi beklenen biçimde değil",
+"zh": "余额数据格式不符合预期"
+},
+"busiest hour {0}": {
+"de": "stärkste Stunde {0}",
+"es": "hora punta {0}",
+"fr": "heure de pointe {0}",
+"tr": "en yoğun saat {0}",
+"zh": "最忙时段 {0}"
+},
+"claude command not found.": {
+"de": "Befehl „claude“ nicht gefunden.",
+"es": "No se encontró el comando claude.",
+"fr": "Commande claude introuvable.",
+"tr": "claude komutu bulunamadı.",
+"zh": "找不到 claude 命令。"
+},
+"claude failed ({0}). {1}": {
+"de": "claude ist fehlgeschlagen ({0}). {1}",
+"es": "claude ha fallado ({0}). {1}",
+"fr": "claude a échoué ({0}). {1}",
+"tr": "claude hata verdi ({0}). {1}",
+"zh": "claude 执行失败 ({0})。{1}"
+},
+"credit data is not in the expected format": {
+"de": "Guthabendaten haben nicht das erwartete Format",
+"es": "los datos de crédito no tienen el formato esperado",
+"fr": "les données de crédit n'ont pas le format attendu",
+"tr": "kredi verisi beklenen biçimde değil",
+"zh": "额度数据格式不符合预期"
+},
+"from": {
+"de": "ab",
+"es": "desde",
+"fr": "dès",
+"tr": "%",
+"zh": "从"
+},
+"got HTML/JSON instead of CSV — the session token may be invalid.": {
+"de": "HTML/JSON statt CSV erhalten – das Sitzungstoken ist möglicherweise ungültig.",
+"es": "se recibió HTML/JSON en lugar de CSV: el token de sesión puede no ser válido.",
+"fr": "HTML/JSON reçu au lieu de CSV — le jeton de session est peut-être invalide.",
+"tr": "CSV yerine HTML/JSON döndü — oturum token'ı geçersiz olabilir.",
+"zh": "返回的是 HTML/JSON 而不是 CSV——会话令牌可能无效。"
+},
+"idle": {
+"de": "inaktiv",
+"es": "inactivo",
+"fr": "inactif",
+"tr": "boşta",
+"zh": "空闲"
+},
+"limit data is not in the expected format": {
+"de": "Limitdaten haben nicht das erwartete Format",
+"es": "los datos de límite no tienen el formato esperado",
+"fr": "les données de limite n'ont pas le format attendu",
+"tr": "limit verisi beklenen biçimde değil",
+"zh": "限额数据格式不符合预期"
+},
+"macOS asks for the administrator password. This is a system setting: the Mac will not sleep at all until you turn it off here, even if AI Token Bar quits or the Mac restarts. Do not put a running Mac with the lid closed in a bag; it gets hot and the battery drains.": {
+"de": "macOS fragt nach dem Administratorpasswort. Dies ist eine Systemeinstellung: Der Mac schläft gar nicht mehr, bis du es hier ausschaltest – auch wenn AI Token Bar beendet oder der Mac neu gestartet wird. Stecke einen laufenden Mac mit geschlossenem Deckel nicht in eine Tasche; er wird heiß und der Akku leert sich.",
+"es": "macOS pide la contraseña de administrador. Es un ajuste del sistema: el Mac no entrará en reposo hasta que lo desactives aquí, aunque AI Token Bar se cierre o el Mac se reinicie. No guardes en una bolsa un Mac encendido con la tapa cerrada; se calienta y la batería se agota.",
+"fr": "macOS demande le mot de passe administrateur. C'est un réglage système : le Mac ne se mettra plus en veille tant que vous ne le désactivez pas ici, même si AI Token Bar est fermé ou si le Mac redémarre. Ne mettez pas dans un sac un Mac allumé capot fermé ; il chauffe et la batterie se vide.",
+"tr": "macOS yönetici parolasını sorar. Bu bir sistem ayarıdır: AI Token Bar kapansa da, Mac yeniden başlasa da sen buradan kapatana kadar Mac hiç uyumaz. Kapağı kapalı ve çalışır durumdaki Mac'i çantaya koyma; ısınır ve pili biter.",
+"zh": "macOS 会要求输入管理员密码。这是系统设置：在你于此处关闭之前，即使 AI Token Bar 退出或 Mac 重新启动，Mac 都不会睡眠。不要把合盖运行中的 Mac 放进包里；它会发热并耗尽电池。"
+},
+"macOS could not show the Keychain permission dialog right now (the screen may be locked). It will be tried again on the next refresh.": {
+"de": "macOS konnte den Schlüsselbund-Dialog gerade nicht anzeigen (vielleicht ist der Bildschirm gesperrt). Beim nächsten Aktualisieren wird es erneut versucht.",
+"es": "macOS no pudo mostrar ahora el aviso de permiso del Llavero (puede que la pantalla esté bloqueada). Se volverá a intentar en la próxima actualización.",
+"fr": "macOS n'a pas pu afficher la fenêtre d'autorisation du trousseau pour l'instant (l'écran est peut-être verrouillé). Nouvel essai à la prochaine actualisation.",
+"tr": "macOS şu an Keychain izin penceresini gösteremedi (ekran kilitli olabilir). Bir sonraki yenilemede yeniden denenecek.",
+"zh": "macOS 目前无法显示钥匙串授权窗口（屏幕可能已锁定）。下次刷新时会重试。"
+},
+"macOS did not allow Keychain access; it will not ask again until you press Refresh. Press Refresh and choose \"Always Allow\" in the dialog.": {
+"de": "macOS hat den Schlüsselbundzugriff nicht erlaubt; es wird erst wieder gefragt, wenn du auf Aktualisieren klickst. Klicke auf Aktualisieren und wähle \"Immer erlauben\".",
+"es": "macOS no permitió el acceso al Llavero; no volverá a preguntar hasta que pulses Actualizar. Pulsa Actualizar y elige \"Permitir siempre\" en el cuadro de diálogo.",
+"fr": "macOS n'a pas autorisé l'accès au trousseau ; la question ne sera pas reposée tant que vous n'aurez pas cliqué sur Actualiser. Cliquez sur Actualiser et choisissez « Toujours autoriser ».",
+"tr": "macOS Keychain erişimine izin vermedi; sen Yenile'ye basana kadar yeniden sorulmayacak. Yenile'ye basıp çıkan pencerede \"Her Zaman İzin Ver\" diyebilirsin.",
+"zh": "macOS 未允许访问钥匙串；在你点击刷新之前不会再次询问。请点击刷新，并在对话框中选择“始终允许”。"
+},
+"no HTTP response": {
+"de": "keine HTTP-Antwort",
+"es": "sin respuesta HTTP",
+"fr": "pas de réponse HTTP",
+"tr": "HTTP yanıtı yok",
+"zh": "没有 HTTP 响应"
+},
+"not UTF-8": {
+"de": "kein UTF-8",
+"es": "no es UTF-8",
+"fr": "pas en UTF-8",
+"tr": "UTF-8 değil",
+"zh": "不是 UTF-8"
+},
+"openrouter.ai → Settings → Keys. Shows remaining credit and today's spend; OpenRouter gives no token breakdown for a key.": {
+"de": "openrouter.ai → Settings → Keys. Zeigt Restguthaben und heutige Ausgaben; OpenRouter liefert keine Token-Aufschlüsselung pro Schlüssel.",
+"es": "openrouter.ai → Settings → Keys. Muestra el crédito restante y el gasto de hoy; OpenRouter no ofrece desglose de tokens por clave.",
+"fr": "openrouter.ai → Settings → Keys. Affiche le crédit restant et la dépense du jour ; OpenRouter ne fournit pas le détail des tokens par clé.",
+"tr": "openrouter.ai → Settings → Keys. Kalan kredi ve bugünkü harcama gösterilir; OpenRouter anahtarla token dökümü vermiyor.",
+"zh": "openrouter.ai → Settings → Keys。显示剩余额度和今日花费；OpenRouter 不按密钥提供 Token 明细。"
+},
+"platform.deepseek.com → API keys. DeepSeek offers no token usage query; only the account balance is shown.": {
+"de": "platform.deepseek.com → API keys. DeepSeek bietet keine Abfrage des Token-Verbrauchs; angezeigt wird nur das Kontoguthaben.",
+"es": "platform.deepseek.com → API keys. DeepSeek no permite consultar el uso de tokens; solo se muestra el saldo de la cuenta.",
+"fr": "platform.deepseek.com → API keys. DeepSeek ne permet pas d'interroger l'utilisation des tokens ; seul le solde du compte est affiché.",
+"tr": "platform.deepseek.com → API keys. DeepSeek token kullanımını sorgulatmıyor; yalnızca hesap bakiyesi gösterilir.",
+"zh": "platform.deepseek.com → API keys。DeepSeek 不提供 Token 用量查询，仅显示账户余额。"
+},
+"platform.openai.com → Settings → Organization → Admin keys. Tokens come from the Usage API, cost from the Costs API.": {
+"de": "platform.openai.com → Settings → Organization → Admin keys. Tokens stammen aus der Usage API, Kosten aus der Costs API.",
+"es": "platform.openai.com → Settings → Organization → Admin keys. Los tokens vienen de la Usage API y el coste de la Costs API.",
+"fr": "platform.openai.com → Settings → Organization → Admin keys. Les tokens viennent de la Usage API, le coût de la Costs API.",
+"tr": "platform.openai.com → Settings → Organization → Admin keys. Tokenlar Usage API'den, maliyet Costs API'den gelir.",
+"zh": "platform.openai.com → Settings → Organization → Admin keys。Token 来自 Usage API，费用来自 Costs API。"
+},
+"quota data is not in the expected format": {
+"de": "Kontingentdaten haben nicht das erwartete Format",
+"es": "los datos de cuota no tienen el formato esperado",
+"fr": "les données de quota n'ont pas le format attendu",
+"tr": "kota verisi beklenen biçimde değil",
+"zh": "配额数据格式不符合预期"
+},
+"reached 95% {0}×": {
+"de": "{0}× 95 % erreicht",
+"es": "llegó al 95 % {0}×",
+"fr": "95 % atteints {0}×",
+"tr": "{0} kez %95'i geçti",
+"zh": "{0} 次达到 95%"
+},
+"resets in {0}": {
+"de": "Reset in {0}",
+"es": "se reinicia en {0}",
+"fr": "réinit. dans {0}",
+"tr": "{0} sonra sıfırlanır",
+"zh": "{0}后重置"
+},
+"tokens": {
+"de": "Tokens",
+"es": "tokens",
+"fr": "tokens",
+"tr": "token",
+"zh": "Token"
+},
+"{0} days": {
+"de": "{0} Tage",
+"es": "{0} días",
+"fr": "{0} j",
+"tr": "{0} gün",
+"zh": "{0} 天"
+},
+"{0} exceeded": {
+"de": "{0} überschritten",
+"es": "{0} superado",
+"fr": "{0} dépassé",
+"tr": "{0} aşıldı",
+"zh": "{0}已超出"
+},
+"{0} failed ({1}).": {
+"de": "{0} ist fehlgeschlagen ({1}).",
+"es": "{0} ha fallado ({1}).",
+"fr": "{0} a échoué ({1}).",
+"tr": "{0} hata verdi ({1}).",
+"zh": "{0} 执行失败 ({1})。"
+},
+"{0} incident": {
+"de": "Störung bei {0}",
+"es": "Incidencia en {0}",
+"fr": "Incident chez {0}",
+"tr": "{0} servisinde sorun",
+"zh": "{0} 服务故障"
+},
+"{0} incident is over": {
+"de": "Störung bei {0} behoben",
+"es": "La incidencia de {0} ha terminado",
+"fr": "L'incident chez {0} est terminé",
+"tr": "{0} servisindeki sorun bitti",
+"zh": "{0} 服务故障已结束"
+},
+"{0} is not installed on this Mac. Install command:": {
+"de": "{0} ist auf diesem Mac nicht installiert. Installationsbefehl:",
+"es": "{0} no está instalado en este Mac. Comando de instalación:",
+"fr": "{0} n'est pas installé sur ce Mac. Commande d'installation :",
+"tr": "{0} bu Mac'te kurulu değil. Kurulum komutu:",
+"zh": "这台 Mac 上未安装 {0}。安装命令："
+},
+"{0} models": {
+"de": "{0} Modelle",
+"es": "{0} modelos",
+"fr": "{0} modèles",
+"tr": "{0} model",
+"zh": "{0} 个模型"
+},
+"{0} spent": {
+"de": "{0} ausgegeben",
+"es": "{0} gastado",
+"fr": "{0} dépensés",
+"tr": "{0} harcandı",
+"zh": "已花费 {0}"
+},
+"{0} today": {
+"de": "heute {0}",
+"es": "hoy {0}",
+"fr": "{0} aujourd'hui",
+"tr": "bugün {0}",
+"zh": "今天 {0}"
+},
+"{0}%": {
+"de": "{0} %",
+"es": "{0} %",
+"fr": "{0} %",
+"tr": "%{0}",
+"zh": "{0}%"
+},
+"{0}: at this pace it runs out around {1}": {
+"de": "{0}: bei diesem Tempo gegen {1} aufgebraucht",
+"es": "{0}: a este ritmo se agota hacia las {1}",
+"fr": "{0} : à ce rythme, épuisé vers {1}",
+"tr": "{0}: bu hızla {1} civarında dolacak",
+"zh": "{0}：按此速度约 {1} 用完"
+},
+"{0}: balance is low": {
+"de": "{0}: Guthaben niedrig",
+"es": "{0}: saldo bajo",
+"fr": "{0} : solde faible",
+"tr": "{0}: bakiye azaldı",
+"zh": "{0}：余额不足"
+},
+"{0}: the limit has reset": {
+"de": "{0}: Limit zurückgesetzt",
+"es": "{0}: el límite se ha reiniciado",
+"fr": "{0} : la limite est réinitialisée",
+"tr": "{0}: limit sıfırlandı",
+"zh": "{0}：限额已重置"
+},
+"{0}: {1}% of the limit used": {
+"de": "{0}: {1} % des Limits verbraucht",
+"es": "{0}: {1} % del límite usado",
+"fr": "{0} : {1} % de la limite utilisés",
+"tr": "{0}: limitin %{1} kadarı kullanıldı",
+"zh": "{0}：限额已使用 {1}%"
+},
+"{0}: {1}% spent": {
+"de": "{0}: {1} % ausgegeben",
+"es": "{0}: {1} % gastado",
+"fr": "{0} : {1} % dépensés",
+"tr": "{0}: %{1} harcandı",
+"zh": "{0}：已花费 {1}%"
+},
+"{0}d {1}h": {
+"de": "{0} T. {1} Std.",
+"es": "{0} d {1} h",
+"fr": "{0} j {1} h",
+"tr": "{0} gün {1} sa",
+"zh": "{0}天{1}小时"
+},
+"{0}h": {
+"de": "{0} Std.",
+"es": "{0} h",
+"fr": "{0} h",
+"tr": "{0} sa",
+"zh": "{0} 小时"
+},
+"{0}h {1}m": {
+"de": "{0} Std. {1} Min.",
+"es": "{0} h {1} min",
+"fr": "{0} h {1} min",
+"tr": "{0} sa {1} dk",
+"zh": "{0}小时{1}分"
+},
+"{0}m": {
+"de": "{0} Min.",
+"es": "{0} min",
+"fr": "{0} min",
+"tr": "{0} dk",
+"zh": "{0}分钟"
+},
+"~/.claude/projects not found. Is Claude Code installed?": {
+"de": "~/.claude/projects nicht gefunden. Ist Claude Code installiert?",
+"es": "No se encontró ~/.claude/projects. ¿Está instalado Claude Code?",
+"fr": "~/.claude/projects introuvable. Claude Code est-il installé ?",
+"tr": "~/.claude/projects bulunamadı. Claude Code kurulu mu?",
+"zh": "找不到 ~/.claude/projects。是否已安装 Claude Code？"
+},
+"~/.codex/sessions not found. Is Codex CLI installed?": {
+"de": "~/.codex/sessions nicht gefunden. Ist Codex CLI installiert?",
+"es": "No se encontró ~/.codex/sessions. ¿Está instalado Codex CLI?",
+"fr": "~/.codex/sessions introuvable. Codex CLI est-il installé ?",
+"tr": "~/.codex/sessions bulunamadı. Codex CLI kurulu mu?",
+"zh": "找不到 ~/.codex/sessions。是否已安装 Codex CLI？"
+},
+"~/.gemini/tmp not found. No Gemini CLI session has been run yet.": {
+"de": "~/.gemini/tmp nicht gefunden. Es wurde noch keine Gemini-CLI-Sitzung gestartet.",
+"es": "No se encontró ~/.gemini/tmp. Aún no se ha usado Gemini CLI.",
+"fr": "~/.gemini/tmp introuvable. Aucune session Gemini CLI n'a encore été lancée.",
+"tr": "~/.gemini/tmp bulunamadı. Gemini CLI ile hiç oturum açılmamış.",
+"zh": "找不到 ~/.gemini/tmp。尚未运行过 Gemini CLI 会话。"
+},
+"~/.qwen/projects not found. Is Qwen Code installed?": {
+"de": "~/.qwen/projects nicht gefunden. Ist Qwen Code installiert?",
+"es": "No se encontró ~/.qwen/projects. ¿Está instalado Qwen Code?",
+"fr": "~/.qwen/projects introuvable. Qwen Code est-il installé ?",
+"tr": "~/.qwen/projects bulunamadı. Qwen Code kurulu mu?",
+"zh": "找不到 ~/.qwen/projects。是否已安装 Qwen Code？"
+}
+}
