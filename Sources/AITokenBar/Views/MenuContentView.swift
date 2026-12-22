@@ -663,13 +663,24 @@ struct MenuContentView: View {
                         }
                         .frame(width: size * scale, height: size * scale)
                         // Halkaların hangi yapay zekâya ve modele ait olduğu: "Claude Opus 5.5".
-                        Text(store.topLabel(group, compact: groups.count > 1))
-                            .font(.system(size: groups.count > 1 ? 11 : 12, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .frame(maxWidth: groups.count > 1 ? size * scale + gap : .infinity)
-                            .help(L("Limitler planın tamamı içindir; yazan model şu an kullanılan modeldir.", "Limits apply to the whole plan; the model shown is the one in use now.", es: "Los límites son de todo el plan; el modelo mostrado es el que se usa ahora.", fr: "Les limites concernent tout le forfait ; le modèle affiché est celui utilisé actuellement.", de: "Die Limits gelten für den ganzen Plan; angezeigt wird das aktuell verwendete Modell.", zh: "限额针对整个套餐；显示的是当前使用的模型。"))
+                        // Kullanılan modelin ayrı limiti varsa (ör. Fable) adın hemen sağında yüzdesi.
+                        let own = store.modelLimit(group)
+                        HStack(spacing: 6) {
+                            Text(store.topLabel(group, compact: groups.count > 1))
+                                .font(.system(size: groups.count > 1 ? 11 : 12, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .help(L("Limitler planın tamamı içindir; yazan model şu an kullanılan modeldir.", "Limits apply to the whole plan; the model shown is the one in use now.", es: "Los límites son de todo el plan; el modelo mostrado es el que se usa ahora.", fr: "Les limites concernent tout le forfait ; le modèle affiché est celui utilisé actuellement.", de: "Die Limits gelten für den ganzen Plan; angezeigt wird das aktuell verwendete Modell.", zh: "限额针对整个套餐；显示的是当前使用的模型。"))
+                            if let own {
+                                Text(Pct.text(own.window.fraction))
+                                    .font(.system(size: groups.count > 1 ? 11 : 12, weight: .semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(own.window.fraction >= 0.8 ? Color.orange : Color.primary)
+                                    .help(L("\(own.name) modelinin ayrı tutulan haftalık limitinin kullanılan kısmı.", "Used share of the separate weekly limit for \(own.name).", es: "Parte usada del límite semanal propio de \(own.name).", fr: "Part utilisée de la limite hebdomadaire propre à \(own.name).", de: "Genutzter Anteil des eigenen Wochenlimits für \(own.name).", zh: "\(own.name) 单独周限额的已用比例。"))
+                            }
+                        }
+                        .frame(maxWidth: groups.count > 1 ? size * scale + gap : .infinity)
                     }
                 }
             }
