@@ -125,6 +125,8 @@ final class MenuBarAnimator: ObservableObject {
     private var shown: IconFrame?
     /// Yalnızca sorun giderme görüntüleri için (bkz. `capture`).
     private weak var button: NSStatusBarButton?
+    /// Menü çubuğu öğemizin düğmesi (`StatusItemController` verir).
+    weak var statusButtonHint: NSStatusBarButton?
     private var levelsPreview = 0
 
     /// Çizilen kare sayısı (ölçüm ve testler).
@@ -417,7 +419,8 @@ final class MenuBarAnimator: ObservableObject {
 
     /// O anki kareyi ekrana verir. Değişmeyen kare yeniden çizilmez (bekleme anları bedavadır).
     ///
-    /// Her kare SwiftUI üzerinden yayınlanır. 1.25–1.27 arasında kareler düğmeye doğrudan yazılıyordu (SwiftUI'nin
+    /// 1.34'ten beri kare `tick` ile `StatusItemController`'a bildirilir ve düğmeye bit eşlem olarak yazılır
+    /// (`MenuBarExtra` yok, başka kimse düğmeye yazmaz). Geçmiş: 1.28–1.33'te her kare SwiftUI üzerinden yayınlanıyordu. 1.25–1.27 arasında kareler düğmeye doğrudan yazılıyordu (SwiftUI'nin
     /// yeniden hesaplaması atlansın diye), ama birden çok ekran varken bu görünmüyordu: macOS her karede öbür
     /// ekranların menü çubuğu kopyasını yeniler, bu sırada SwiftUI düğmeye kendi elindeki (eski, duran) görüntüyü geri
     /// yazar. Ölçülen: yazılan karelerin tamamı 20 ms içinde eziliyordu; 40 ms sonra düğmede 76 karenin yerine 2 farklı
@@ -455,6 +458,7 @@ final class MenuBarAnimator: ObservableObject {
     /// Durum çubuğundaki düğmemiz (yalnızca sorun giderme görüntüleri için aranır).
     private func statusButton() -> NSStatusBarButton? {
         guard observing else { return nil }
+        if let hint = statusButtonHint, hint.window != nil { return hint }
         if let button, button.window != nil { return button }
         for window in NSApp.windows where window.className.contains("StatusBar") {
             if let found = Self.findButton(in: window.contentView) {

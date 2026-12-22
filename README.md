@@ -61,7 +61,7 @@ brew install --cask aitokenbar
 - **Plan value** (Settings → Notifications & budget → "Claude plan price"): enter what you pay per month and the popover shows what this month's Claude Code usage would cost at API prices and how many times your plan price that is. Hover any "≈" amount to see what the estimate means.
 - **Current model:** next to each source's name the popover shows the model you are using there right now (the newest record of the last 24 hours).
 - **Details:** click the "Today" row for an input / output / cache breakdown, today's most-used models and the month total.
-- **Notifications** (on by default): a macOS notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets. Settings has a button to send a test notification.
+- **Notifications** (on by default): a macOS notification when the 5-hour or weekly limit reaches 80% and 95%, and when a limit you were warned about resets; also when a limit will run out within an hour at the current pace, and when a relevant service incident starts and ends (each can be turned off). Settings has a button to send a test notification.
 - **Service incidents** (on by default): an amber dot on the icon and a line in the popover when the Claude or OpenAI status page reports a problem with Claude Code, Codex or the APIs (incidents in other products are ignored). Checked every 5 minutes by default (Settings → General → "Status check interval": 1 to 30 minutes), without credentials.
 - **Language** (Settings): System / English / Türkçe / Español / Français / Deutsch / 中文. English is the default on first install; "System" follows the first supported language in your macOS preferences. Changes apply immediately, no restart needed.
 - **Settings:** three pages — General, Sources, Notifications & budget. Turn plan limits and sources on or off, enter API keys (stored in the Keychain), set the refresh interval and launch at login.
@@ -126,7 +126,7 @@ API keys you enter are stored in the macOS Keychain. The Claude session token is
 ## Structure
 ```
 Sources/AITokenBar/
-  AITokenBarApp.swift          MenuBarExtra + settings window
+  AITokenBarApp.swift          Status item (NSStatusItem) + settings window
   Core/Models.swift            ProviderID, TokenBreakdown, the UsageProvider protocol
   Core/UsageStore.swift        Refresh, timer, totals
   Core/Limits.swift            Query throttling, notification thresholds, pace projection

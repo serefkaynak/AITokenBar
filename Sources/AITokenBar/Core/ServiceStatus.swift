@@ -92,6 +92,12 @@ enum ServiceStatus {
         return .issue(title ?? "\(name) (\(state))")
     }
 
+    /// Bildirilecek değişiklikler: daha önce bildirilmemiş sorunlar ve artık olmayan (bildirilmiş) sorunların servisi.
+    static func changes(notified: [String], now issues: [ServiceIssue]) -> (started: [ServiceIssue], ended: [String]) {
+        let current = Set(issues.map(\.service))
+        return (issues.filter { !notified.contains($0.service) }, notified.filter { !current.contains($0) })
+    }
+
     /// Ulaşılamayan bir servisin son bilinen sorunu ne kadar geçerli sayılır: üç sorgu aralığı, en az 15 dakika
     /// (verinin "bayat" sayılma kuralıyla aynı).
     static func keep(interval: TimeInterval) -> TimeInterval { max(900, interval * 3) }

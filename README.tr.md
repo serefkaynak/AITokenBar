@@ -74,7 +74,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 - **Plan karşılığı** (Ayarlar → Bildirimler ve bütçe → "Claude plan ücreti"): aylık ödediğin tutarı gir; açılır pencere bu ayki Claude Code kullanımının API fiyatıyla karşılığını ve plan ücretinin kaç katı olduğunu gösterir. "≈" ile başlayan tutarların üstünde durunca tahminin ne anlama geldiği yazar.
 - **Güncel model**: açılır pencerede her kaynağın adının yanında o kaynakta şu an kullandığın model yazar (son 24 saatin en yeni kaydı).
 - **Ayrıntılar**: "Bugün" satırına tıklayınca girdi / çıktı / önbellek dökümü, bugünün en çok kullanılan modelleri ve ay toplamı açılır.
-- **Bildirimler** (Ayarlar, varsayılan açık): 5 saatlik ya da haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca macOS bildirimi gelir. Ayarlar'da deneme bildirimi düğmesi var.
+- **Bildirimler** (Ayarlar, varsayılan açık): 5 saatlik ya da haftalık limit %80 ve %95'e ulaşınca, ayrıca uyarı verilmiş bir limit sıfırlanınca macOS bildirimi gelir; şimdiki hızla bir limit 1 saat içinde dolacaksa ve ilgili bir servis sorunu başlayıp bitince de (her biri kapatılabilir). Ayarlar'da deneme bildirimi düğmesi var.
 - **Servis kesintileri** (Ayarlar → Genel, varsayılan açık): Claude ya da OpenAI durum sayfası Claude Code, Codex ya da API'ler için bir sorun bildiriyorsa (başka ürünlerdeki olaylar sayılmaz) ikonda turuncu nokta, açılır pencerede bir satır çıkar. Varsayılan olarak 5 dakikada bir (Ayarlar → Genel → "Durum kontrol aralığı": 1–30 dakika), kimlik bilgisi gönderilmeden sorulur.
 - **Dil** (Ayarlar): Sistem / Türkçe / English / Español / Français / Deutsch / 中文. "Sistem" macOS'un tercih ettiği dillerden desteklenen ilkine uyar (yoksa İngilizce). İlk kurulumda İngilizce gelir. Değişiklik anında uygulanır, yeniden başlatma gerekmez.
 - **Ayarlar**: plan limitlerini aç/kapat, kaynakları aç/kapat, API anahtarlarını gir (Keychain'de saklanır), yenileme aralığı, girişte başlatma.
@@ -122,7 +122,7 @@ Geliştirme sırasında: `swift run` (ya da `open Package.swift` ile Xcode'da a�
 ## Yapı
 ```
 Sources/AITokenBar/
-  AITokenBarApp.swift          MenuBarExtra + ayarlar penceresi
+  AITokenBarApp.swift          Menü çubuğu öğesi (NSStatusItem) + ayarlar penceresi
   Core/Models.swift            ProviderID, TokenBreakdown, UsageProvider protokolü
   Core/UsageStore.swift        Yenileme, zamanlayıcı, toplamlar
   Core/Limits.swift            Sorgu kısma, bildirim eşikleri, tükenme tahmini

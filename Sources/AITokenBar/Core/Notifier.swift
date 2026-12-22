@@ -13,6 +13,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     static var enabled: Bool { available && UserDefaults.standard.bool(forKey: enabledKey) }
+    /// Ayarlar → Bildirimler: servis sorunu başlayınca ve bitince (varsayılan açık).
+    static let incidentsKey = "notify.incidents"
+    /// Ayarlar → Bildirimler: şimdiki hızla bir limit 1 saatten kısa sürede dolacaksa (varsayılan açık).
+    static let runOutKey = "notify.runOut"
+    /// En son bildirilen servis sorunları ("Claude", "OpenAI"): her açılışta yeniden bildirilmesin.
+    static let incidentsStateKey = "notify.incidents.state"
+    /// "Yakında dolacak" uyarısının eşiği.
+    static let runOutLead: TimeInterval = 3600
 
     func start() {
         guard Self.available else { return }

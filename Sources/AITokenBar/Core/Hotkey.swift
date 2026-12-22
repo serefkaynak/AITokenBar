@@ -64,7 +64,8 @@ final class Hotkey {
 
     /// Menü çubuğu öğesinin ekrandaki çerçevesi (paneli altına hizalamak için).
     static var statusItemFrame: NSRect? {
-        NSApp.windows.first { $0.className.contains("NSStatusBarWindow") && statusButton(in: $0.contentView) != nil }?.frame
+        if let window = StatusItemController.shared.button?.window { return window.frame }
+        return NSApp.windows.first { $0.className.contains("NSStatusBarWindow") && statusButton(in: $0.contentView) != nil }?.frame
     }
 
     private static func statusButton(in view: NSView?) -> NSStatusBarButton? {
@@ -100,7 +101,17 @@ final class QuickPanel {
 
     private func open() {
         guard let store else { trace("veri yok"); return }
-        let host = NSHostingView(rootView: MenuContentView().environmentObject(store))
+        // İçeriğin kendi yüksekliği ölçülür ve panele bildirilir (bkz. `onResize`).
+        let reporter = SizeReporter()
+        let host = FittingHost(rootView: AnyView(
+            MenuContentView().environmentObject(store)
+                .fixedSize(horizontal: false, vertical: true)
+                .background(GeometryReader { g in
+                    Color.clear
+                        .onAppear { reporter.report(g.size) }
+                        .onChange(of: g.size) { _, size in reporter.report(size) }
+                })
+                .frame(maxHeight: .infinity, alignment: .top)))
         let size = host.fittingSize
 
         let effect = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
@@ -134,6 +145,13 @@ final class QuickPanel {
         p.setFrameOrigin(NSPoint(x: x, y: max(top - size.height - 6, visible.minY + 8)))
 
         panel = p
+        reporter.onChange = { [weak p, weak self] size in
+            // İçerik büyüyüp küçülünce (ör. "Bugün" ayrıntısı) panel üst kenarı yerinde kalarak boyutlanır.
+            guard let p, size.height > 0, abs(size.height - p.frame.height) > 0.5 else { return }
+            p.setFrame(NSRect(x: p.frame.minX, y: p.frame.maxY - size.height, width: p.frame.width, height: size.height), display: true)
+            self?.trace("boyut \(Int(size.width))x\(Int(size.height)) üst=\(Int(p.frame.maxY))")
+        }
+        StatusItemController.shared.setHighlighted(true)
         p.makeKeyAndOrderFront(nil)
         trace("açıldı \(Int(size.width))x\(Int(size.height)) konum=\(Int(p.frame.minX)),\(Int(p.frame.minY))")
 
@@ -142,7 +160,10 @@ final class QuickPanel {
             DispatchQueue.main.async { self?.close() }
         }) { monitors.append(m) }
         if let m = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
-            if event.window !== self?.panel { DispatchQueue.main.async { self?.close() } }
+            // Menü çubuğu öğesine tıklama kendi eylemiyle kapatır (burada kapatılırsa hemen yeniden açılırdı).
+            if event.window !== self?.panel, event.window !== StatusItemController.shared.button?.window {
+                DispatchQueue.main.async { self?.close() }
+            }
             return event
         }) { monitors.append(m) }
     }
@@ -162,5 +183,20 @@ final class QuickPanel {
         monitors = []
         panel?.orderOut(nil)
         panel = nil
+        StatusItemController.shared.setHighlighted(false)
+    }
+}
+
+typealias FittingHost = NSHostingView<AnyView>
+
+/// Panel içeriğinin ölçülen boyutunu panele iletir.
+@MainActor
+final class SizeReporter {
+    var onChange: ((NSSize) -> Void)?
+    private var last: CGSize = .zero
+    func report(_ size: CGSize) {
+        guard size != last else { return }
+        last = size
+        DispatchQueue.main.async { [weak self] in self?.onChange?(NSSize(width: size.width, height: size.height)) }
     }
 }

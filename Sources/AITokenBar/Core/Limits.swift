@@ -86,6 +86,17 @@ enum Projection {
         return full < resetsAt ? full : nil
     }
 
+    /// "Bu hızla yakında dolacak" uyarısı verilmeli mi? Dolma anı `lead` saniyeden yakınsa ve bu pencere için
+    /// (sıfırlanma anıyla tanınır) daha önce uyarılmadıysa dolma anını döndürür.
+    static func runOutAlert(fraction: Double, resetsAt: Date?, length: TimeInterval?, alreadyFor: Double?,
+                            lead: TimeInterval, now: Date = Date()) -> Date? {
+        guard let resetsAt, let length,
+              let full = exhaustion(fraction: fraction, resetsAt: resetsAt, length: length, now: now),
+              full.timeIntervalSince(now) <= lead else { return nil }
+        if let alreadyFor, abs(alreadyFor - resetsAt.timeIntervalSince1970) < 300 { return nil }
+        return full
+    }
+
     /// Pencerenin ne kadarı geçti (0…1): "tempo" işaretinin halkadaki yeri. Kullanım bunun
     /// ilerisindeyse limit sıfırlanmadan dolacak demektir. Sıfırlanma anı ya da uzunluk bilinmiyorsa nil.
     static func pace(resetsAt: Date?, length: TimeInterval?, now: Date = Date()) -> Double? {

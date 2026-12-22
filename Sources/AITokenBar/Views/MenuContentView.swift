@@ -52,19 +52,10 @@ enum Pct {
     }
 }
 
-struct MenuBarLabel: View {
-    @EnvironmentObject var store: UsageStore
-    @AppStorage(AppLanguage.key) private var language = AppLanguage.system.rawValue
-    @AppStorage(MenuBarAnimator.modeKey) private var motion = MenuBarAnimator.Mode.refresh.rawValue
-    @ObservedObject private var animator = MenuBarAnimator.shared
-    @ObservedObject private var updater = Updater.shared
-    /// Ayarlar → Menü çubuğu animasyonları: dolan halkayı renklendir, köşe rozeti.
-    @AppStorage(MenuBarAnimator.colorsKey) private var levelColors = true
-    @AppStorage(MenuBarAnimator.badgeKey) private var showBadge = true
-    /// Ayarlar → "Menü çubuğunda sıfırlanmaya kalan süre" (varsayılan kapalı).
-    @AppStorage(MenuBarLabel.showResetKey) private var showReset = false
-    /// Kalan süre açıkken etiketi dakikada bir yeniden çizdirir.
-    @State private var minute = 0
+/// Menü çubuğu öğesinin görüntüsü: halkalar, sayılar, rozet ve o anki animasyon karesi.
+/// Görüntü `StatusItemController` tarafından doğrudan düğmeye yazılır (SwiftUI `MenuBarExtra` kullanılmaz; bkz. orada).
+@MainActor
+enum MenuBarLabel {
     static let showResetKey = "menubar.showReset"
     static let contentKey = "menubar.content"
     /// Menü çubuğunda halkaların yanında hangi sayılar yazsın? (Ayarlar → Genel)
@@ -91,18 +82,18 @@ struct MenuBarLabel: View {
             }
         }
     }
-    @AppStorage(MenuBarLabel.contentKey) private var content = Content.both.rawValue
-    private static let clock = Timer.publish(every: 60, tolerance: 10, on: .main, in: .common).autoconnect()
-
     /// Köşe rozeti: kırmızı = bir kaynak hata veriyor, turuncu = servis kesintisi, mavi = yeni sürüm var.
     static func badge(error: Bool, incident: Bool, update: Bool) -> IconTint? {
         error ? .red : incident ? .amber : update ? .blue : nil
     }
 
-    var body: some View {
-        let _ = language  // dil değişince etiketi yeniden çiz
-        let _ = minute
-        let _ = animator.tick
+    /// O anki görüntü ve imleç üstü yazısı. Ayarlar doğrudan UserDefaults'tan okunur.
+    static func render(store: UsageStore, updater: Updater, animator: MenuBarAnimator) -> (image: NSImage, tip: String) {
+        let d = UserDefaults.standard
+        let motion = d.string(forKey: MenuBarAnimator.modeKey) ?? MenuBarAnimator.Mode.refresh.rawValue
+        let levelColors = d.object(forKey: MenuBarAnimator.colorsKey) as? Bool ?? true
+        let showBadge = d.object(forKey: MenuBarAnimator.badgeKey) as? Bool ?? true
+        let showReset = d.bool(forKey: showResetKey)
         // Üstte gösterilen ilk kaynağın ilk iki limiti (varsayılan: Claude'un 5 saat ve hafta limiti).
         let group = store.menuBarGroup
         let shown = Array((group?.windows ?? []).prefix(2))
@@ -112,23 +103,19 @@ struct MenuBarLabel: View {
         let colored = motion != MenuBarAnimator.Mode.off.rawValue
         let dark = colored && MenuBarAnimator.menuBarIsDark
         let left = showReset ? Pct.compactRemaining(until: shown.first?.window.resetsAt) : nil
-        let mode = Content(rawValue: content) ?? .both
+        let mode = Content(rawValue: d.string(forKey: contentKey) ?? "") ?? .both
         let stale = store.menuBarStale
         let badge = showBadge ? Self.badge(error: store.iconError, incident: !store.issues.isEmpty, update: updater.available != nil) : nil
         // Duran hal: değerler, doluluk rengi ve rozet. Animasyon bunun üstüne eklenir.
         let rest = IconFrame(first: five, second: week,
                              look: IconLook.rest(first: five, second: week, colors: colored && levelColors, badge: badge))
-        let render: (IconFrame) -> NSImage = { f in
-            RingImage.label(outer: f.first, inner: f.second, single: single,
-                            style: colored ? .color(phase: f.phase, dark: dark) : .template, note: left,
-                            numbers: mode.numbers(first: f.first, second: f.second, single: single),
-                            slots: mode.slots(single: single), dim: stale, look: f.look)
-        }
-        let _ = animator.attach(rest: rest)
-        Image(nsImage: render(animator.current()))
-            .help(group.map { "\($0.name): \(tip)" } ?? "AI Token Bar")
-            // Dakikada bir: kalan süre ilerlesin, bayatlayan veri soluklaşsın.
-            .onReceive(Self.clock) { _ in minute &+= 1 }
+        animator.attach(rest: rest)
+        let f = animator.current()
+        let image = RingImage.label(outer: f.first, inner: f.second, single: single,
+                                    style: colored ? .color(phase: f.phase, dark: dark) : .template, note: left,
+                                    numbers: mode.numbers(first: f.first, second: f.second, single: single),
+                                    slots: mode.slots(single: single), dim: stale, look: f.look)
+        return (image, group.map { "\($0.name): \(tip)" } ?? "AI Token Bar")
     }
 }
 
@@ -803,8 +790,18 @@ struct MenuContentView: View {
 
     @ObservedObject private var awake = KeepAwake.shared
 
+    /// Alt düğmeler tek satır. Sığmazsa (uzun çeviriler: "Einstellungen", "Actualisation") önce aralık daralır,
+    /// sonra Ayarlar ve Çık simgeye döner; yazılar hiçbir zaman kelime ortasından bölünmez.
     private var footer: some View {
-        HStack(spacing: 16) {
+        ViewThatFits(in: .horizontal) {
+            footerRow(spacing: 16, icons: false)
+            footerRow(spacing: 10, icons: false)
+            footerRow(spacing: 10, icons: true)
+        }
+    }
+
+    private func footerRow(spacing: CGFloat, icons: Bool) -> some View {
+        HStack(spacing: spacing) {
             Button(store.isRefreshing ? L("Yenileniyor", "Refreshing", es: "Actualizando", fr: "Actualisation", de: "Lädt", zh: "正在刷新") : L("Yenile", "Refresh", es: "Actualizar", fr: "Actualiser", de: "Neu laden", zh: "刷新")) {
                 Task { await store.refreshManually() }
             }
@@ -821,10 +818,21 @@ struct MenuContentView: View {
                     .help(L("Mac uyanık tutuluyor", "Keeping the Mac awake", es: "Manteniendo el Mac activo", fr: "Le Mac est gardé éveillé", de: "Mac wird wach gehalten", zh: "正在保持 Mac 唤醒"))
                     .accessibilityLabel(L("Mac uyanık tutuluyor", "Keeping the Mac awake", es: "Manteniendo el Mac activo", fr: "Le Mac est gardé éveillé", de: "Mac wird wach gehalten", zh: "正在保持 Mac 唤醒"))
             }
-            Button(L("Ayarlar", "Settings", es: "Ajustes", fr: "Réglages", de: "Einstellungen", zh: "设置")) { SettingsWindowController.shared.show(store: store) }
-            Button(L("Çık", "Quit", es: "Salir", fr: "Quitter", de: "Beenden", zh: "退出")) { NSApp.terminate(nil) }
+            let settingsTitle = L("Ayarlar", "Settings", es: "Ajustes", fr: "Réglages", de: "Einstellungen", zh: "设置")
+            Button { SettingsWindowController.shared.show(store: store) } label: {
+                if icons { Image(systemName: "gearshape") } else { Text(settingsTitle) }
+            }
+            .help(settingsTitle)
+            .accessibilityLabel(settingsTitle)
+            let quitTitle = L("Çık", "Quit", es: "Salir", fr: "Quitter", de: "Beenden", zh: "退出")
+            Button { NSApp.terminate(nil) } label: {
+                if icons { Image(systemName: "power") } else { Text(quitTitle) }
+            }
+            .help(quitTitle)
+            .accessibilityLabel(quitTitle)
         }
         .buttonStyle(.plain)
+        .lineLimit(1)
         .font(.system(size: 11))
         .foregroundStyle(.tertiary)
     }
