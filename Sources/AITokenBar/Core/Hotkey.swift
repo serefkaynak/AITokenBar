@@ -91,6 +91,14 @@ final class QuickPanel {
 
     func toggle() { isOpen ? close() : open() }
 
+    /// Menü çubuğu öğesine tıklama: açıksa kapatır, kapalıysa açar. Aynı tıklama paneli az önce kapattıysa
+    /// (dışarı tıklama ya da odağın gitmesi olarak da algılanır) yeniden açmaz.
+    func statusItemClicked() {
+        if isOpen { close() } else if Date().timeIntervalSince(lastClosed) > 0.35 { open() }
+    }
+    private var lastClosed = Date.distantPast
+    private var resignObserver: NSObjectProtocol?
+
     private final class Panel: NSPanel {
         var onCancel: (() -> Void)?
         override var canBecomeKey: Bool { true }
@@ -153,7 +161,12 @@ final class QuickPanel {
         }
         StatusItemController.shared.setHighlighted(true)
         p.makeKeyAndOrderFront(nil)
-        trace("açıldı \(Int(size.width))x\(Int(size.height)) konum=\(Int(p.frame.minX)),\(Int(p.frame.minY))")
+        // Panel odağı kaybedince kapanır (başka pencereye, masaüstüne, başka uygulamaya tıklama). Fare izleyicileri
+        // her tıklamayı yakalamayabilir; odak kaybı güvenilir işarettir.
+        resignObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: p, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+        trace("açıldı \(Int(size.width))x\(Int(size.height)) konum=\(Int(p.frame.minX)),\(Int(p.frame.minY)) odakta=\(p.isKeyWindow)")
 
         // Panelin dışına tıklanınca kapat (başka uygulamalardaki tıklamalar dahil).
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
@@ -178,7 +191,11 @@ final class QuickPanel {
     }
 
     func close() {
+        guard panel != nil else { return }
         trace("kapandı")
+        lastClosed = Date()
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
+        resignObserver = nil
         monitors.forEach(NSEvent.removeMonitor)
         monitors = []
         panel?.orderOut(nil)

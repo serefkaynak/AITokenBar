@@ -35,6 +35,13 @@ struct AITokenBarApp: App {
             // Panel içerik büyüyüp küçülünce boyutlanıyor mu? ("Bugün" ayrıntısını aç, sonra kapat.)
             DispatchQueue.main.asyncAfter(deadline: .now() + 10) { UserDefaults.standard.set(true, forKey: "showDetails") }
             DispatchQueue.main.asyncAfter(deadline: .now() + 13) { UserDefaults.standard.set(false, forKey: "showDetails") }
+            // Öğeye tıklama aç/kapa yapıyor mu? (15: kapat, 16: aç, 17: kapat)
+            for delay in [15.0, 16.0, 17.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    StatusItemController.shared.button?.performClick(nil)
+                    FileHandle.standardError.write(Data("t=\(delay) tıklama → panel açık=\(Hotkey.popoverIsOpen)\n".utf8))
+                }
+            }
             for delay in [7.0, 8.0, 9.0] {
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                     let angles = QuickPanel.shared.debugAngles.map { $0.map { String(format: "%.2f", $0) } ?? "yok" }
@@ -144,7 +151,7 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func clicked() {
-        QuickPanel.shared.toggle()
+        QuickPanel.shared.statusItemClicked()
     }
 
     /// Panel açıkken öğe basılı görünsün (menü çubuğundaki öbür öğeler gibi).
