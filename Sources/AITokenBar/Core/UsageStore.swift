@@ -63,6 +63,7 @@ final class UsageStore: ObservableObject {
             Notifier.enabledKey: true,
             Notifier.incidentsKey: true,
             Notifier.runOutKey: true,
+            Notifier.weekEndKey: true,
             UsageStore.balanceAlertKey: 2.0,
             Pricing.liveKey: true,
             Hotkey.key: Hotkey.Preset.off.rawValue,
@@ -736,6 +737,20 @@ final class UsageStore: ObservableObject {
                 defaults.set(try? JSONEncoder().encode(state), forKey: key)
                 guard Notifier.enabled else { continue }
                 let what = "\(group.name) · \(item.name)"
+                // Haftalık limit: sıfırlanmaya 10 ve 5 saat kala (son iki 5 saatlik dilim) ne kadar kaldığını hatırlat.
+                let endKey = "notify.weekEnd.\(legacy)"
+                let sent = defaults.dictionary(forKey: endKey)
+                if index < 2, (item.length ?? 0) >= 6 * 86400, defaults.bool(forKey: Notifier.weekEndKey),
+                   let mark = Projection.weekEndMark(resetsAt: item.window.resetsAt, sentFor: sent?["reset"] as? Double, sentMark: sent?["mark"] as? Int) {
+                    defaults.set(["reset": item.window.resetsAt?.timeIntervalSince1970 ?? 0, "mark": mark], forKey: endKey)
+                    let used = Int((item.window.fraction * 100).rounded()), free = max(0, 100 - used)
+                    let advice = item.window.fraction >= 0.85
+                        ? L("Limit dolmak üzere; yavaşla.", "The limit is almost used up; slow down.", es: "El límite está casi agotado; reduce el ritmo.", fr: "La limite est presque épuisée ; ralentissez.", de: "Das Limit ist fast aufgebraucht; langsamer.", zh: "限额即将用完，请放慢。")
+                        : L("Kullanılmayan kısım sonraki haftaya devretmez; hızlanabilirsin.", "Unused capacity does not carry over; you can speed up.", es: "Lo no usado no se acumula; puedes acelerar.", fr: "Le reste n'est pas reporté ; vous pouvez accélérer.", de: "Ungenutztes verfällt; du kannst Tempo machen.", zh: "未用部分不会结转，可以加快使用。")
+                    Notifier.shared.post(
+                        title: L("\(what): sıfırlanmaya \(mark) saat kaldı", "\(what): resets in \(mark) hours", es: "\(what): se reinicia en \(mark) horas", fr: "\(what) : réinitialisation dans \(mark) heures", de: "\(what): Reset in \(mark) Stunden", zh: "\(what)：\(mark) 小时后重置"),
+                        body: L("%\(used) kullanıldı, %\(free) kaldı. \(advice)", "\(used)% used, \(free)% left. \(advice)", es: "\(used) % usado, \(free) % libre. \(advice)", fr: "\(used) % utilisés, \(free) % restants. \(advice)", de: "\(used) % genutzt, \(free) % frei. \(advice)", zh: "已用 \(used)%，剩余 \(free)%。\(advice)"))
+                }
                 // Şimdiki hızla 1 saatten kısa sürede dolacaksa: pencere başına bir kez.
                 let soonKey = "notify.runOut.\(legacy)"
                 if defaults.bool(forKey: Notifier.runOutKey),

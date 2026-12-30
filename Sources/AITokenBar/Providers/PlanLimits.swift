@@ -91,7 +91,10 @@ enum PlanLimits {
             let filled = root.keys.sorted().map { root[$0] is NSNull ? "\($0)(boş)" : $0 }
             FileHandle.standardError.write(Data("limit alanları: \(filled.joined(separator: ", ")) → model satırları: \(models.map(\.name))\n".utf8))
         }
-        return PlanUsage(fiveHour: window(root["five_hour"]) ?? idle, week: window(root["seven_day"]) ?? idle, models: models + extraUsage(root["extra_usage"]))
+        // Modele özel haftalık limitler `limits` listesinde gelir (1.36'da gerçek yanıtta görüldü; ör. Fable):
+        // {"kind":"weekly_scoped","percent_precise":18.9,"resets_at":"…","scope":{"model":{"display_name":"Fable"}}}
+        let scoped = scopedLimits(root["limits"]).filter { s in !models.contains { $0.name.caseInsensitiveCompare(s.name) == .orderedSame } }
+        return PlanUsage(fiveHour: window(root["five_hour"]) ?? idle, week: window(root["seven_day"]) ?? idle, models: models + scoped + extraUsage(root["extra_usage"]))
     }
 
     /// Ek kullanım (plan limitinin üstünde, ücretli): hesapta açıksa ve yüzdesi geliyorsa küçük bir satır.
@@ -100,6 +103,19 @@ enum PlanLimits {
               let pct = (d["utilization"] as? NSNumber)?.doubleValue else { return [] }
         let name = L("Ek kullanım", "Extra usage", es: "Uso adicional", fr: "Usage supplémentaire", de: "Zusatznutzung", zh: "额外用量")
         return [.init(name: name, window: .init(fraction: pct / 100, resetsAt: (d["resets_at"] as? String).flatMap(Dates.parse)))]
+    }
+
+    /// `limits` listesindeki modele özel haftalık limitler.
+    static func scopedLimits(_ any: Any?) -> [PlanUsage.ModelWindow] {
+        guard let list = any as? [[String: Any]] else { return [] }
+        return list.compactMap { item in
+            guard item["kind"] as? String == "weekly_scoped",
+                  let scope = item["scope"] as? [String: Any], let model = scope["model"] as? [String: Any],
+                  let name = (model["display_name"] as? String) ?? (item["scope_key"] as? String).map({ $0.capitalized }), !name.isEmpty,
+                  let pct = ((item["percent_precise"] ?? item["percent"]) as? NSNumber)?.doubleValue else { return nil }
+            return PlanUsage.ModelWindow(name: name, window: .init(fraction: pct / 100, resetsAt: (item["resets_at"] as? String).flatMap(Dates.parse)),
+                                         length: Projection.week)
+        }
     }
 
     private static func window(_ any: Any?) -> PlanUsage.Window? {

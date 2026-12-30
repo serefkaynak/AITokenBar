@@ -97,6 +97,20 @@ enum Projection {
         return full
     }
 
+    /// Haftalık pencerenin son iki 5 saatlik diliminin başı: sıfırlanmaya 10 ve 5 saat kala.
+    static let weekEndMarks = [10, 5]
+
+    /// Haftalık limit bitmeden hatırlatma: sıfırlanmaya 10 saatten az kaldıysa geçerli işaret (10 ya da 5).
+    /// Aynı pencere için (sıfırlanma anıyla tanınır) o işaret ya da daha yakını bildirildiyse nil.
+    static func weekEndMark(resetsAt: Date?, sentFor: Double?, sentMark: Int?, now: Date = Date()) -> Int? {
+        guard let resetsAt else { return nil }
+        let left = resetsAt.timeIntervalSince(now)
+        guard left > 0, left <= 10 * 3600 else { return nil }
+        let mark = left <= 5 * 3600 ? 5 : 10
+        if let sentFor, let sentMark, abs(sentFor - resetsAt.timeIntervalSince1970) < 300, sentMark <= mark { return nil }
+        return mark
+    }
+
     /// Pencerenin ne kadarı geçti (0…1): "tempo" işaretinin halkadaki yeri. Kullanım bunun
     /// ilerisindeyse limit sıfırlanmadan dolacak demektir. Sıfırlanma anı ya da uzunluk bilinmiyorsa nil.
     static func pace(resetsAt: Date?, length: TimeInterval?, now: Date = Date()) -> Double? {
