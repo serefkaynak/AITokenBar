@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(Notifier.enabledKey) private var notify = true
     @AppStorage(Notifier.incidentsKey) private var notifyIncidents = true
     @AppStorage(Notifier.runOutKey) private var notifyRunOut = true
+    @AppStorage(Notifier.weekEndKey) private var notifyWeekEnd = true
     @AppStorage(UsageStore.balanceAlertKey) private var balanceAlert = 2.0
     @AppStorage(Pricing.liveKey) private var livePrices = true
     @AppStorage(Hotkey.key) private var hotkey = Hotkey.Preset.off.rawValue
@@ -336,6 +337,8 @@ struct SettingsView: View {
                     Toggle(L("Limit dolmak üzereyken bildir", "Notify when a limit is almost used up", es: "Avisar cuando un límite esté a punto de agotarse", fr: "Prévenir quand une limite est presque épuisée", de: "Benachrichtigen, wenn ein Limit fast aufgebraucht ist", zh: "限额即将用完时通知"), isOn: $notify)
                         .onChange(of: notify) { _, on in if on { Task { await Notifier.shared.requestPermission() } } }
                     Toggle(L("Bu hızla 1 saat içinde dolacaksa bildir", "Notify when a limit will run out within an hour at this pace", es: "Avisar si un límite se agotará en menos de una hora a este ritmo", fr: "Prévenir si une limite sera épuisée dans l'heure à ce rythme", de: "Melden, wenn ein Limit bei diesem Tempo binnen einer Stunde aufgebraucht ist", zh: "按当前速度一小时内用完时通知"), isOn: $notifyRunOut)
+                        .disabled(!notify)
+                    Toggle(L("Haftalık limit sıfırlanmadan 10 ve 5 saat önce hatırlat", "Remind 10 and 5 hours before the weekly limit resets", es: "Recordar 10 y 5 horas antes de que se reinicie el límite semanal", fr: "Rappeler 10 et 5 heures avant la réinitialisation hebdomadaire", de: "10 und 5 Stunden vor dem Wochen-Reset erinnern", zh: "每周限额重置前 10 小时和 5 小时提醒"), isOn: $notifyWeekEnd)
                         .disabled(!notify)
                     Toggle(L("Servis sorunu başlayınca ve bitince bildir", "Notify when a service incident starts and ends", es: "Avisar cuando empiece y termine una incidencia del servicio", fr: "Prévenir au début et à la fin d'un incident de service", de: "Melden, wenn eine Dienststörung beginnt und endet", zh: "服务故障开始和结束时通知"), isOn: $notifyIncidents)
                         .disabled(!notify)

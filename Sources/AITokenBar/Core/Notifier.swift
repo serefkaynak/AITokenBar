@@ -17,6 +17,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     static let incidentsKey = "notify.incidents"
     /// Ayarlar → Bildirimler: şimdiki hızla bir limit 1 saatten kısa sürede dolacaksa (varsayılan açık).
     static let runOutKey = "notify.runOut"
+    /// Ayarlar → Bildirimler: haftalık limit sıfırlanmadan 10 ve 5 saat önce hatırlat (varsayılan açık).
+    static let weekEndKey = "notify.weekEnd"
     /// En son bildirilen servis sorunları ("Claude", "OpenAI"): her açılışta yeniden bildirilmesin.
     static let incidentsStateKey = "notify.incidents.state"
     /// "Yakında dolacak" uyarısının eşiği.

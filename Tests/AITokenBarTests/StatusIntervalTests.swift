@@ -186,3 +186,36 @@ import Testing
         #expect(Projection.runOutAlert(fraction: 0.8, resetsAt: reset, length: nil, alreadyFor: nil, lead: 3600, now: now) == nil)
     }
 }
+
+@Suite struct ScopedLimitAndWeekEndTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// Gerçek yanıttan alınan biçim (2026-12-30): Fable'ın haftalık limiti `limits` listesinde gelir.
+    @Test func fableLimitIsReadFromTheLimitsList() throws {
+        let json = #"{"five_hour":{"utilization":17,"resets_at":"2026-12-30T16:30:00+00:00"},"seven_day":{"utilization":39,"resets_at":"2027-01-03T01:00:00+00:00"},"seven_day_opus":null,"limits":[{"group":"session","kind":"session","percent":17,"scope":null},{"group":"weekly","kind":"weekly_all","percent":39,"scope":null},{"group":"weekly","kind":"weekly_scoped","percent":19,"percent_precise":18.9,"resets_at":"2027-01-03T01:00:00+00:00","scope":{"model":{"display_name":"Fable","id":null},"surface":null},"scope_key":"fable"}]}"#
+        let plan = try PlanLimits.parse(Data(json.utf8))
+        #expect(plan.models.map(\.name) == ["Fable"])
+        #expect(abs((plan.models.first?.window.fraction ?? 0) - 0.189) < 1e-9)
+        #expect(plan.models.first?.window.resetsAt != nil)
+        #expect(UsageStore.modelLimit(model: "claude-fable-5-2", in: plan.models)?.name == "Fable")
+        #expect(UsageStore.modelLimit(model: "claude-opus-5-6", in: plan.models) == nil)
+        #expect(PlanLimits.scopedLimits(nil).isEmpty)
+    }
+
+    @Test func weekEndRemindersComeAtTenAndFiveHours() {
+        func mark(_ hoursLeft: Double, sent: Int? = nil) -> Int? {
+            let reset = now.addingTimeInterval(hoursLeft * 3600)
+            return Projection.weekEndMark(resetsAt: reset, sentFor: sent == nil ? nil : reset.timeIntervalSince1970, sentMark: sent, now: now)
+        }
+        #expect(mark(12) == nil)
+        #expect(mark(9.9) == 10)
+        #expect(mark(8, sent: 10) == nil)          // 10 saat hatırlatması yapıldı
+        #expect(mark(4.9, sent: 10) == 5)
+        #expect(mark(3, sent: 5) == nil)
+        #expect(mark(3) == 5)                      // uygulama geç açıldı: yalnızca 5
+        #expect(mark(-1) == nil)
+        // Yeni haftada eski kayıt geçersiz.
+        let reset = now.addingTimeInterval(9 * 3600)
+        #expect(Projection.weekEndMark(resetsAt: reset, sentFor: reset.timeIntervalSince1970 - 7 * 86400, sentMark: 5, now: now) == 10)
+    }
+}
