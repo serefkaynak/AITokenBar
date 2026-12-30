@@ -89,7 +89,7 @@ enum PlanLimits {
         // Sorun giderme: yanıttaki alan adları (değerler değil). Model limitlerinin hangi adla geldiğini görmek için.
         if ProcessInfo.processInfo.environment["AITOKENBAR_DEBUG"] != nil {
             let filled = root.keys.sorted().map { root[$0] is NSNull ? "\($0)(boş)" : $0 }
-            FileHandle.standardError.write(Data("limit alanları: \(filled.joined(separator: ", ")) → model satırları: \(models.map(\.name))\n".utf8))
+            FileHandle.standardError.write(Data("limit alanları: \(filled.joined(separator: ", ")) → model satırları: \((models + scopedLimits(root["limits"])).map(\.name))\n".utf8))
         }
         // Modele özel haftalık limitler `limits` listesinde gelir (1.36'da gerçek yanıtta görüldü; ör. Fable):
         // {"kind":"weekly_scoped","percent_precise":18.9,"resets_at":"…","scope":{"model":{"display_name":"Fable"}}}
